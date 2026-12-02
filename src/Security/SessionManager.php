@@ -64,6 +64,33 @@ final class SessionManager
         unset($_SESSION[$key]);
     }
 
+    public function flash(string $key, mixed $value): void
+    {
+        $this->start();
+        if (!isset($_SESSION['_flash']) || !is_array($_SESSION['_flash'])) {
+            $_SESSION['_flash'] = [];
+        }
+
+        $_SESSION['_flash'][$key] = $value;
+    }
+
+    public function consumeFlash(string $key, mixed $default = null): mixed
+    {
+        $this->start();
+        if (!isset($_SESSION['_flash']) || !is_array($_SESSION['_flash'])) {
+            return $default;
+        }
+
+        if (!array_key_exists($key, $_SESSION['_flash'])) {
+            return $default;
+        }
+
+        $value = $_SESSION['_flash'][$key];
+        unset($_SESSION['_flash'][$key]);
+
+        return $value;
+    }
+
     public function regenerate(?int $cookieLifetime = null): void
     {
         $this->start($cookieLifetime ?? 0);

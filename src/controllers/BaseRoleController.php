@@ -40,6 +40,7 @@ abstract class BaseRoleController extends AppController
         string $sectionTitle,
         string $sectionDescription,
         array $extraVariables = [],
+        int $statusCode = 200,
     ): void {
         $role = $this->requiredRole();
         $user = $this->guard->requireRoles($role);
@@ -62,6 +63,6 @@ abstract class BaseRoleController extends AppController
             'logoutCsrfToken' => $this->csrf->getToken('logout'),
             'sectionTitle' => $sectionTitle,
             'sectionDescription' => $sectionDescription,
-        ], $extraVariables));
+        ], $extraVariables), $statusCode);
     }
 }
