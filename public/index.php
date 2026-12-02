@@ -29,8 +29,15 @@ $routing->get('/api/auth/me', SecurityController::class, 'me');
 
 $routing->get('/platform', PlatformController::class, 'index');
 $routing->get('/platform/clubs', PlatformController::class, 'clubs');
+$routing->post('/platform/clubs', PlatformController::class, 'createClub');
+$routing->get('/platform/clubs/{id}', PlatformController::class, 'clubShow');
+$routing->post('/platform/clubs/{id}', PlatformController::class, 'updateClub');
+$routing->get('/platform/admins', PlatformController::class, 'admins');
+$routing->post('/platform/admins', PlatformController::class, 'createClubAdmin');
 $routing->get('/platform/users', PlatformController::class, 'users');
 $routing->get('/platform/audit', PlatformController::class, 'audit');
+$routing->post('/api/platform/clubs/{id}/toggle', PlatformController::class, 'toggleClubApi');
+$routing->post('/api/platform/users/{id}/toggle', PlatformController::class, 'toggleUserApi');
 
 $routing->get('/admin', AdminController::class, 'index');
 $routing->get('/admin/club', AdminController::class, 'club');

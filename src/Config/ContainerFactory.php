@@ -15,7 +15,9 @@ use App\Controller\SecurityController;
 use App\Http\ErrorResponder;
 use App\Http\Request;
 use App\Repository\AuditLogRepositoryInterface;
+use App\Repository\ClubRepositoryInterface;
 use App\Repository\PdoAuditLogRepository;
+use App\Repository\PdoClubRepository;
 use App\Repository\PdoTokenRepository;
 use App\Repository\PdoUserRepository;
 use App\Repository\TokenRepositoryInterface;
@@ -25,6 +27,7 @@ use App\Security\AccessGuard;
 use App\Security\AuthService;
 use App\Security\CsrfTokenManager;
 use App\Security\SessionManager;
+use App\Service\PlatformManagementService;
 
 final class ContainerFactory
 {
@@ -59,6 +62,22 @@ final class ContainerFactory
         $container->singleton(
             AuditLogRepositoryInterface::class,
             static fn (Container $c): AuditLogRepositoryInterface => new PdoAuditLogRepository($c->get(\PDO::class))
+        );
+
+        $container->singleton(
+            ClubRepositoryInterface::class,
+            static fn (Container $c): ClubRepositoryInterface => new PdoClubRepository($c->get(\PDO::class))
+        );
+
+        $container->singleton(
+            PlatformManagementService::class,
+            static fn (Container $c): PlatformManagementService => new PlatformManagementService(
+                pdo: $c->get(\PDO::class),
+                clubs: $c->get(ClubRepositoryInterface::class),
+                users: $c->get(UserRepositoryInterface::class),
+                tokens: $c->get(TokenRepositoryInterface::class),
+                auditLogs: $c->get(AuditLogRepositoryInterface::class),
+            )
         );
 
         $container->singleton(
@@ -112,6 +131,12 @@ final class ContainerFactory
             static fn (Container $c): PlatformController => new PlatformController(
                 guard: $c->get(AccessGuard::class),
                 csrf: $c->get(CsrfTokenManager::class),
+                session: $c->get(SessionManager::class),
+                request: $c->get(Request::class),
+                clubs: $c->get(ClubRepositoryInterface::class),
+                users: $c->get(UserRepositoryInterface::class),
+                auditLogs: $c->get(AuditLogRepositoryInterface::class),
+                platformService: $c->get(PlatformManagementService::class),
             )
         );
 
