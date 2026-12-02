@@ -15,4 +15,40 @@ interface UserRepositoryInterface
     public function updateLastLoginAt(int $userId): void;
 
     public function updatePasswordHash(int $userId, string $passwordHash): void;
+
+    public function findRoleIdByCode(string $roleCode): ?int;
+
+    public function create(
+        int $roleId,
+        ?int $clubId,
+        string $email,
+        string $passwordHash,
+        string $firstName,
+        string $lastName,
+        string $preferredLocale,
+        ?int $createdBy,
+    ): User;
+
+    /**
+     * @return list<User>
+     */
+    public function findFiltered(
+        ?string $search = null,
+        ?string $roleCode = null,
+        ?int $clubId = null,
+        bool $onlyGlobal = false,
+        ?bool $isActive = null,
+    ): array;
+
+    /**
+     * @return list<User>
+     */
+    public function findByClubId(int $clubId): array;
+
+    public function setActive(int $userId, bool $isActive): ?User;
+
+    /**
+     * @return array<string, int>
+     */
+    public function countByRole(): array;
 }

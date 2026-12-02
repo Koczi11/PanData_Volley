@@ -24,5 +24,7 @@ interface TokenRepositoryInterface
 
     public function deleteAllForUser(int $userId, ?string $tokenType = null): void;
 
+    public function deleteAllForClub(int $clubId, ?string $tokenType = null): int;
+
     public function purgeExpired(): int;
 }

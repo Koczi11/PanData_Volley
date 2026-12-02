@@ -101,6 +101,39 @@ final class PdoTokenRepository implements TokenRepositoryInterface
         $statement->execute();
     }
 
+    public function deleteAllForClub(int $clubId, ?string $tokenType = null): int
+    {
+        if ($tokenType === null) {
+            $statement = $this->pdo->prepare(
+                <<<'SQL'
+                DELETE FROM user_tokens ut
+                USING users u
+                WHERE ut.user_id = u.id
+                  AND u.club_id = :club_id
+                SQL
+            );
+            $statement->bindValue(':club_id', $clubId, \PDO::PARAM_INT);
+            $statement->execute();
+
+            return $statement->rowCount();
+        }
+
+        $statement = $this->pdo->prepare(
+            <<<'SQL'
+            DELETE FROM user_tokens ut
+            USING users u
+            WHERE ut.user_id = u.id
+              AND u.club_id = :club_id
+              AND ut.token_type = :token_type
+            SQL
+        );
+        $statement->bindValue(':club_id', $clubId, \PDO::PARAM_INT);
+        $statement->bindValue(':token_type', $tokenType, \PDO::PARAM_STR);
+        $statement->execute();
+
+        return $statement->rowCount();
+    }
+
     public function purgeExpired(): int
     {
         $statement = $this->pdo->prepare(
