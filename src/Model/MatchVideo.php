@@ -39,7 +39,36 @@ final readonly class MatchVideo
 
     public function embedUrl(): string
     {
-        return sprintf('https://www.youtube-nocookie.com/embed/%s', rawurlencode($this->youtubeVideoId));
+        return sprintf('https://www.youtube-nocookie.com/embed/%s?enablejsapi=1&rel=0', rawurlencode($this->youtubeVideoId));
+    }
+
+    public function cameraAngleLabel(): string
+    {
+        return match ($this->cameraAngle) {
+            'main' => 'Main Court',
+            'behind_court' => 'Behind Court',
+            'sideline' => 'Sideline',
+            'tactical' => 'Tactical',
+            'broadcast' => 'Broadcast',
+            default => 'Other',
+        };
+    }
+
+    public function formattedDuration(): ?string
+    {
+        if ($this->durationSeconds === null || $this->durationSeconds <= 0) {
+            return null;
+        }
+
+        $hours = intdiv($this->durationSeconds, 3600);
+        $minutes = intdiv($this->durationSeconds % 3600, 60);
+        $seconds = $this->durationSeconds % 60;
+
+        if ($hours > 0) {
+            return sprintf('%d:%02d:%02d', $hours, $minutes, $seconds);
+        }
+
+        return sprintf('%02d:%02d', $minutes, $seconds);
     }
 
     /**
@@ -53,10 +82,12 @@ final readonly class MatchVideo
             'uploadedBy' => $this->uploadedBy,
             'title' => $this->title,
             'cameraAngle' => $this->cameraAngle,
+            'cameraAngleLabel' => $this->cameraAngleLabel(),
             'youtubeUrl' => $this->youtubeUrl,
             'youtubeVideoId' => $this->youtubeVideoId,
             'embedUrl' => $this->embedUrl(),
             'durationSeconds' => $this->durationSeconds,
+            'formattedDuration' => $this->formattedDuration(),
             'createdAt' => $this->createdAt->format(\DateTimeInterface::ATOM),
         ];
     }

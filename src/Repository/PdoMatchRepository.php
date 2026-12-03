@@ -1,0 +1,252 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Repository;
+
+use App\Model\MatchEntity;
+use App\Model\MatchSet;
+use App\Model\MatchSummary;
+
+final class PdoMatchRepository implements MatchRepositoryInterface
+{
+    private const MATCH_COLUMNS = <<<'SQL'
+        m.id,
+        m.club_id,
+        m.opponent_name,
+        m.competition,
+        m.season,
+        m.match_date,
+        m.location,
+        m.is_home,
+        m.status,
+        m.club_sets_won,
+        m.opponent_sets_won,
+        m.notes,
+        m.created_by,
+        m.created_at,
+        m.updated_at
+        SQL;
+
+    public function __construct(private readonly \PDO $pdo)
+    {
+    }
+
+    /**
+     * @return list<MatchSummary>
+     */
+    public function findByClubFiltered(
+        int $clubId,
+        ?string $search = null,
+        ?string $season = null,
+        ?string $status = null,
+    ): array {
+        $conditions = ['m.club_id = :club_id'];
+        $bindings = [
+            ':club_id' => ['value' => $clubId, 'type' => \PDO::PARAM_INT],
+        ];
+
+        $trimmedSearch = $search !== null ? trim($search) : '';
+        if ($trimmedSearch !== '') {
+            $escapedSearch = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $trimmedSearch);
+            $pattern = '%' . $escapedSearch . '%';
+            $conditions[] = "(m.opponent_name ILIKE :q1 ESCAPE '!' OR m.competition ILIKE :q2 ESCAPE '!' OR COALESCE(m.location, '') ILIKE :q3 ESCAPE '!' OR m.season ILIKE :q4 ESCAPE '!')";
+            $bindings[':q1'] = ['value' => $pattern, 'type' => \PDO::PARAM_STR];
+            $bindings[':q2'] = ['value' => $pattern, 'type' => \PDO::PARAM_STR];
+            $bindings[':q3'] = ['value' => $pattern, 'type' => \PDO::PARAM_STR];
+            $bindings[':q4'] = ['value' => $pattern, 'type' => \PDO::PARAM_STR];
+        }
+
+        $trimmedSeason = $season !== null ? trim($season) : '';
+        if ($trimmedSeason !== '') {
+            $conditions[] = 'm.season = :season';
+            $bindings[':season'] = ['value' => $trimmedSeason, 'type' => \PDO::PARAM_STR];
+        }
+
+        $trimmedStatus = $status !== null ? strtolower(trim($status)) : '';
+        if ($trimmedStatus !== '') {
+            $conditions[] = 'm.status = :status';
+            $bindings[':status'] = ['value' => $trimmedStatus, 'type' => \PDO::PARAM_STR];
+        }
+
+        $sql = <<<'SQL'
+            WITH videos_agg AS (
+                SELECT match_id, COUNT(*)::INTEGER AS videos_count
+                FROM match_videos
+                GROUP BY match_id
+            ),
+            events_agg AS (
+                SELECT match_id, COUNT(*)::INTEGER AS events_count
+                FROM match_events
+                GROUP BY match_id
+            ),
+            stats_agg AS (
+                SELECT match_id, COUNT(*)::INTEGER AS player_stats_count
+                FROM player_match_stats
+                GROUP BY match_id
+            )
+            SELECT
+            SQL
+            . ' ' . self::MATCH_COLUMNS . ',
+                COALESCE(va.videos_count, 0) AS videos_count,
+                COALESCE(ea.events_count, 0) AS events_count,
+                COALESCE(sa.player_stats_count, 0) AS player_stats_count
+            FROM matches m
+            LEFT JOIN videos_agg va ON va.match_id = m.id
+            LEFT JOIN events_agg ea ON ea.match_id = m.id
+            LEFT JOIN stats_agg sa ON sa.match_id = m.id
+            WHERE ' . implode(' AND ', $conditions) . '
+            ORDER BY m.match_date DESC, m.id DESC';
+
+        $statement = $this->pdo->prepare($sql);
+        foreach ($bindings as $param => $binding) {
+            $statement->bindValue($param, $binding['value'], $binding['type']);
+        }
+        $statement->execute();
+
+        $rows = $statement->fetchAll();
+        if (!is_array($rows) || $rows === []) {
+            return [];
+        }
+
+        $matchIds = [];
+        foreach ($rows as $row) {
+            $matchIds[] = (int) $row['id'];
+        }
+
+        $setsByMatchId = $this->findSetsGroupedByMatchIds($matchIds);
+
+        $summaries = [];
+        foreach ($rows as $row) {
+            $match = MatchEntity::fromRow($row);
+            $videosCount = (int) ($row['videos_count'] ?? 0);
+            $eventsCount = (int) ($row['events_count'] ?? 0);
+            $playerStatsCount = (int) ($row['player_stats_count'] ?? 0);
+
+            $summaries[] = new MatchSummary(
+                match: $match,
+                sets: $setsByMatchId[$match->id] ?? [],
+                videosCount: $videosCount,
+                eventsCount: $eventsCount,
+                playerStatsCount: $playerStatsCount,
+                analysisStatus: MatchSummary::deriveAnalysisStatus(
+                    $match->status,
+                    $eventsCount,
+                    $playerStatsCount,
+                ),
+            );
+        }
+
+        return $summaries;
+    }
+
+    public function findByIdForClub(int $matchId, int $clubId): ?MatchEntity
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT ' . self::MATCH_COLUMNS . '
+             FROM matches m
+             WHERE m.id = :id AND m.club_id = :club_id
+             LIMIT 1'
+        );
+        $statement->bindValue(':id', $matchId, \PDO::PARAM_INT);
+        $statement->bindValue(':club_id', $clubId, \PDO::PARAM_INT);
+        $statement->execute();
+
+        $row = $statement->fetch();
+        if (!is_array($row)) {
+            return null;
+        }
+
+        return MatchEntity::fromRow($row);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function findDistinctSeasonsByClub(int $clubId): array
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT DISTINCT season
+             FROM matches
+             WHERE club_id = :club_id
+             ORDER BY season DESC'
+        );
+        $statement->bindValue(':club_id', $clubId, \PDO::PARAM_INT);
+        $statement->execute();
+
+        $rows = $statement->fetchAll(\PDO::FETCH_COLUMN);
+        if (!is_array($rows)) {
+            return [];
+        }
+
+        return array_values(array_map(static fn (mixed $value): string => (string) $value, $rows));
+    }
+
+    /**
+     * @return list<MatchSet>
+     */
+    public function findSetsByMatchId(int $matchId): array
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT id, match_id, set_number, club_points, opponent_points, duration_minutes
+             FROM match_sets
+             WHERE match_id = :match_id
+             ORDER BY set_number ASC'
+        );
+        $statement->bindValue(':match_id', $matchId, \PDO::PARAM_INT);
+        $statement->execute();
+
+        $rows = $statement->fetchAll();
+        if (!is_array($rows)) {
+            return [];
+        }
+
+        return array_map(
+            static fn (array $row): MatchSet => MatchSet::fromRow($row),
+            $rows,
+        );
+    }
+
+    /**
+     * @param list<int> $matchIds
+     * @return array<int, list<MatchSet>>
+     */
+    private function findSetsGroupedByMatchIds(array $matchIds): array
+    {
+        if ($matchIds === []) {
+            return [];
+        }
+
+        $placeholders = [];
+        $bindings = [];
+        foreach (array_values($matchIds) as $index => $matchId) {
+            $param = ':m' . $index;
+            $placeholders[] = $param;
+            $bindings[$param] = $matchId;
+        }
+
+        $statement = $this->pdo->prepare(
+            'SELECT id, match_id, set_number, club_points, opponent_points, duration_minutes
+             FROM match_sets
+             WHERE match_id IN (' . implode(', ', $placeholders) . ')
+             ORDER BY match_id ASC, set_number ASC'
+        );
+        foreach ($bindings as $param => $matchId) {
+            $statement->bindValue($param, $matchId, \PDO::PARAM_INT);
+        }
+        $statement->execute();
+
+        $rows = $statement->fetchAll();
+        if (!is_array($rows)) {
+            return [];
+        }
+
+        $grouped = [];
+        foreach ($rows as $row) {
+            $set = MatchSet::fromRow($row);
+            $grouped[$set->matchId][] = $set;
+        }
+
+        return $grouped;
+    }
+}
