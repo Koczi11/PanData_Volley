@@ -8,7 +8,9 @@ use App\Container;
 use App\Controller\AdminController;
 use App\Controller\AnalystController;
 use App\Controller\AppController;
+use App\Controller\BaseClubController;
 use App\Controller\CoachController;
+use App\Controller\MatchApiController;
 use App\Controller\PlatformController;
 use App\Controller\PlayerController;
 use App\Controller\SecurityController;
@@ -16,8 +18,12 @@ use App\Http\ErrorResponder;
 use App\Http\Request;
 use App\Repository\AuditLogRepositoryInterface;
 use App\Repository\ClubRepositoryInterface;
+use App\Repository\MatchRepositoryInterface;
+use App\Repository\MatchVideoRepositoryInterface;
 use App\Repository\PdoAuditLogRepository;
 use App\Repository\PdoClubRepository;
+use App\Repository\PdoMatchRepository;
+use App\Repository\PdoMatchVideoRepository;
 use App\Repository\PdoTokenRepository;
 use App\Repository\PdoUserRepository;
 use App\Repository\TokenRepositoryInterface;
@@ -27,7 +33,9 @@ use App\Security\AccessGuard;
 use App\Security\AuthService;
 use App\Security\CsrfTokenManager;
 use App\Security\SessionManager;
+use App\Service\MatchVideoService;
 use App\Service\PlatformManagementService;
+use App\Service\YouTubeService;
 
 final class ContainerFactory
 {
@@ -67,6 +75,32 @@ final class ContainerFactory
         $container->singleton(
             ClubRepositoryInterface::class,
             static fn (Container $c): ClubRepositoryInterface => new PdoClubRepository($c->get(\PDO::class))
+        );
+
+        $container->singleton(
+            MatchRepositoryInterface::class,
+            static fn (Container $c): MatchRepositoryInterface => new PdoMatchRepository($c->get(\PDO::class))
+        );
+
+        $container->singleton(
+            MatchVideoRepositoryInterface::class,
+            static fn (Container $c): MatchVideoRepositoryInterface => new PdoMatchVideoRepository($c->get(\PDO::class))
+        );
+
+        $container->singleton(
+            YouTubeService::class,
+            static fn (): YouTubeService => new YouTubeService()
+        );
+
+        $container->singleton(
+            MatchVideoService::class,
+            static fn (Container $c): MatchVideoService => new MatchVideoService(
+                pdo: $c->get(\PDO::class),
+                matches: $c->get(MatchRepositoryInterface::class),
+                videos: $c->get(MatchVideoRepositoryInterface::class),
+                auditLogs: $c->get(AuditLogRepositoryInterface::class),
+                youtube: $c->get(YouTubeService::class),
+            )
         );
 
         $container->singleton(
@@ -141,36 +175,34 @@ final class ContainerFactory
         );
 
         $container->bind(
+            MatchApiController::class,
+            static fn (Container $c): MatchApiController => new MatchApiController(
+                guard: $c->get(AccessGuard::class),
+                request: $c->get(Request::class),
+                matches: $c->get(MatchRepositoryInterface::class),
+            )
+        );
+
+        foreach ([
             AdminController::class,
-            static fn (Container $c): AdminController => new AdminController(
-                guard: $c->get(AccessGuard::class),
-                csrf: $c->get(CsrfTokenManager::class),
-            )
-        );
-
-        $container->bind(
             CoachController::class,
-            static fn (Container $c): CoachController => new CoachController(
-                guard: $c->get(AccessGuard::class),
-                csrf: $c->get(CsrfTokenManager::class),
-            )
-        );
-
-        $container->bind(
             AnalystController::class,
-            static fn (Container $c): AnalystController => new AnalystController(
-                guard: $c->get(AccessGuard::class),
-                csrf: $c->get(CsrfTokenManager::class),
-            )
-        );
-
-        $container->bind(
             PlayerController::class,
-            static fn (Container $c): PlayerController => new PlayerController(
-                guard: $c->get(AccessGuard::class),
-                csrf: $c->get(CsrfTokenManager::class),
-            )
-        );
+        ] as $clubControllerClass) {
+            $container->bind(
+                $clubControllerClass,
+                static fn (Container $c): BaseClubController => new $clubControllerClass(
+                    guard: $c->get(AccessGuard::class),
+                    csrf: $c->get(CsrfTokenManager::class),
+                    session: $c->get(SessionManager::class),
+                    request: $c->get(Request::class),
+                    matches: $c->get(MatchRepositoryInterface::class),
+                    matchVideos: $c->get(MatchVideoRepositoryInterface::class),
+                    matchVideoService: $c->get(MatchVideoService::class),
+                    youtubeService: $c->get(YouTubeService::class),
+                )
+            );
+        }
 
         $container->singleton(
             Routing::class,

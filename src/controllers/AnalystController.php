@@ -6,7 +6,7 @@ namespace App\Controller;
 
 use App\Enum\UserRole;
 
-final class AnalystController extends BaseRoleController
+final class AnalystController extends BaseClubController
 {
     public function index(): void
     {
@@ -30,28 +30,6 @@ final class AnalystController extends BaseRoleController
         );
     }
 
-    public function matches(): void
-    {
-        $this->renderRolePage(
-            template: 'shared/section',
-            pageTitle: 'PanData Volley - Analyst Matches',
-            activeNav: 'matches',
-            sectionTitle: 'Match Recordings & Telemetry',
-            sectionDescription: 'Browse club fixtures, watch linked YouTube recordings, and manage match video links.',
-        );
-    }
-
-    public function analytics(): void
-    {
-        $this->renderRolePage(
-            template: 'shared/section',
-            pageTitle: 'PanData Volley - Match Analytics',
-            activeNav: 'analytics',
-            sectionTitle: 'Match Analytics',
-            sectionDescription: 'Launch guided rally coding studio sessions and review published match telemetry reports.',
-        );
-    }
-
     public function players(): void
     {
         $this->renderRolePage(
@@ -61,6 +39,24 @@ final class AnalystController extends BaseRoleController
             sectionTitle: 'Club Players',
             sectionDescription: 'Review the club roster, player profiles, and seasonal statistical summaries.',
         );
+    }
+
+    protected function matchesPageMeta(): array
+    {
+        return [
+            'pageTitle' => 'PanData Volley - Analyst Matches',
+            'sectionTitle' => 'Match Recordings & Telemetry',
+            'sectionDescription' => 'Browse club fixtures, watch linked YouTube Unlisted recordings, and manage match video links.',
+        ];
+    }
+
+    protected function analyticsPageMeta(): array
+    {
+        return [
+            'pageTitle' => 'PanData Volley - Match Analytics',
+            'sectionTitle' => 'Match Analytics',
+            'sectionDescription' => 'Launch guided rally coding studio sessions and review published match telemetry reports.',
+        ];
     }
 
     protected function requiredRole(): UserRole

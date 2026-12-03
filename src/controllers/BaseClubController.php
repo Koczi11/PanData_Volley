@@ -1,0 +1,364 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controller;
+
+use App\Enum\UserRole;
+use App\Http\BadRequestException;
+use App\Http\ForbiddenException;
+use App\Http\NotFoundException;
+use App\Http\Request;
+use App\Model\User;
+use App\Repository\MatchRepositoryInterface;
+use App\Repository\MatchVideoRepositoryInterface;
+use App\Security\AccessGuard;
+use App\Security\CsrfTokenManager;
+use App\Security\SessionManager;
+use App\Service\MatchVideoService;
+use App\Service\MatchVideoValidationException;
+use App\Service\YouTubeService;
+
+abstract class BaseClubController extends BaseRoleController
+{
+    private const ALLOWED_MATCH_STATUSES = ['all', 'scheduled', 'live', 'finished', 'cancelled'];
+
+    public function __construct(
+        AccessGuard $guard,
+        CsrfTokenManager $csrf,
+        protected readonly SessionManager $session,
+        protected readonly Request $request,
+        protected readonly MatchRepositoryInterface $matches,
+        protected readonly MatchVideoRepositoryInterface $matchVideos,
+        protected readonly MatchVideoService $matchVideoService,
+        protected readonly YouTubeService $youtubeService,
+    ) {
+        parent::__construct($guard, $csrf);
+    }
+
+    public function matches(): void
+    {
+        $user = $this->requireClubUser();
+        assert($user->clubId !== null);
+
+        $filters = $this->parseMatchFilters();
+        $matchSummaries = $this->matches->findByClubFiltered(
+            clubId: $user->clubId,
+            search: $filters['search'] !== '' ? $filters['search'] : null,
+            season: $filters['season'] !== '' ? $filters['season'] : null,
+            status: $filters['status'] !== 'all' ? $filters['status'] : null,
+        );
+        $seasons = $this->matches->findDistinctSeasonsByClub($user->clubId);
+        $meta = $this->matchesPageMeta();
+
+        $this->renderClubPage(
+            user: $user,
+            template: 'shared/matches-list',
+            pageTitle: $meta['pageTitle'],
+            activeNav: 'matches',
+            sectionTitle: $meta['sectionTitle'],
+            sectionDescription: $meta['sectionDescription'],
+            extraVariables: [
+                'matchSummaries' => $matchSummaries,
+                'seasons' => $seasons,
+                'filterQuery' => $filters['search'],
+                'filterSeason' => $filters['season'],
+                'filterStatus' => $filters['status'],
+                'routePrefix' => $this->routePrefix(),
+                'canManageVideos' => $this->canManageVideos(),
+                'canCreateAnalysis' => $this->canCreateAnalysis(),
+            ],
+        );
+    }
+
+    public function matchShow(int $id): void
+    {
+        $user = $this->requireClubUser();
+        $this->renderMatchDetailPage($user, $id);
+    }
+
+    public function addMatchVideo(int $id): void
+    {
+        $user = $this->requireClubUser();
+        if (!$this->canManageVideos()) {
+            throw new ForbiddenException('Only club staff can link match videos.');
+        }
+
+        $submittedToken = $this->request->header('x-csrf-token') ?? $this->request->postString('_csrf_token');
+        $this->csrf->assertValid($submittedToken, 'match_video_add');
+
+        $input = [
+            'title' => $this->request->postString('title'),
+            'camera_angle' => $this->request->postString('camera_angle', 'main'),
+            'youtube_url' => $this->request->postString('youtube_url'),
+            'duration_seconds' => $this->request->postString('duration_seconds'),
+        ];
+
+        try {
+            $video = $this->matchVideoService->addVideo($id, $input, $user, $this->request->clientIp);
+        } catch (MatchVideoValidationException $exception) {
+            if ($this->request->expectsJson()) {
+                $this->json([
+                    'error' => [
+                        'status' => 422,
+                        'code' => 'VALIDATION_ERROR',
+                        'message' => $exception->getMessage(),
+                        'errors' => $exception->errors,
+                    ],
+                ], 422);
+                return;
+            }
+
+            $this->renderMatchDetailPage(
+                user: $user,
+                matchId: $id,
+                formErrors: $exception->errors,
+                formValues: $input,
+                errorMessage: $exception->getMessage(),
+                statusCode: 422,
+            );
+            return;
+        }
+
+        $this->session->flash(
+            'club_matches_flash_success',
+            sprintf('YouTube recording "%s" was linked to the match.', $video->title)
+        );
+        $this->redirect(sprintf('%s/matches/%d?video=%d', $this->routePrefix(), $id, $video->id), 303);
+    }
+
+    public function deleteMatchVideo(int $id, int $videoId): void
+    {
+        $user = $this->requireClubUser();
+        if (!$this->canManageVideos()) {
+            throw new ForbiddenException('Only club staff can remove match videos.');
+        }
+
+        $submittedToken = $this->request->header('x-csrf-token') ?? $this->request->postString('_csrf_token');
+        $this->csrf->assertValid($submittedToken, 'match_video_delete');
+
+        $removed = $this->matchVideoService->removeVideo($id, $videoId, $user, $this->request->clientIp);
+
+        $this->session->flash(
+            'club_matches_flash_success',
+            sprintf('YouTube recording "%s" was removed from the match.', $removed->title)
+        );
+        $this->redirect(sprintf('%s/matches/%d', $this->routePrefix(), $id), 303);
+    }
+
+    public function analytics(): void
+    {
+        $user = $this->requireClubUser();
+        assert($user->clubId !== null);
+
+        $filters = $this->parseMatchFilters();
+        $matchSummaries = $this->matches->findByClubFiltered(
+            clubId: $user->clubId,
+            search: $filters['search'] !== '' ? $filters['search'] : null,
+            season: $filters['season'] !== '' ? $filters['season'] : null,
+            status: $filters['status'] !== 'all' ? $filters['status'] : null,
+        );
+        $seasons = $this->matches->findDistinctSeasonsByClub($user->clubId);
+        $meta = $this->analyticsPageMeta();
+
+        $this->renderClubPage(
+            user: $user,
+            template: 'shared/analytics-hub',
+            pageTitle: $meta['pageTitle'],
+            activeNav: 'analytics',
+            sectionTitle: $meta['sectionTitle'],
+            sectionDescription: $meta['sectionDescription'],
+            extraVariables: [
+                'matchSummaries' => $matchSummaries,
+                'seasons' => $seasons,
+                'filterQuery' => $filters['search'],
+                'filterSeason' => $filters['season'],
+                'filterStatus' => $filters['status'],
+                'routePrefix' => $this->routePrefix(),
+                'canCreateAnalysis' => $this->canCreateAnalysis(),
+                'canManageVideos' => $this->canManageVideos(),
+            ],
+        );
+    }
+
+    protected function canManageVideos(): bool
+    {
+        return $this->requiredRole() !== UserRole::Player;
+    }
+
+    protected function canCreateAnalysis(): bool
+    {
+        return $this->requiredRole() !== UserRole::Player;
+    }
+
+    protected function routePrefix(): string
+    {
+        return $this->requiredRole()->homePath();
+    }
+
+    protected function requireClubUser(): User
+    {
+        $user = $this->guard->requireRoles($this->requiredRole());
+        if ($user->clubId === null) {
+            throw new ForbiddenException('Club context is required to access this workspace.');
+        }
+
+        return $user;
+    }
+
+    /**
+     * @return array{pageTitle: string, sectionTitle: string, sectionDescription: string}
+     */
+    protected function matchesPageMeta(): array
+    {
+        return [
+            'pageTitle' => 'PanData Volley - Club Matches',
+            'sectionTitle' => 'Club Matches & Video Library',
+            'sectionDescription' => 'Browse club fixtures, filter by season or status, and watch linked YouTube Unlisted recordings.',
+        ];
+    }
+
+    /**
+     * @return array{pageTitle: string, sectionTitle: string, sectionDescription: string}
+     */
+    protected function analyticsPageMeta(): array
+    {
+        return [
+            'pageTitle' => 'PanData Volley - Match Analytics',
+            'sectionTitle' => 'Match Analytics Hub',
+            'sectionDescription' => 'Select a club match to inspect rally reports or launch the guided video analysis studio.',
+        ];
+    }
+
+    /**
+     * @return array{search: string, season: string, status: string}
+     */
+    private function parseMatchFilters(): array
+    {
+        $search = trim((string) ($this->request->queryString('q', '') ?? ''));
+        $season = trim((string) ($this->request->queryString('season', '') ?? ''));
+        $status = strtolower(trim((string) ($this->request->queryString('status', 'all') ?? 'all')));
+        if ($status === '') {
+            $status = 'all';
+        }
+
+        if (!in_array($status, self::ALLOWED_MATCH_STATUSES, true)) {
+            throw new BadRequestException('Query parameter "status" must be all, scheduled, live, finished, or cancelled.');
+        }
+
+        return [
+            'search' => $search,
+            'season' => $season,
+            'status' => $status,
+        ];
+    }
+
+    /**
+     * @param array<string, string> $formErrors
+     * @param array<string, string> $formValues
+     */
+    private function renderMatchDetailPage(
+        User $user,
+        int $matchId,
+        array $formErrors = [],
+        array $formValues = [],
+        ?string $errorMessage = null,
+        int $statusCode = 200,
+    ): void {
+        assert($user->clubId !== null);
+
+        $match = $this->matches->findByIdForClub($matchId, $user->clubId);
+        if ($match === null) {
+            throw new NotFoundException('Match not found.');
+        }
+
+        $sets = $this->matches->findSetsByMatchId($match->id);
+        $videos = $this->matchVideos->findByMatchId($match->id);
+        $selectedVideoId = $this->request->queryInt('video', null, 1);
+
+        $activeVideo = $videos[0] ?? null;
+        if ($selectedVideoId !== null) {
+            foreach ($videos as $candidate) {
+                if ($candidate->id === $selectedVideoId) {
+                    $activeVideo = $candidate;
+                    break;
+                }
+            }
+        }
+
+        $activeEmbedUrl = $activeVideo !== null
+            ? $this->youtubeService->buildEmbedUrl($activeVideo->youtubeVideoId)
+            : null;
+
+        $flashSuccess = $this->session->consumeFlash('club_matches_flash_success');
+        $flashError = $errorMessage ?? $this->session->consumeFlash('club_matches_flash_error');
+
+        $this->renderClubPage(
+            user: $user,
+            template: 'shared/match-video',
+            pageTitle: sprintf('PanData Volley - vs %s', $match->opponentName),
+            activeNav: 'matches',
+            sectionTitle: sprintf('vs %s', $match->opponentName),
+            sectionDescription: sprintf(
+                '%s · %s · %s',
+                $match->competition,
+                $match->season,
+                $match->matchDate->format('Y-m-d H:i')
+            ),
+            extraVariables: [
+                'match' => $match,
+                'sets' => $sets,
+                'videos' => $videos,
+                'activeVideo' => $activeVideo,
+                'activeEmbedUrl' => $activeEmbedUrl,
+                'routePrefix' => $this->routePrefix(),
+                'canManageVideos' => $this->canManageVideos(),
+                'canCreateAnalysis' => $this->canCreateAnalysis(),
+                'cameraAngles' => MatchVideoService::ALLOWED_CAMERA_ANGLES,
+                'formErrors' => $formErrors,
+                'formValues' => $formValues,
+                'flashSuccess' => is_string($flashSuccess) ? $flashSuccess : null,
+                'flashError' => is_string($flashError) ? $flashError : null,
+                'addVideoCsrfToken' => $this->csrf->getToken('match_video_add'),
+                'deleteVideoCsrfToken' => $this->csrf->getToken('match_video_delete'),
+            ],
+            statusCode: $statusCode,
+        );
+    }
+
+    /**
+     * @param array<string, mixed> $extraVariables
+     */
+    private function renderClubPage(
+        User $user,
+        string $template,
+        string $pageTitle,
+        string $activeNav,
+        string $sectionTitle,
+        string $sectionDescription,
+        array $extraVariables = [],
+        int $statusCode = 200,
+    ): void {
+        $role = $this->requiredRole();
+
+        $this->render($template, array_merge([
+            'pageTitle' => $pageTitle,
+            'pageLang' => 'en',
+            'useAppNavbar' => true,
+            'stylesheets' => ['/css/app-shell.css', '/css/matches.css'],
+            'scripts' => ['/js/app-nav.js', '/js/matches.js'],
+            'brandHref' => $role->homePath(),
+            'consoleLabel' => $this->consoleLabel(),
+            'navAriaLabel' => $this->navAriaLabel(),
+            'navItems' => $this->navigationItems(),
+            'activeNav' => $activeNav,
+            'userEmail' => $user->email,
+            'userFullName' => $user->fullName(),
+            'userRoleLabel' => $user->role->label(),
+            'clubName' => $user->clubName,
+            'logoutCsrfToken' => $this->csrf->getToken('logout'),
+            'sectionTitle' => $sectionTitle,
+            'sectionDescription' => $sectionDescription,
+        ], $extraVariables), $statusCode);
+    }
+}

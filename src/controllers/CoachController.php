@@ -6,7 +6,7 @@ namespace App\Controller;
 
 use App\Enum\UserRole;
 
-final class CoachController extends BaseRoleController
+final class CoachController extends BaseClubController
 {
     public function index(): void
     {
@@ -30,28 +30,6 @@ final class CoachController extends BaseRoleController
         );
     }
 
-    public function matches(): void
-    {
-        $this->renderRolePage(
-            template: 'shared/section',
-            pageTitle: 'PanData Volley - Coach Matches',
-            activeNav: 'matches',
-            sectionTitle: 'Match Preparation',
-            sectionDescription: 'Review past and upcoming matches along with set results and tactical notes.',
-        );
-    }
-
-    public function analytics(): void
-    {
-        $this->renderRolePage(
-            template: 'shared/section',
-            pageTitle: 'PanData Volley - Coach Analytics',
-            activeNav: 'analytics',
-            sectionTitle: 'Tactical Analytics',
-            sectionDescription: 'Evaluate serve, reception, attack efficiency, and defensive coverage trends.',
-        );
-    }
-
     public function players(): void
     {
         $this->renderRolePage(
@@ -61,6 +39,24 @@ final class CoachController extends BaseRoleController
             sectionTitle: 'Club Players',
             sectionDescription: 'Inspect player positions, physical metrics, seasonal performance, and availability across your squad.',
         );
+    }
+
+    protected function matchesPageMeta(): array
+    {
+        return [
+            'pageTitle' => 'PanData Volley - Coach Matches',
+            'sectionTitle' => 'Match Preparation & Video',
+            'sectionDescription' => 'Review fixtures, switch camera angles on YouTube Unlisted recordings, and manage scouting video links.',
+        ];
+    }
+
+    protected function analyticsPageMeta(): array
+    {
+        return [
+            'pageTitle' => 'PanData Volley - Coach Analytics',
+            'sectionTitle' => 'Tactical Analytics',
+            'sectionDescription' => 'Select a match to open the guided rally analysis studio or inspect tactical match reports.',
+        ];
     }
 
     protected function requiredRole(): UserRole

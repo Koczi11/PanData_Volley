@@ -6,7 +6,7 @@ namespace App\Controller;
 
 use App\Enum\UserRole;
 
-final class AdminController extends BaseRoleController
+final class AdminController extends BaseClubController
 {
     public function index(): void
     {
@@ -30,28 +30,6 @@ final class AdminController extends BaseRoleController
         );
     }
 
-    public function matches(): void
-    {
-        $this->renderRolePage(
-            template: 'admin/matches',
-            pageTitle: 'PanData Volley - Club Matches',
-            activeNav: 'matches',
-            sectionTitle: 'Club Matches',
-            sectionDescription: 'Schedule and maintain official club fixtures, scores, and linked match recordings.',
-        );
-    }
-
-    public function analytics(): void
-    {
-        $this->renderRolePage(
-            template: 'admin/analytics',
-            pageTitle: 'PanData Volley - Club Analytics',
-            activeNav: 'analytics',
-            sectionTitle: 'Club Analytics',
-            sectionDescription: 'Review club-level performance indicators and seasonal match statistics.',
-        );
-    }
-
     public function accounts(): void
     {
         $this->renderRolePage(
@@ -61,6 +39,24 @@ final class AdminController extends BaseRoleController
             sectionTitle: 'Club Accounts',
             sectionDescription: 'Manage coaches, analysts, and player accounts scoped to your club.',
         );
+    }
+
+    protected function matchesPageMeta(): array
+    {
+        return [
+            'pageTitle' => 'PanData Volley - Club Matches',
+            'sectionTitle' => 'Club Matches',
+            'sectionDescription' => 'Browse club fixtures, watch linked YouTube Unlisted recordings, and manage match video feeds.',
+        ];
+    }
+
+    protected function analyticsPageMeta(): array
+    {
+        return [
+            'pageTitle' => 'PanData Volley - Club Analytics',
+            'sectionTitle' => 'Club Analytics',
+            'sectionDescription' => 'Select a club match to create a guided rally analysis or inspect published match reports.',
+        ];
     }
 
     protected function requiredRole(): UserRole

@@ -6,6 +6,7 @@ use App\Config\ContainerFactory;
 use App\Controller\AdminController;
 use App\Controller\AnalystController;
 use App\Controller\CoachController;
+use App\Controller\MatchApiController;
 use App\Controller\PlatformController;
 use App\Controller\PlayerController;
 use App\Controller\SecurityController;
@@ -40,27 +41,41 @@ $routing->get('/platform/audit', PlatformController::class, 'audit');
 $routing->post('/api/platform/clubs/{id}/toggle', PlatformController::class, 'toggleClubApi');
 $routing->post('/api/platform/users/{id}/toggle', PlatformController::class, 'toggleUserApi');
 
+$routing->get('/api/matches', MatchApiController::class, 'index');
+
 $routing->get('/admin', AdminController::class, 'index');
 $routing->get('/admin/club', AdminController::class, 'club');
 $routing->get('/admin/matches', AdminController::class, 'matches');
+$routing->get('/admin/matches/{id}', AdminController::class, 'matchShow');
+$routing->post('/admin/matches/{id}/videos', AdminController::class, 'addMatchVideo');
+$routing->post('/admin/matches/{id}/videos/{videoId}/delete', AdminController::class, 'deleteMatchVideo');
 $routing->get('/admin/analytics', AdminController::class, 'analytics');
 $routing->get('/admin/accounts', AdminController::class, 'accounts');
 
 $routing->get('/coach', CoachController::class, 'index');
 $routing->get('/coach/schedule', CoachController::class, 'schedule');
 $routing->get('/coach/matches', CoachController::class, 'matches');
+$routing->get('/coach/matches/{id}', CoachController::class, 'matchShow');
+$routing->post('/coach/matches/{id}/videos', CoachController::class, 'addMatchVideo');
+$routing->post('/coach/matches/{id}/videos/{videoId}/delete', CoachController::class, 'deleteMatchVideo');
 $routing->get('/coach/analytics', CoachController::class, 'analytics');
 $routing->get('/coach/players', CoachController::class, 'players');
 
 $routing->get('/analyst', AnalystController::class, 'index');
 $routing->get('/analyst/schedule', AnalystController::class, 'schedule');
 $routing->get('/analyst/matches', AnalystController::class, 'matches');
+$routing->get('/analyst/matches/{id}', AnalystController::class, 'matchShow');
+$routing->post('/analyst/matches/{id}/videos', AnalystController::class, 'addMatchVideo');
+$routing->post('/analyst/matches/{id}/videos/{videoId}/delete', AnalystController::class, 'deleteMatchVideo');
 $routing->get('/analyst/analytics', AnalystController::class, 'analytics');
 $routing->get('/analyst/players', AnalystController::class, 'players');
 
 $routing->get('/player', PlayerController::class, 'index');
 $routing->get('/player/schedule', PlayerController::class, 'schedule');
 $routing->get('/player/matches', PlayerController::class, 'matches');
+$routing->get('/player/matches/{id}', PlayerController::class, 'matchShow');
+$routing->post('/player/matches/{id}/videos', PlayerController::class, 'addMatchVideo');
+$routing->post('/player/matches/{id}/videos/{videoId}/delete', PlayerController::class, 'deleteMatchVideo');
 $routing->get('/player/analytics', PlayerController::class, 'analytics');
 
 try {

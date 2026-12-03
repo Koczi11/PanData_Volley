@@ -6,7 +6,7 @@ namespace App\Controller;
 
 use App\Enum\UserRole;
 
-final class PlayerController extends BaseRoleController
+final class PlayerController extends BaseClubController
 {
     public function index(): void
     {
@@ -30,26 +30,22 @@ final class PlayerController extends BaseRoleController
         );
     }
 
-    public function matches(): void
+    protected function matchesPageMeta(): array
     {
-        $this->renderRolePage(
-            template: 'shared/section',
-            pageTitle: 'PanData Volley - Player Matches',
-            activeNav: 'matches',
-            sectionTitle: 'My Matches',
-            sectionDescription: 'View club fixtures, match results, and sets played during the season.',
-        );
+        return [
+            'pageTitle' => 'PanData Volley - Player Matches',
+            'sectionTitle' => 'Club Matches & Video',
+            'sectionDescription' => 'Browse club fixtures, inspect set results, and watch linked YouTube Unlisted match recordings.',
+        ];
     }
 
-    public function analytics(): void
+    protected function analyticsPageMeta(): array
     {
-        $this->renderRolePage(
-            template: 'shared/section',
-            pageTitle: 'PanData Volley - Player Analytics',
-            activeNav: 'analytics',
-            sectionTitle: 'Match Analytics',
-            sectionDescription: 'Inspect your personal match cards, seasonal performance metrics, and tagged video clips.',
-        );
+        return [
+            'pageTitle' => 'PanData Volley - Player Analytics',
+            'sectionTitle' => 'Match Analytics',
+            'sectionDescription' => 'Inspect your personal match cards, seasonal performance metrics, and tagged video clips.',
+        ];
     }
 
     protected function requiredRole(): UserRole
