@@ -19,36 +19,47 @@ final class AnalystController extends BaseRoleController
         );
     }
 
+    public function schedule(): void
+    {
+        $this->renderRolePage(
+            template: 'shared/section',
+            pageTitle: 'PanData Volley - Club Schedule',
+            activeNav: 'schedule',
+            sectionTitle: 'Club Schedule',
+            sectionDescription: 'View upcoming club trainings, video review sessions, and scheduled fixtures in read-only mode.',
+        );
+    }
+
     public function matches(): void
     {
         $this->renderRolePage(
             template: 'shared/section',
             pageTitle: 'PanData Volley - Analyst Matches',
             activeNav: 'matches',
-            sectionTitle: 'Match Telemetry',
-            sectionDescription: 'Manage match datasets, set breakdowns, and event coding completeness.',
+            sectionTitle: 'Match Recordings & Telemetry',
+            sectionDescription: 'Browse club fixtures, watch linked YouTube recordings, and manage match video links.',
         );
     }
 
-    public function video(): void
+    public function analytics(): void
     {
         $this->renderRolePage(
             template: 'shared/section',
-            pageTitle: 'PanData Volley - Video Tagging',
-            activeNav: 'video',
-            sectionTitle: 'Video Tagging',
-            sectionDescription: 'Link YouTube match recordings and align rally events with video timestamps.',
+            pageTitle: 'PanData Volley - Match Analytics',
+            activeNav: 'analytics',
+            sectionTitle: 'Match Analytics',
+            sectionDescription: 'Launch guided rally coding studio sessions and review published match telemetry reports.',
         );
     }
 
-    public function reports(): void
+    public function players(): void
     {
         $this->renderRolePage(
             template: 'shared/section',
-            pageTitle: 'PanData Volley - Analyst Reports',
-            activeNav: 'reports',
-            sectionTitle: 'Performance Reports',
-            sectionDescription: 'Generate and verify player and team statistical summaries across competitions.',
+            pageTitle: 'PanData Volley - Club Players',
+            activeNav: 'players',
+            sectionTitle: 'Club Players',
+            sectionDescription: 'Review the club roster, player profiles, and seasonal statistical summaries.',
         );
     }
 
@@ -66,9 +77,10 @@ final class AnalystController extends BaseRoleController
     {
         return [
             ['key' => 'home', 'label' => 'Home', 'href' => '/analyst'],
+            ['key' => 'schedule', 'label' => 'Schedule', 'href' => '/analyst/schedule'],
             ['key' => 'matches', 'label' => 'Matches', 'href' => '/analyst/matches'],
-            ['key' => 'video', 'label' => 'Video Tagging', 'href' => '/analyst/video'],
-            ['key' => 'reports', 'label' => 'Reports', 'href' => '/analyst/reports'],
+            ['key' => 'analytics', 'label' => 'Analytics', 'href' => '/analyst/analytics'],
+            ['key' => 'players', 'label' => 'Players', 'href' => '/analyst/players'],
         ];
     }
 }

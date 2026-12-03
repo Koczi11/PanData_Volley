@@ -119,6 +119,18 @@ final class PlatformController extends BaseRoleController
         $this->renderClubDetailPage($id);
     }
 
+    public function clubBySlug(string $slug): void
+    {
+        $this->guard->requireRoles(UserRole::SuperAdmin);
+
+        $club = $this->clubs->findBySlug($slug);
+        if ($club === null) {
+            throw new NotFoundException('Club not found.');
+        }
+
+        $this->renderClubDetailPage($club->id);
+    }
+
     public function updateClub(int $id): void
     {
         $actor = $this->guard->requireRoles(UserRole::SuperAdmin);

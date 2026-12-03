@@ -19,6 +19,17 @@ final class PlayerController extends BaseRoleController
         );
     }
 
+    public function schedule(): void
+    {
+        $this->renderRolePage(
+            template: 'shared/section',
+            pageTitle: 'PanData Volley - Team Schedule',
+            activeNav: 'schedule',
+            sectionTitle: 'Team Schedule',
+            sectionDescription: 'View upcoming club trainings, video sessions, and scheduled matches in read-only mode.',
+        );
+    }
+
     public function matches(): void
     {
         $this->renderRolePage(
@@ -30,25 +41,14 @@ final class PlayerController extends BaseRoleController
         );
     }
 
-    public function stats(): void
+    public function analytics(): void
     {
         $this->renderRolePage(
             template: 'shared/section',
-            pageTitle: 'PanData Volley - My Statistics',
-            activeNav: 'stats',
-            sectionTitle: 'My Statistics',
-            sectionDescription: 'Inspect your serve, reception, attack, block, and dig metrics over the season.',
-        );
-    }
-
-    public function clips(): void
-    {
-        $this->renderRolePage(
-            template: 'shared/section',
-            pageTitle: 'PanData Volley - My Video Clips',
-            activeNav: 'clips',
-            sectionTitle: 'Video Clips',
-            sectionDescription: 'Jump directly to your tagged match actions and coach feedback highlights.',
+            pageTitle: 'PanData Volley - Player Analytics',
+            activeNav: 'analytics',
+            sectionTitle: 'Match Analytics',
+            sectionDescription: 'Inspect your personal match cards, seasonal performance metrics, and tagged video clips.',
         );
     }
 
@@ -66,9 +66,9 @@ final class PlayerController extends BaseRoleController
     {
         return [
             ['key' => 'home', 'label' => 'Home', 'href' => '/player'],
+            ['key' => 'schedule', 'label' => 'Schedule', 'href' => '/player/schedule'],
             ['key' => 'matches', 'label' => 'Matches', 'href' => '/player/matches'],
-            ['key' => 'stats', 'label' => 'My Stats', 'href' => '/player/stats'],
-            ['key' => 'clips', 'label' => 'Video Clips', 'href' => '/player/clips'],
+            ['key' => 'analytics', 'label' => 'Analytics', 'href' => '/player/analytics'],
         ];
     }
 }

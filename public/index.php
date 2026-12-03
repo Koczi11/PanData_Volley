@@ -31,6 +31,7 @@ $routing->get('/platform', PlatformController::class, 'index');
 $routing->get('/platform/clubs', PlatformController::class, 'clubs');
 $routing->post('/platform/clubs', PlatformController::class, 'createClub');
 $routing->get('/platform/clubs/{id}', PlatformController::class, 'clubShow');
+$routing->get('/platform/clubs/slug/{slug:[a-z0-9-]+}', PlatformController::class, 'clubBySlug');
 $routing->post('/platform/clubs/{id}', PlatformController::class, 'updateClub');
 $routing->get('/platform/admins', PlatformController::class, 'admins');
 $routing->post('/platform/admins', PlatformController::class, 'createClubAdmin');
@@ -46,19 +47,21 @@ $routing->get('/admin/analytics', AdminController::class, 'analytics');
 $routing->get('/admin/accounts', AdminController::class, 'accounts');
 
 $routing->get('/coach', CoachController::class, 'index');
-$routing->get('/coach/roster', CoachController::class, 'roster');
+$routing->get('/coach/schedule', CoachController::class, 'schedule');
 $routing->get('/coach/matches', CoachController::class, 'matches');
 $routing->get('/coach/analytics', CoachController::class, 'analytics');
+$routing->get('/coach/players', CoachController::class, 'players');
 
 $routing->get('/analyst', AnalystController::class, 'index');
+$routing->get('/analyst/schedule', AnalystController::class, 'schedule');
 $routing->get('/analyst/matches', AnalystController::class, 'matches');
-$routing->get('/analyst/video', AnalystController::class, 'video');
-$routing->get('/analyst/reports', AnalystController::class, 'reports');
+$routing->get('/analyst/analytics', AnalystController::class, 'analytics');
+$routing->get('/analyst/players', AnalystController::class, 'players');
 
 $routing->get('/player', PlayerController::class, 'index');
+$routing->get('/player/schedule', PlayerController::class, 'schedule');
 $routing->get('/player/matches', PlayerController::class, 'matches');
-$routing->get('/player/stats', PlayerController::class, 'stats');
-$routing->get('/player/clips', PlayerController::class, 'clips');
+$routing->get('/player/analytics', PlayerController::class, 'analytics');
 
 try {
     $routing->dispatch($request);
