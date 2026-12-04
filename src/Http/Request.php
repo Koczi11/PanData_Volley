@@ -23,6 +23,7 @@ final readonly class Request
         public ?string $clientIp = null,
         public bool $isHttps = false,
         public bool $hasValidUri = true,
+        public string $rawBody = '',
     ) {
     }
 
@@ -66,6 +67,9 @@ final readonly class Request
             ? $_SERVER['REMOTE_ADDR']
             : null;
 
+        $rawInput = file_get_contents('php://input');
+        $rawBody = is_string($rawInput) ? $rawInput : '';
+
         return new self(
             method: $method !== '' ? $method : 'GET',
             uri: $uri,
@@ -77,7 +81,30 @@ final readonly class Request
             clientIp: $clientIp,
             isHttps: $isHttps,
             hasValidUri: $hasValidUri,
+            rawBody: $rawBody,
         );
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function jsonBody(): array
+    {
+        if (trim($this->rawBody) === '') {
+            return $this->post;
+        }
+
+        try {
+            $decoded = json_decode($this->rawBody, true, 32, JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            throw new BadRequestException('Invalid JSON request payload.');
+        }
+
+        if (!is_array($decoded)) {
+            throw new BadRequestException('Invalid JSON request payload.');
+        }
+
+        return $decoded;
     }
 
     public function isApiRequest(): bool
