@@ -19,8 +19,20 @@ final readonly class MatchSummary
     ) {
     }
 
-    public static function deriveAnalysisStatus(string $matchStatus, int $eventsCount, int $playerStatsCount): string
-    {
+    public static function deriveAnalysisStatus(
+        string $matchStatus,
+        int $eventsCount,
+        int $playerStatsCount,
+        ?string $sessionStatus = null,
+    ): string {
+        if ($sessionStatus === 'completed') {
+            return 'completed';
+        }
+
+        if ($sessionStatus === 'in_progress') {
+            return 'in_progress';
+        }
+
         if ($eventsCount === 0 && $playerStatsCount === 0) {
             return 'not_started';
         }

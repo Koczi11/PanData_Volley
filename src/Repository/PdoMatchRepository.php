@@ -90,11 +90,13 @@ final class PdoMatchRepository implements MatchRepositoryInterface
             . ' ' . self::MATCH_COLUMNS . ',
                 COALESCE(va.videos_count, 0) AS videos_count,
                 COALESCE(ea.events_count, 0) AS events_count,
-                COALESCE(sa.player_stats_count, 0) AS player_stats_count
+                COALESCE(sa.player_stats_count, 0) AS player_stats_count,
+                mas.status AS session_status
             FROM matches m
             LEFT JOIN videos_agg va ON va.match_id = m.id
             LEFT JOIN events_agg ea ON ea.match_id = m.id
             LEFT JOIN stats_agg sa ON sa.match_id = m.id
+            LEFT JOIN match_analysis_sessions mas ON mas.match_id = m.id
             WHERE ' . implode(' AND ', $conditions) . '
             ORDER BY m.match_date DESC, m.id DESC';
 
@@ -133,6 +135,7 @@ final class PdoMatchRepository implements MatchRepositoryInterface
                     $match->status,
                     $eventsCount,
                     $playerStatsCount,
+                    isset($row['session_status']) ? (string) $row['session_status'] : null,
                 ),
             );
         }

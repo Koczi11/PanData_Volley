@@ -21,6 +21,13 @@ final readonly class MatchEvent
         public ?string $description,
         public ?int $createdBy,
         public \DateTimeImmutable $createdAt,
+        public string $teamSide = 'club',
+        public ?string $actionDetail = null,
+        public ?int $rotation = null,
+        public ?string $pointAwardedTo = null,
+        public ?string $playerName = null,
+        public ?int $playerJerseyNumber = null,
+        public ?string $playerPosition = null,
     ) {
     }
 
@@ -44,6 +51,13 @@ final readonly class MatchEvent
             description: isset($row['description']) ? (string) $row['description'] : null,
             createdBy: isset($row['created_by']) ? (int) $row['created_by'] : null,
             createdAt: new \DateTimeImmutable((string) $row['created_at']),
+            teamSide: isset($row['team_side']) && (string) $row['team_side'] !== '' ? (string) $row['team_side'] : 'club',
+            actionDetail: isset($row['action_detail']) && (string) $row['action_detail'] !== '' ? (string) $row['action_detail'] : null,
+            rotation: isset($row['rotation']) ? (int) $row['rotation'] : null,
+            pointAwardedTo: isset($row['point_awarded_to']) && (string) $row['point_awarded_to'] !== '' ? (string) $row['point_awarded_to'] : null,
+            playerName: isset($row['player_name']) && trim((string) $row['player_name']) !== '' ? trim((string) $row['player_name']) : null,
+            playerJerseyNumber: isset($row['player_jersey_number']) ? (int) $row['player_jersey_number'] : null,
+            playerPosition: isset($row['player_position']) && (string) $row['player_position'] !== '' ? (string) $row['player_position'] : null,
         );
     }
 
@@ -81,6 +95,13 @@ final readonly class MatchEvent
             'description' => $this->description,
             'createdBy' => $this->createdBy,
             'createdAt' => $this->createdAt->format(\DateTimeInterface::ATOM),
+            'teamSide' => $this->teamSide,
+            'actionDetail' => $this->actionDetail,
+            'rotation' => $this->rotation,
+            'pointAwardedTo' => $this->pointAwardedTo,
+            'playerName' => $this->playerName,
+            'playerJerseyNumber' => $this->playerJerseyNumber,
+            'playerPosition' => $this->playerPosition,
         ];
     }
 }
