@@ -9,6 +9,7 @@ use App\Http\BadRequestException;
 use App\Http\ForbiddenException;
 use App\Http\NotFoundException;
 use App\Http\Request;
+use App\Model\MatchEntity;
 use App\Model\User;
 use App\Repository\MatchRepositoryInterface;
 use App\Repository\MatchVideoRepositoryInterface;
@@ -17,6 +18,8 @@ use App\Security\CsrfTokenManager;
 use App\Security\SessionManager;
 use App\Service\MatchVideoService;
 use App\Service\MatchVideoValidationException;
+use App\Service\PdfReportService;
+use App\Service\RallyAnalysisService;
 use App\Service\YouTubeService;
 
 abstract class BaseClubController extends BaseRoleController
@@ -32,6 +35,8 @@ abstract class BaseClubController extends BaseRoleController
         protected readonly MatchVideoRepositoryInterface $matchVideos,
         protected readonly MatchVideoService $matchVideoService,
         protected readonly YouTubeService $youtubeService,
+        protected readonly RallyAnalysisService $rallyAnalysisService,
+        protected readonly PdfReportService $pdfReportService,
     ) {
         parent::__construct($guard, $csrf);
     }
@@ -179,6 +184,103 @@ abstract class BaseClubController extends BaseRoleController
                 'canManageVideos' => $this->canManageVideos(),
             ],
         );
+    }
+
+    public function analyticsStudio(int $id): void
+    {
+        $user = $this->requireClubUser();
+        if (!$this->canCreateAnalysis()) {
+            throw new ForbiddenException('Only club staff can access the Analysis Studio.');
+        }
+
+        $studioState = $this->rallyAnalysisService->getStudioState($id, $user);
+        /** @var array<string, mixed> $matchArr */
+        $matchArr = $studioState['match'];
+        $opponentName = (string) ($matchArr['opponentName'] ?? 'Opponent');
+
+        $this->renderClubPage(
+            user: $user,
+            template: 'shared/analysis-studio',
+            pageTitle: sprintf('PanData Volley - Analysis Studio vs %s', $opponentName),
+            activeNav: 'analytics',
+            sectionTitle: sprintf('Guided Rally Studio — vs %s', $opponentName),
+            sectionDescription: 'Synchronize YouTube playback with sequential volleyball rally coding, rotation tracking, and live PostgreSQL telemetry.',
+            extraVariables: [
+                'stylesheets' => ['/css/app-shell.css', '/css/matches.css', '/css/analysis-studio.css'],
+                'scripts' => ['/js/app-nav.js', '/js/analysis-studio.js'],
+                'routePrefix' => $this->routePrefix(),
+                'studioState' => $studioState,
+                'studioCsrfToken' => $this->csrf->getToken('analysis_studio'),
+            ],
+        );
+    }
+
+    public function analyticsReport(int $id): void
+    {
+        $user = $this->requireClubUser();
+        $reportData = $this->rallyAnalysisService->getMatchReportData($id, $user);
+
+        /** @var MatchEntity $match */
+        $match = $reportData['match'];
+        $isPlayerView = $user->role === UserRole::Player;
+
+        $this->renderClubPage(
+            user: $user,
+            template: $isPlayerView ? 'player/analysis-report' : 'shared/analysis-report',
+            pageTitle: $isPlayerView
+                ? sprintf('PanData Volley - Player Card vs %s', $match->opponentName)
+                : sprintf('PanData Volley - Match Report vs %s', $match->opponentName),
+            activeNav: 'analytics',
+            sectionTitle: $isPlayerView
+                ? sprintf('Personal Player Card — vs %s', $match->opponentName)
+                : sprintf('Match Telemetry Report — vs %s', $match->opponentName),
+            sectionDescription: sprintf(
+                '%s · %s · %s',
+                $match->competition,
+                $match->season,
+                $match->matchDate->format('Y-m-d H:i')
+            ),
+            extraVariables: [
+                'stylesheets' => ['/css/app-shell.css', '/css/matches.css', '/css/analysis-studio.css'],
+                'scripts' => ['/js/app-nav.js', '/js/analysis-report.js'],
+                'routePrefix' => $this->routePrefix(),
+                'canCreateAnalysis' => $this->canCreateAnalysis(),
+                'reportData' => $reportData,
+                'currentUser' => $user,
+            ],
+        );
+    }
+
+    public function analyticsReportPdf(int $id): void
+    {
+        $user = $this->requireClubUser();
+        $reportData = $this->rallyAnalysisService->getMatchReportData($id, $user);
+
+        /** @var MatchEntity $match */
+        $match = $reportData['match'];
+        $clubName = (string) ($user->clubName ?? 'PanData Volley');
+
+        $isPlayerView = $user->role === UserRole::Player;
+        $pdfBinary = $isPlayerView
+            ? $this->pdfReportService->renderPlayerCardPdf($reportData, $clubName)
+            : $this->pdfReportService->renderMatchReportPdf($reportData, $clubName);
+
+        $safeOpponent = preg_replace('/[^a-zA-Z0-9_-]+/', '-', $match->opponentName) ?? 'match';
+        $safeOpponent = trim($safeOpponent, '-') !== '' ? trim($safeOpponent, '-') : 'match';
+        $filename = $isPlayerView
+            ? sprintf('player-card-match-%d-%s.pdf', $match->id, strtolower($safeOpponent))
+            : sprintf('match-report-%d-%s.pdf', $match->id, strtolower($safeOpponent));
+
+        http_response_code(200);
+        if (!headers_sent()) {
+            header('Content-Type: application/pdf');
+            header('Content-Disposition: attachment; filename="' . $filename . '"');
+            header('Content-Length: ' . strlen($pdfBinary));
+            header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+            header('X-Content-Type-Options: nosniff');
+        }
+
+        echo $pdfBinary;
     }
 
     protected function canManageVideos(): bool

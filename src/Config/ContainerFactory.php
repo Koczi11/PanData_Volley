@@ -7,6 +7,7 @@ namespace App\Config;
 use App\Container;
 use App\Controller\AdminController;
 use App\Controller\AnalystController;
+use App\Controller\AnalyticsApiController;
 use App\Controller\AppController;
 use App\Controller\BaseClubController;
 use App\Controller\CoachController;
@@ -18,10 +19,12 @@ use App\Http\ErrorResponder;
 use App\Http\Request;
 use App\Repository\AuditLogRepositoryInterface;
 use App\Repository\ClubRepositoryInterface;
+use App\Repository\MatchAnalysisRepositoryInterface;
 use App\Repository\MatchRepositoryInterface;
 use App\Repository\MatchVideoRepositoryInterface;
 use App\Repository\PdoAuditLogRepository;
 use App\Repository\PdoClubRepository;
+use App\Repository\PdoMatchAnalysisRepository;
 use App\Repository\PdoMatchRepository;
 use App\Repository\PdoMatchVideoRepository;
 use App\Repository\PdoTokenRepository;
@@ -34,7 +37,9 @@ use App\Security\AuthService;
 use App\Security\CsrfTokenManager;
 use App\Security\SessionManager;
 use App\Service\MatchVideoService;
+use App\Service\PdfReportService;
 use App\Service\PlatformManagementService;
+use App\Service\RallyAnalysisService;
 use App\Service\YouTubeService;
 
 final class ContainerFactory
@@ -88,8 +93,29 @@ final class ContainerFactory
         );
 
         $container->singleton(
+            MatchAnalysisRepositoryInterface::class,
+            static fn (Container $c): MatchAnalysisRepositoryInterface => new PdoMatchAnalysisRepository($c->get(\PDO::class))
+        );
+
+        $container->singleton(
             YouTubeService::class,
             static fn (): YouTubeService => new YouTubeService()
+        );
+
+        $container->singleton(
+            RallyAnalysisService::class,
+            static fn (Container $c): RallyAnalysisService => new RallyAnalysisService(
+                pdo: $c->get(\PDO::class),
+                matches: $c->get(MatchRepositoryInterface::class),
+                videos: $c->get(MatchVideoRepositoryInterface::class),
+                analysis: $c->get(MatchAnalysisRepositoryInterface::class),
+                auditLogs: $c->get(AuditLogRepositoryInterface::class),
+            )
+        );
+
+        $container->singleton(
+            PdfReportService::class,
+            static fn (): PdfReportService => new PdfReportService($normalizedRoot . '/public/views')
         );
 
         $container->singleton(
@@ -183,6 +209,16 @@ final class ContainerFactory
             )
         );
 
+        $container->bind(
+            AnalyticsApiController::class,
+            static fn (Container $c): AnalyticsApiController => new AnalyticsApiController(
+                guard: $c->get(AccessGuard::class),
+                csrf: $c->get(CsrfTokenManager::class),
+                request: $c->get(Request::class),
+                rallyAnalysis: $c->get(RallyAnalysisService::class),
+            )
+        );
+
         foreach ([
             AdminController::class,
             CoachController::class,
@@ -200,6 +236,8 @@ final class ContainerFactory
                     matchVideos: $c->get(MatchVideoRepositoryInterface::class),
                     matchVideoService: $c->get(MatchVideoService::class),
                     youtubeService: $c->get(YouTubeService::class),
+                    rallyAnalysisService: $c->get(RallyAnalysisService::class),
+                    pdfReportService: $c->get(PdfReportService::class),
                 )
             );
         }
