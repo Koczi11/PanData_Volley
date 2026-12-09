@@ -210,6 +210,81 @@ final class PdoMatchRepository implements MatchRepositoryInterface
         );
     }
 
+    public function create(
+        int $clubId,
+        string $opponentName,
+        string $competition,
+        string $season,
+        \DateTimeImmutable $matchDate,
+        ?string $location,
+        bool $isHome,
+        string $status,
+        ?string $notes,
+        ?int $createdBy,
+    ): MatchEntity {
+        $statement = $this->pdo->prepare(
+            'INSERT INTO matches (
+                club_id, opponent_name, competition, season, match_date,
+                location, is_home, status, notes, created_by
+             ) VALUES (
+                :club_id, :opponent_name, :competition, :season, :match_date,
+                :location, :is_home, :status, :notes, :created_by
+             )
+             RETURNING id, club_id, opponent_name, competition, season, match_date,
+                       location, is_home, status, club_sets_won, opponent_sets_won,
+                       notes, created_by, created_at, updated_at'
+        );
+
+        $statement->bindValue(':club_id', $clubId, \PDO::PARAM_INT);
+        $statement->bindValue(':opponent_name', $opponentName, \PDO::PARAM_STR);
+        $statement->bindValue(':competition', $competition, \PDO::PARAM_STR);
+        $statement->bindValue(':season', $season, \PDO::PARAM_STR);
+        $statement->bindValue(':match_date', $matchDate->format(\DateTimeInterface::ATOM), \PDO::PARAM_STR);
+
+        if ($location === null) {
+            $statement->bindValue(':location', null, \PDO::PARAM_NULL);
+        } else {
+            $statement->bindValue(':location', $location, \PDO::PARAM_STR);
+        }
+
+        $statement->bindValue(':is_home', $isHome, \PDO::PARAM_BOOL);
+        $statement->bindValue(':status', $status, \PDO::PARAM_STR);
+
+        if ($notes === null) {
+            $statement->bindValue(':notes', null, \PDO::PARAM_NULL);
+        } else {
+            $statement->bindValue(':notes', $notes, \PDO::PARAM_STR);
+        }
+
+        if ($createdBy === null) {
+            $statement->bindValue(':created_by', null, \PDO::PARAM_NULL);
+        } else {
+            $statement->bindValue(':created_by', $createdBy, \PDO::PARAM_INT);
+        }
+
+        $statement->execute();
+
+        $row = $statement->fetch();
+        if (!is_array($row)) {
+            throw new \RuntimeException('Failed to create match record.');
+        }
+
+        return MatchEntity::fromRow($row);
+    }
+
+    public function deleteForClub(int $matchId, int $clubId): bool
+    {
+        $statement = $this->pdo->prepare(
+            'DELETE FROM matches
+             WHERE id = :id AND club_id = :club_id'
+        );
+        $statement->bindValue(':id', $matchId, \PDO::PARAM_INT);
+        $statement->bindValue(':club_id', $clubId, \PDO::PARAM_INT);
+        $statement->execute();
+
+        return $statement->rowCount() > 0;
+    }
+
     /**
      * @param list<int> $matchIds
      * @return array<int, list<MatchSet>>

@@ -31,4 +31,19 @@ interface MatchRepositoryInterface
      * @return list<MatchSet>
      */
     public function findSetsByMatchId(int $matchId): array;
+
+    public function create(
+        int $clubId,
+        string $opponentName,
+        string $competition,
+        string $season,
+        \DateTimeImmutable $matchDate,
+        ?string $location,
+        bool $isHome,
+        string $status,
+        ?string $notes,
+        ?int $createdBy,
+    ): MatchEntity;
+
+    public function deleteForClub(int $matchId, int $clubId): bool;
 }
