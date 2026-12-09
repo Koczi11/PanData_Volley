@@ -16,6 +16,8 @@ use App\Repository\MatchVideoRepositoryInterface;
 use App\Security\AccessGuard;
 use App\Security\CsrfTokenManager;
 use App\Security\SessionManager;
+use App\Service\MatchManagementService;
+use App\Service\MatchValidationException;
 use App\Service\MatchVideoService;
 use App\Service\MatchVideoValidationException;
 use App\Service\PdfReportService;
@@ -37,6 +39,7 @@ abstract class BaseClubController extends BaseRoleController
         protected readonly YouTubeService $youtubeService,
         protected readonly RallyAnalysisService $rallyAnalysisService,
         protected readonly PdfReportService $pdfReportService,
+        protected readonly MatchManagementService $matchManagementService,
     ) {
         parent::__construct($guard, $csrf);
     }
@@ -44,36 +47,83 @@ abstract class BaseClubController extends BaseRoleController
     public function matches(): void
     {
         $user = $this->requireClubUser();
-        assert($user->clubId !== null);
+        $this->renderMatchesListPage($user);
+    }
 
-        $filters = $this->parseMatchFilters();
-        $matchSummaries = $this->matches->findByClubFiltered(
-            clubId: $user->clubId,
-            search: $filters['search'] !== '' ? $filters['search'] : null,
-            season: $filters['season'] !== '' ? $filters['season'] : null,
-            status: $filters['status'] !== 'all' ? $filters['status'] : null,
-        );
-        $seasons = $this->matches->findDistinctSeasonsByClub($user->clubId);
-        $meta = $this->matchesPageMeta();
+    public function createMatch(): void
+    {
+        $user = $this->requireClubUser();
+        if (!$this->canManageMatches()) {
+            throw new ForbiddenException('Only club staff can create matches.');
+        }
 
-        $this->renderClubPage(
-            user: $user,
-            template: 'shared/matches-list',
-            pageTitle: $meta['pageTitle'],
-            activeNav: 'matches',
-            sectionTitle: $meta['sectionTitle'],
-            sectionDescription: $meta['sectionDescription'],
-            extraVariables: [
-                'matchSummaries' => $matchSummaries,
-                'seasons' => $seasons,
-                'filterQuery' => $filters['search'],
-                'filterSeason' => $filters['season'],
-                'filterStatus' => $filters['status'],
-                'routePrefix' => $this->routePrefix(),
-                'canManageVideos' => $this->canManageVideos(),
-                'canCreateAnalysis' => $this->canCreateAnalysis(),
-            ],
+        $submittedToken = $this->request->header('x-csrf-token') ?? $this->request->postString('_csrf_token');
+        $this->csrf->assertValid($submittedToken, 'match_create');
+
+        $input = [
+            'opponent_name' => $this->request->postString('opponent_name'),
+            'competition' => $this->request->postString('competition'),
+            'season' => $this->request->postString('season'),
+            'match_date' => $this->request->postString('match_date'),
+            'location' => $this->request->postString('location'),
+            'is_home' => $this->request->postString('is_home', 'home'),
+            'status' => $this->request->postString('status', 'scheduled'),
+            'notes' => $this->request->postString('notes'),
+            'youtube_url' => $this->request->postString('youtube_url'),
+            'video_title' => $this->request->postString('video_title'),
+            'camera_angle' => $this->request->postString('camera_angle', 'main'),
+        ];
+
+        try {
+            $match = $this->matchManagementService->createMatch($input, $user, $this->request->clientIp);
+        } catch (MatchValidationException $exception) {
+            if ($this->request->expectsJson()) {
+                $this->json([
+                    'error' => [
+                        'status' => 422,
+                        'code' => 'VALIDATION_ERROR',
+                        'message' => $exception->getMessage(),
+                        'errors' => $exception->errors,
+                    ],
+                ], 422);
+                return;
+            }
+
+            $this->renderMatchesListPage(
+                user: $user,
+                formErrors: $exception->errors,
+                formValues: $input,
+                errorMessage: $exception->getMessage(),
+                openCreateForm: true,
+                statusCode: 422,
+            );
+            return;
+        }
+
+        $this->session->flash(
+            'club_matches_flash_success',
+            sprintf('Match vs %s was created.', $match->opponentName)
         );
+        $this->redirect(sprintf('%s/matches/%d', $this->routePrefix(), $match->id), 303);
+    }
+
+    public function deleteMatch(int $id): void
+    {
+        $user = $this->requireClubUser();
+        if (!$this->canManageMatches()) {
+            throw new ForbiddenException('Only club staff can delete matches.');
+        }
+
+        $submittedToken = $this->request->header('x-csrf-token') ?? $this->request->postString('_csrf_token');
+        $this->csrf->assertValid($submittedToken, 'match_delete');
+
+        $removed = $this->matchManagementService->deleteMatch($id, $user, $this->request->clientIp);
+
+        $this->session->flash(
+            'club_matches_flash_success',
+            sprintf('Match vs %s was deleted.', $removed->opponentName)
+        );
+        $this->redirect($this->routePrefix() . '/matches', 303);
     }
 
     public function matchShow(int $id): void
@@ -283,6 +333,11 @@ abstract class BaseClubController extends BaseRoleController
         echo $pdfBinary;
     }
 
+    protected function canManageMatches(): bool
+    {
+        return $this->requiredRole() !== UserRole::Player;
+    }
+
     protected function canManageVideos(): bool
     {
         return $this->requiredRole() !== UserRole::Player;
@@ -414,6 +469,7 @@ abstract class BaseClubController extends BaseRoleController
                 'activeVideo' => $activeVideo,
                 'activeEmbedUrl' => $activeEmbedUrl,
                 'routePrefix' => $this->routePrefix(),
+                'canManageMatches' => $this->canManageMatches(),
                 'canManageVideos' => $this->canManageVideos(),
                 'canCreateAnalysis' => $this->canCreateAnalysis(),
                 'cameraAngles' => MatchVideoService::ALLOWED_CAMERA_ANGLES,
@@ -423,6 +479,66 @@ abstract class BaseClubController extends BaseRoleController
                 'flashError' => is_string($flashError) ? $flashError : null,
                 'addVideoCsrfToken' => $this->csrf->getToken('match_video_add'),
                 'deleteVideoCsrfToken' => $this->csrf->getToken('match_video_delete'),
+                'deleteMatchCsrfToken' => $this->canManageMatches() ? $this->csrf->getToken('match_delete') : '',
+            ],
+            statusCode: $statusCode,
+        );
+    }
+
+    /**
+     * @param array<string, string> $formErrors
+     * @param array<string, string> $formValues
+     */
+    private function renderMatchesListPage(
+        User $user,
+        array $formErrors = [],
+        array $formValues = [],
+        ?string $errorMessage = null,
+        bool $openCreateForm = false,
+        int $statusCode = 200,
+    ): void {
+        assert($user->clubId !== null);
+
+        $filters = $this->parseMatchFilters();
+        $matchSummaries = $this->matches->findByClubFiltered(
+            clubId: $user->clubId,
+            search: $filters['search'] !== '' ? $filters['search'] : null,
+            season: $filters['season'] !== '' ? $filters['season'] : null,
+            status: $filters['status'] !== 'all' ? $filters['status'] : null,
+        );
+        $seasons = $this->matches->findDistinctSeasonsByClub($user->clubId);
+        $meta = $this->matchesPageMeta();
+        $canManageMatches = $this->canManageMatches();
+
+        $flashSuccess = $this->session->consumeFlash('club_matches_flash_success');
+        $flashError = $errorMessage ?? $this->session->consumeFlash('club_matches_flash_error');
+
+        $this->renderClubPage(
+            user: $user,
+            template: 'shared/matches-list',
+            pageTitle: $meta['pageTitle'],
+            activeNav: 'matches',
+            sectionTitle: $meta['sectionTitle'],
+            sectionDescription: $meta['sectionDescription'],
+            extraVariables: [
+                'matchSummaries' => $matchSummaries,
+                'seasons' => $seasons,
+                'filterQuery' => $filters['search'],
+                'filterSeason' => $filters['season'],
+                'filterStatus' => $filters['status'],
+                'routePrefix' => $this->routePrefix(),
+                'canManageMatches' => $canManageMatches,
+                'canManageVideos' => $this->canManageVideos(),
+                'canCreateAnalysis' => $this->canCreateAnalysis(),
+                'createMatchCsrfToken' => $canManageMatches ? $this->csrf->getToken('match_create') : '',
+                'deleteMatchCsrfToken' => $canManageMatches ? $this->csrf->getToken('match_delete') : '',
+                'cameraAngles' => MatchVideoService::ALLOWED_CAMERA_ANGLES,
+                'matchStatuses' => MatchManagementService::ALLOWED_STATUSES,
+                'formErrors' => $formErrors,
+                'formValues' => $formValues,
+                'openCreateForm' => $openCreateForm,
+                'flashSuccess' => is_string($flashSuccess) ? $flashSuccess : null,
+                'flashError' => is_string($flashError) ? $flashError : null,
             ],
             statusCode: $statusCode,
         );
@@ -447,8 +563,8 @@ abstract class BaseClubController extends BaseRoleController
             'pageTitle' => $pageTitle,
             'pageLang' => 'en',
             'useAppNavbar' => true,
-            'stylesheets' => ['/css/app-shell.css', '/css/matches.css'],
-            'scripts' => ['/js/app-nav.js', '/js/matches.js'],
+            'stylesheets' => ['/css/app-shell.css', '/css/matches.css?v=2'],
+            'scripts' => ['/js/app-nav.js', '/js/matches.js?v=2'],
             'brandHref' => $role->homePath(),
             'consoleLabel' => $this->consoleLabel(),
             'navAriaLabel' => $this->navAriaLabel(),

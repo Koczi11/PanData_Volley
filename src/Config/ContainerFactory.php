@@ -36,6 +36,7 @@ use App\Security\AccessGuard;
 use App\Security\AuthService;
 use App\Security\CsrfTokenManager;
 use App\Security\SessionManager;
+use App\Service\MatchManagementService;
 use App\Service\MatchVideoService;
 use App\Service\PdfReportService;
 use App\Service\PlatformManagementService;
@@ -121,6 +122,17 @@ final class ContainerFactory
         $container->singleton(
             MatchVideoService::class,
             static fn (Container $c): MatchVideoService => new MatchVideoService(
+                pdo: $c->get(\PDO::class),
+                matches: $c->get(MatchRepositoryInterface::class),
+                videos: $c->get(MatchVideoRepositoryInterface::class),
+                auditLogs: $c->get(AuditLogRepositoryInterface::class),
+                youtube: $c->get(YouTubeService::class),
+            )
+        );
+
+        $container->singleton(
+            MatchManagementService::class,
+            static fn (Container $c): MatchManagementService => new MatchManagementService(
                 pdo: $c->get(\PDO::class),
                 matches: $c->get(MatchRepositoryInterface::class),
                 videos: $c->get(MatchVideoRepositoryInterface::class),
@@ -238,6 +250,7 @@ final class ContainerFactory
                     youtubeService: $c->get(YouTubeService::class),
                     rallyAnalysisService: $c->get(RallyAnalysisService::class),
                     pdfReportService: $c->get(PdfReportService::class),
+                    matchManagementService: $c->get(MatchManagementService::class),
                 )
             );
         }
