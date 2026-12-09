@@ -9,6 +9,7 @@ use App\Model\MatchVideo;
 /** @var ?MatchVideo $activeVideo */
 /** @var ?string $activeEmbedUrl */
 /** @var string $routePrefix */
+/** @var bool $canManageMatches */
 /** @var bool $canManageVideos */
 /** @var bool $canCreateAnalysis */
 /** @var list<string> $cameraAngles */
@@ -18,6 +19,7 @@ use App\Model\MatchVideo;
 /** @var ?string $flashError */
 /** @var string $addVideoCsrfToken */
 /** @var string $deleteVideoCsrfToken */
+/** @var string $deleteMatchCsrfToken */
 /** @var ?string $clubName */
 
 $angleLabels = [
@@ -85,6 +87,19 @@ $statusBadgeClass = match ($match->status) {
                     <i class="fa-solid fa-chart-column" aria-hidden="true"></i>
                     <span>View Analysis</span>
                 </a>
+                <?php if ($canManageMatches): ?>
+                    <form
+                        method="POST"
+                        action="<?= htmlspecialchars($routePrefix . '/matches/' . $match->id . '/delete', ENT_QUOTES, 'UTF-8') ?>"
+                        data-confirm-delete="Delete this match along with all linked videos, events, and statistics?"
+                    >
+                        <input type="hidden" name="_csrf_token" value="<?= htmlspecialchars($deleteMatchCsrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                        <button type="submit" class="matches-btn matches-btn--danger-outline matches-btn--sm">
+                            <i class="fa-solid fa-trash" aria-hidden="true"></i>
+                            <span>Delete Match</span>
+                        </button>
+                    </form>
+                <?php endif; ?>
             </div>
         </div>
     </section>

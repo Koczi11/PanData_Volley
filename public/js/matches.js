@@ -65,7 +65,7 @@
         return wrap;
     }
 
-    function renderMatchCard(matchItem, viewMode, canManageVideos, canCreateAnalysis) {
+    function renderMatchCard(matchItem, viewMode, canManageVideos, canCreateAnalysis, routePrefix, deleteCsrfToken) {
         const article = createEl('article', 'match-card');
 
         const top = createEl('div', 'match-card__top');
@@ -144,7 +144,6 @@
             );
             article.appendChild(actions);
         } else {
-            const footer = createEl('div', 'match-card__footer');
             const counts = createEl('div', 'match-card__counts');
 
             const videoTag = createEl('span', 'matches-mono-tag');
@@ -152,9 +151,10 @@
             videoTag.appendChild(document.createTextNode(` ${matchItem.videosCount ?? 0} video(s)`));
             counts.appendChild(videoTag);
             counts.appendChild(createEl('span', 'matches-mono-tag', `${matchItem.eventsCount ?? 0} event(s)`));
+            article.appendChild(counts);
 
-            footer.appendChild(counts);
-            footer.appendChild(
+            const actions = createEl('div', 'match-card__actions');
+            actions.appendChild(
                 buildActionLink(
                     matchItem.matchUrl,
                     'matches-btn--primary',
@@ -162,7 +162,32 @@
                     canManageVideos ? 'Watch & Manage' : 'Watch Match'
                 )
             );
-            article.appendChild(footer);
+            if (canCreateAnalysis && matchItem.studioUrl) {
+                actions.appendChild(
+                    buildActionLink(matchItem.studioUrl, 'matches-btn--secondary', 'fa-solid fa-sliders', 'Studio')
+                );
+            }
+            if (canManageVideos && deleteCsrfToken && routePrefix) {
+                const delForm = createEl('form', 'match-card__delete-form');
+                delForm.method = 'POST';
+                delForm.action = `${routePrefix}/matches/${matchItem.id}/delete`;
+                delForm.setAttribute(
+                    'data-confirm-delete',
+                    'Delete this match along with all linked videos, events, and statistics?'
+                );
+                const tokenInput = createEl('input');
+                tokenInput.type = 'hidden';
+                tokenInput.name = '_csrf_token';
+                tokenInput.value = deleteCsrfToken;
+                delForm.appendChild(tokenInput);
+                const delBtn = createEl('button', 'matches-btn matches-btn--danger-outline matches-btn--sm');
+                delBtn.type = 'submit';
+                delBtn.appendChild(createIcon('fa-solid fa-trash-can'));
+                delBtn.appendChild(createEl('span', '', 'Delete'));
+                delForm.appendChild(delBtn);
+                actions.appendChild(delForm);
+            }
+            article.appendChild(actions);
         }
 
         return article;
@@ -177,6 +202,8 @@
 
         const apiUrl = form.getAttribute('data-api-url') ?? '/api/matches';
         const viewMode = form.getAttribute('data-view-mode') ?? 'matches';
+        const routePrefix = form.getAttribute('data-route-prefix') ?? '';
+        const deleteCsrfToken = form.getAttribute('data-delete-csrf-token') ?? '';
         const searchInput = form.querySelector('[data-matches-q]');
         const seasonSelect = form.querySelector('[data-matches-season]');
         const statusSelect = form.querySelector('[data-matches-status]');
@@ -264,7 +291,9 @@
                                 item,
                                 viewMode,
                                 Boolean(payload.canManageVideos),
-                                Boolean(payload.canCreateAnalysis)
+                                Boolean(payload.canCreateAnalysis),
+                                payload.routePrefix ?? routePrefix,
+                                deleteCsrfToken
                             )
                         );
                     });
@@ -376,17 +405,52 @@
         });
     }
 
-    function initDeleteConfirmation() {
-        document.querySelectorAll('[data-confirm-delete]').forEach((form) => {
-            form.addEventListener('submit', (event) => {
-                const message = form.getAttribute('data-confirm-delete') ?? 'Confirm removal?';
-                if (!window.confirm(message)) {
-                    event.preventDefault();
-                }
+    function initCreateMatchToggle() {
+        const panel = document.querySelector('[data-create-match-panel]');
+        const toggles = Array.from(document.querySelectorAll('[data-toggle-create-match]'));
+        if (!(panel instanceof HTMLElement) || toggles.length === 0) {
+            return;
+        }
+
+        function setOpen(open) {
+            panel.hidden = !open;
+            toggles.forEach((btn) => {
+                btn.setAttribute('aria-expanded', open ? 'true' : 'false');
             });
+            if (open) {
+                const firstInput = panel.querySelector('input[name="opponent_name"]');
+                if (firstInput instanceof HTMLInputElement) {
+                    firstInput.focus();
+                }
+            }
+        }
+
+        toggles.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                setOpen(panel.hidden);
+            });
+        });
+
+        if (window.location.hash === '#add-match') {
+            setOpen(true);
+            panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    }
+
+    function initDeleteConfirmation() {
+        document.addEventListener('submit', (event) => {
+            const target = event.target;
+            if (!(target instanceof HTMLFormElement) || !target.hasAttribute('data-confirm-delete')) {
+                return;
+            }
+            const message = target.getAttribute('data-confirm-delete') ?? 'Confirm removal?';
+            if (!window.confirm(message)) {
+                event.preventDefault();
+            }
         });
     }
 
+    initCreateMatchToggle();
     initMatchesFilter();
     initVideoSwitcher();
     initDeleteConfirmation();

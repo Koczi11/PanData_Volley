@@ -58,10 +58,18 @@ $statusLabelMap = [
                     Showing <?= htmlspecialchars((string) count($matchSummaries), ENT_QUOTES, 'UTF-8') ?> match(es) for <?= htmlspecialchars((string) ($clubName ?? 'your club'), ENT_QUOTES, 'UTF-8') ?>
                 </p>
             </div>
-            <a class="matches-btn matches-btn--ghost matches-btn--sm" href="<?= htmlspecialchars($routePrefix . '/matches', ENT_QUOTES, 'UTF-8') ?>">
-                <i class="fa-brands fa-youtube" aria-hidden="true"></i>
-                <span>Match Video Library</span>
-            </a>
+            <div class="matches-card__header-actions">
+                <?php if ($canCreateAnalysis): ?>
+                    <a class="matches-btn matches-btn--primary matches-btn--sm" href="<?= htmlspecialchars($routePrefix . '/matches#add-match', ENT_QUOTES, 'UTF-8') ?>">
+                        <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                        <span>Add Match</span>
+                    </a>
+                <?php endif; ?>
+                <a class="matches-btn matches-btn--ghost matches-btn--sm" href="<?= htmlspecialchars($routePrefix . '/matches', ENT_QUOTES, 'UTF-8') ?>">
+                    <i class="fa-brands fa-youtube" aria-hidden="true"></i>
+                    <span>Match Video Library</span>
+                </a>
+            </div>
         </header>
 
         <form

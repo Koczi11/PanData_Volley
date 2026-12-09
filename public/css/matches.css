@@ -290,13 +290,19 @@ html[data-theme="dark"] .matches-alert--success {
 }
 
 .matches-btn--danger-outline {
-    background-color: transparent;
-    border-color: var(--color-danger-text);
+    background-color: rgba(190, 18, 60, 0.08);
+    border-color: rgba(190, 18, 60, 0.42);
     color: var(--color-danger-text);
+}
+
+html[data-theme="dark"] .matches-btn--danger-outline {
+    background-color: rgba(253, 164, 175, 0.08);
+    border-color: rgba(253, 164, 175, 0.35);
 }
 
 .matches-btn--danger-outline:hover {
     background-color: var(--color-danger-bg);
+    border-color: var(--color-danger-text);
 }
 
 /* Filters & Forms */
@@ -348,7 +354,8 @@ html[data-theme="dark"] .matches-alert--success {
 }
 
 .matches-field input,
-.matches-field select {
+.matches-field select,
+.matches-field textarea {
     width: 100%;
     padding: 0.5625rem 0.75rem;
     border-radius: var(--radius-md);
@@ -360,10 +367,33 @@ html[data-theme="dark"] .matches-alert--success {
 }
 
 .matches-field input:focus-visible,
-.matches-field select:focus-visible {
+.matches-field select:focus-visible,
+.matches-field textarea:focus-visible {
     outline: none;
     border-color: var(--color-primary);
     box-shadow: 0 0 0 0.1875rem var(--color-focus);
+}
+
+.matches-card__header-actions,
+.match-card__footer-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.match-create-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.875rem;
+}
+
+.match-create-divider {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding-top: 0.875rem;
+    border-top: 0.0625rem solid var(--color-border);
 }
 
 .matches-field__error {
@@ -511,8 +541,13 @@ html[data-theme="dark"] .match-set-chip--win {
     align-items: center;
     gap: 0.5rem;
     margin-top: auto;
-    padding-top: 0.5rem;
+    padding-top: 0.75rem;
     border-top: 0.0625rem solid var(--color-border);
+}
+
+.match-card__delete-form {
+    margin-left: auto;
+    display: inline-flex;
 }
 
 /* Match Detail & YouTube Player */
@@ -720,11 +755,19 @@ html[data-theme="dark"] .match-set-chip--win {
         padding: 1.125rem;
     }
 
+    .match-create-grid {
+        grid-template-columns: 1fr;
+    }
+
     .matches-filter-bar__actions {
         width: 100%;
     }
 
     .matches-filter-bar__actions .matches-btn {
         flex: 1 1 auto;
+    }
+
+    .match-card__delete-form {
+        margin-left: 0;
     }
 }
