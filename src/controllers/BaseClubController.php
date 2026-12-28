@@ -16,6 +16,7 @@ use App\Repository\MatchVideoRepositoryInterface;
 use App\Security\AccessGuard;
 use App\Security\CsrfTokenManager;
 use App\Security\SessionManager;
+use App\Service\AccountProfileService;
 use App\Service\MatchManagementService;
 use App\Service\MatchValidationException;
 use App\Service\MatchVideoService;
@@ -31,8 +32,9 @@ abstract class BaseClubController extends BaseRoleController
     public function __construct(
         AccessGuard $guard,
         CsrfTokenManager $csrf,
-        protected readonly SessionManager $session,
-        protected readonly Request $request,
+        SessionManager $session,
+        Request $request,
+        AccountProfileService $accountProfileService,
         protected readonly MatchRepositoryInterface $matches,
         protected readonly MatchVideoRepositoryInterface $matchVideos,
         protected readonly MatchVideoService $matchVideoService,
@@ -41,7 +43,7 @@ abstract class BaseClubController extends BaseRoleController
         protected readonly PdfReportService $pdfReportService,
         protected readonly MatchManagementService $matchManagementService,
     ) {
-        parent::__construct($guard, $csrf);
+        parent::__construct($guard, $csrf, $session, $request, $accountProfileService);
     }
 
     public function matches(): void

@@ -30,6 +30,9 @@ $routing->post('/logout', SecurityController::class, 'logout');
 $routing->get('/api/auth/me', SecurityController::class, 'me');
 
 $routing->get('/platform', PlatformController::class, 'index');
+$routing->get('/platform/profile', PlatformController::class, 'profile');
+$routing->post('/platform/profile', PlatformController::class, 'updateProfile');
+$routing->post('/platform/profile/password', PlatformController::class, 'updatePassword');
 $routing->get('/platform/clubs', PlatformController::class, 'clubs');
 $routing->post('/platform/clubs', PlatformController::class, 'createClub');
 $routing->get('/platform/clubs/{id}', PlatformController::class, 'clubShow');
@@ -52,6 +55,9 @@ $routing->post('/api/analytics/{matchId}/complete', AnalyticsApiController::clas
 $routing->get('/api/analytics/{matchId}/events', AnalyticsApiController::class, 'events');
 
 $routing->get('/admin', AdminController::class, 'index');
+$routing->get('/admin/profile', AdminController::class, 'profile');
+$routing->post('/admin/profile', AdminController::class, 'updateProfile');
+$routing->post('/admin/profile/password', AdminController::class, 'updatePassword');
 $routing->get('/admin/club', AdminController::class, 'club');
 $routing->get('/admin/matches', AdminController::class, 'matches');
 $routing->post('/admin/matches', AdminController::class, 'createMatch');
@@ -66,6 +72,9 @@ $routing->get('/admin/analytics/{id}/report/pdf', AdminController::class, 'analy
 $routing->get('/admin/accounts', AdminController::class, 'accounts');
 
 $routing->get('/coach', CoachController::class, 'index');
+$routing->get('/coach/profile', CoachController::class, 'profile');
+$routing->post('/coach/profile', CoachController::class, 'updateProfile');
+$routing->post('/coach/profile/password', CoachController::class, 'updatePassword');
 $routing->get('/coach/schedule', CoachController::class, 'schedule');
 $routing->get('/coach/matches', CoachController::class, 'matches');
 $routing->post('/coach/matches', CoachController::class, 'createMatch');
@@ -80,6 +89,9 @@ $routing->get('/coach/analytics/{id}/report/pdf', CoachController::class, 'analy
 $routing->get('/coach/players', CoachController::class, 'players');
 
 $routing->get('/analyst', AnalystController::class, 'index');
+$routing->get('/analyst/profile', AnalystController::class, 'profile');
+$routing->post('/analyst/profile', AnalystController::class, 'updateProfile');
+$routing->post('/analyst/profile/password', AnalystController::class, 'updatePassword');
 $routing->get('/analyst/schedule', AnalystController::class, 'schedule');
 $routing->get('/analyst/matches', AnalystController::class, 'matches');
 $routing->post('/analyst/matches', AnalystController::class, 'createMatch');
@@ -94,6 +106,9 @@ $routing->get('/analyst/analytics/{id}/report/pdf', AnalystController::class, 'a
 $routing->get('/analyst/players', AnalystController::class, 'players');
 
 $routing->get('/player', PlayerController::class, 'index');
+$routing->get('/player/profile', PlayerController::class, 'profile');
+$routing->post('/player/profile', PlayerController::class, 'updateProfile');
+$routing->post('/player/profile/password', PlayerController::class, 'updatePassword');
 $routing->get('/player/schedule', PlayerController::class, 'schedule');
 $routing->get('/player/matches', PlayerController::class, 'matches');
 $routing->post('/player/matches', PlayerController::class, 'createMatch');

@@ -5,16 +5,111 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Enum\UserRole;
+use App\Http\Request;
 use App\Model\User;
 use App\Security\AccessGuard;
 use App\Security\CsrfTokenManager;
+use App\Security\SessionManager;
+use App\Service\AccountProfileService;
+use App\Service\AccountProfileValidationException;
 
 abstract class BaseRoleController extends AppController
 {
     public function __construct(
         protected readonly AccessGuard $guard,
         protected readonly CsrfTokenManager $csrf,
+        protected readonly SessionManager $session,
+        protected readonly Request $request,
+        protected readonly AccountProfileService $accountProfileService,
     ) {
+    }
+
+    public function profile(): void
+    {
+        $user = $this->guard->requireRoles($this->requiredRole());
+        $this->renderProfilePage($user);
+    }
+
+    public function updateProfile(): void
+    {
+        $user = $this->guard->requireRoles($this->requiredRole());
+        $submittedToken = $this->request->header('x-csrf-token') ?? $this->request->postString('_csrf_token');
+        $this->csrf->assertValid($submittedToken, 'profile_update');
+
+        $action = strtolower(trim($this->request->postString('profile_action', 'details')));
+        $firstName = $this->request->postString('first_name');
+        $lastName = $this->request->postString('last_name');
+        $avatarFile = $this->request->uploadedFile('avatar');
+
+        try {
+            if ($action === 'avatar') {
+                $this->accountProfileService->updateAvatar($user, $avatarFile, $this->request->clientIp);
+                $this->session->flash('account_profile_flash_success', 'Profile photo has been updated.');
+            } elseif ($action === 'remove_avatar') {
+                $this->accountProfileService->removeAvatar($user, $this->request->clientIp);
+                $this->session->flash('account_profile_flash_success', 'Profile photo has been removed.');
+            } else {
+                $this->accountProfileService->updateProfile(
+                    actor: $user,
+                    firstName: $firstName,
+                    lastName: $lastName,
+                    avatarFile: $avatarFile,
+                    ipAddress: $this->request->clientIp,
+                );
+                $this->session->flash('account_profile_flash_success', 'Profile details have been updated.');
+            }
+        } catch (AccountProfileValidationException $exception) {
+            $profileValues = $action === 'details'
+                ? ['first_name' => $firstName, 'last_name' => $lastName]
+                : [];
+
+            $this->renderProfilePage(
+                user: $user,
+                profileValues: $profileValues,
+                profileErrors: $exception->errors,
+                errorMessage: $exception->getMessage(),
+                statusCode: 422,
+            );
+            return;
+        }
+
+        $this->redirect($this->requiredRole()->homePath() . '/profile', 303);
+    }
+
+    public function updatePassword(): void
+    {
+        $user = $this->guard->requireRoles($this->requiredRole());
+        $submittedToken = $this->request->header('x-csrf-token') ?? $this->request->postString('_csrf_token');
+        $this->csrf->assertValid($submittedToken, 'profile_password');
+
+        $currentPassword = $this->request->postString('current_password');
+        $newPassword = $this->request->postString('new_password');
+        $confirmPassword = $this->request->postString('confirm_password');
+
+        try {
+            $this->accountProfileService->changePassword(
+                actor: $user,
+                currentPassword: $currentPassword,
+                newPassword: $newPassword,
+                confirmPassword: $confirmPassword,
+                ipAddress: $this->request->clientIp,
+            );
+        } catch (AccountProfileValidationException $exception) {
+            $this->renderProfilePage(
+                user: $user,
+                passwordErrors: $exception->errors,
+                openPasswordForm: true,
+                errorMessage: $exception->getMessage(),
+                statusCode: 422,
+            );
+            return;
+        }
+
+        $this->session->regenerate();
+        $this->csrf->regenerateToken('profile_password');
+        $this->csrf->regenerateToken('profile_update');
+        $this->session->flash('account_profile_flash_success', 'Your password has been updated.');
+        $this->redirect($this->requiredRole()->homePath() . '/profile', 303);
     }
 
     abstract protected function requiredRole(): UserRole;
@@ -90,6 +185,63 @@ abstract class BaseRoleController extends AppController
             array_merge(
                 $this->buildShellVariables($user, $pageTitle, $activeNav, $sectionTitle, $sectionDescription),
                 $extraVariables,
+            ),
+            $statusCode,
+        );
+    }
+
+    /**
+     * @param array<string, string> $profileValues
+     * @param array<string, string> $profileErrors
+     * @param array<string, string> $passwordErrors
+     */
+    private function renderProfilePage(
+        User $user,
+        array $profileValues = [],
+        array $profileErrors = [],
+        array $passwordErrors = [],
+        bool $openPasswordForm = false,
+        ?string $errorMessage = null,
+        int $statusCode = 200,
+    ): void {
+        $role = $this->requiredRole();
+        $prefix = $role->homePath();
+        $flashSuccess = $this->session->consumeFlash('account_profile_flash_success');
+        $flashError = $errorMessage ?? $this->session->consumeFlash('account_profile_flash_error');
+
+        $resolvedProfileValues = array_merge([
+            'first_name' => $user->firstName,
+            'last_name' => $user->lastName,
+        ], $profileValues);
+
+        $this->render(
+            'shared/account-profile',
+            array_merge(
+                $this->buildShellVariables(
+                    $user,
+                    'PanData Volley - Account Profile',
+                    'profile',
+                    'Account Profile',
+                    'Manage your personal identity details, avatar photo, password, and appearance preferences.',
+                ),
+                [
+                    'stylesheets' => ['/css/app-shell.css', '/css/profile.css'],
+                    'scripts' => ['/js/app-nav.js', '/js/profile.js'],
+                    'headerBackHref' => $prefix,
+                    'headerBackLabel' => 'Back to workspace',
+                    'hideMobileBottomNav' => true,
+                    'user' => $user,
+                    'profileActionUrl' => $prefix . '/profile',
+                    'passwordActionUrl' => $prefix . '/profile/password',
+                    'profileCsrfToken' => $this->csrf->getToken('profile_update'),
+                    'passwordCsrfToken' => $this->csrf->getToken('profile_password'),
+                    'profileValues' => $resolvedProfileValues,
+                    'profileErrors' => $profileErrors,
+                    'passwordErrors' => $passwordErrors,
+                    'openPasswordForm' => $openPasswordForm,
+                    'flashSuccess' => is_string($flashSuccess) ? $flashSuccess : null,
+                    'flashError' => is_string($flashError) ? $flashError : null,
+                ],
             ),
             $statusCode,
         );

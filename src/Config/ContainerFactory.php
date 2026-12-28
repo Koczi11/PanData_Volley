@@ -36,6 +36,7 @@ use App\Security\AccessGuard;
 use App\Security\AuthService;
 use App\Security\CsrfTokenManager;
 use App\Security\SessionManager;
+use App\Service\AccountProfileService;
 use App\Service\FileUploadService;
 use App\Service\MatchManagementService;
 use App\Service\MatchVideoService;
@@ -107,6 +108,17 @@ final class ContainerFactory
         $container->singleton(
             FileUploadService::class,
             static fn (): FileUploadService => new FileUploadService($normalizedRoot . '/public')
+        );
+
+        $container->singleton(
+            AccountProfileService::class,
+            static fn (Container $c): AccountProfileService => new AccountProfileService(
+                pdo: $c->get(\PDO::class),
+                users: $c->get(UserRepositoryInterface::class),
+                tokens: $c->get(TokenRepositoryInterface::class),
+                auditLogs: $c->get(AuditLogRepositoryInterface::class),
+                fileUpload: $c->get(FileUploadService::class),
+            )
         );
 
         $container->singleton(
@@ -211,6 +223,7 @@ final class ContainerFactory
                 csrf: $c->get(CsrfTokenManager::class),
                 session: $c->get(SessionManager::class),
                 request: $c->get(Request::class),
+                accountProfileService: $c->get(AccountProfileService::class),
                 clubs: $c->get(ClubRepositoryInterface::class),
                 users: $c->get(UserRepositoryInterface::class),
                 auditLogs: $c->get(AuditLogRepositoryInterface::class),
@@ -250,6 +263,7 @@ final class ContainerFactory
                     csrf: $c->get(CsrfTokenManager::class),
                     session: $c->get(SessionManager::class),
                     request: $c->get(Request::class),
+                    accountProfileService: $c->get(AccountProfileService::class),
                     matches: $c->get(MatchRepositoryInterface::class),
                     matchVideos: $c->get(MatchVideoRepositoryInterface::class),
                     matchVideoService: $c->get(MatchVideoService::class),

@@ -14,6 +14,7 @@ use App\Repository\UserRepositoryInterface;
 use App\Security\AccessGuard;
 use App\Security\CsrfTokenManager;
 use App\Security\SessionManager;
+use App\Service\AccountProfileService;
 use App\Service\PlatformManagementService;
 use App\Service\PlatformValidationException;
 use App\Service\ProvisionedAdminResult;
@@ -23,14 +24,15 @@ final class PlatformController extends BaseRoleController
     public function __construct(
         AccessGuard $guard,
         CsrfTokenManager $csrf,
-        private readonly SessionManager $session,
-        private readonly Request $request,
+        SessionManager $session,
+        Request $request,
+        AccountProfileService $accountProfileService,
         private readonly ClubRepositoryInterface $clubs,
         private readonly UserRepositoryInterface $users,
         private readonly AuditLogRepositoryInterface $auditLogs,
         private readonly PlatformManagementService $platformService,
     ) {
-        parent::__construct($guard, $csrf);
+        parent::__construct($guard, $csrf, $session, $request, $accountProfileService);
     }
 
     public function index(): void
