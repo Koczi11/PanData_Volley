@@ -258,6 +258,9 @@ abstract class BaseClubController extends BaseRoleController
             extraVariables: [
                 'stylesheets' => ['/css/app-shell.css', '/css/matches.css', '/css/analysis-studio.css'],
                 'scripts' => ['/js/app-nav.js', '/js/analysis-studio.js'],
+                'headerBackHref' => $this->routePrefix() . '/analytics',
+                'headerBackLabel' => 'Back to Analytics',
+                'hideMobileBottomNav' => true,
                 'routePrefix' => $this->routePrefix(),
                 'studioState' => $studioState,
                 'studioCsrfToken' => $this->csrf->getToken('analysis_studio'),
@@ -293,6 +296,9 @@ abstract class BaseClubController extends BaseRoleController
             extraVariables: [
                 'stylesheets' => ['/css/app-shell.css', '/css/matches.css', '/css/analysis-studio.css'],
                 'scripts' => ['/js/app-nav.js', '/js/analysis-report.js'],
+                'headerBackHref' => $this->routePrefix() . '/analytics',
+                'headerBackLabel' => 'Back to Analytics',
+                'hideMobileBottomNav' => true,
                 'routePrefix' => $this->routePrefix(),
                 'canCreateAnalysis' => $this->canCreateAnalysis(),
                 'reportData' => $reportData,
@@ -557,26 +563,17 @@ abstract class BaseClubController extends BaseRoleController
         array $extraVariables = [],
         int $statusCode = 200,
     ): void {
-        $role = $this->requiredRole();
-
-        $this->render($template, array_merge([
-            'pageTitle' => $pageTitle,
-            'pageLang' => 'en',
-            'useAppNavbar' => true,
-            'stylesheets' => ['/css/app-shell.css', '/css/matches.css?v=2'],
-            'scripts' => ['/js/app-nav.js', '/js/matches.js?v=2'],
-            'brandHref' => $role->homePath(),
-            'consoleLabel' => $this->consoleLabel(),
-            'navAriaLabel' => $this->navAriaLabel(),
-            'navItems' => $this->navigationItems(),
-            'activeNav' => $activeNav,
-            'userEmail' => $user->email,
-            'userFullName' => $user->fullName(),
-            'userRoleLabel' => $user->role->label(),
-            'clubName' => $user->clubName,
-            'logoutCsrfToken' => $this->csrf->getToken('logout'),
-            'sectionTitle' => $sectionTitle,
-            'sectionDescription' => $sectionDescription,
-        ], $extraVariables), $statusCode);
+        $this->render(
+            $template,
+            array_merge(
+                $this->buildShellVariables($user, $pageTitle, $activeNav, $sectionTitle, $sectionDescription),
+                [
+                    'stylesheets' => ['/css/app-shell.css', '/css/matches.css?v=2'],
+                    'scripts' => ['/js/app-nav.js', '/js/matches.js?v=2'],
+                ],
+                $extraVariables,
+            ),
+            $statusCode,
+        );
     }
 }

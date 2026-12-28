@@ -72,11 +72,11 @@ final class CoachController extends BaseClubController
     protected function navigationItems(): array
     {
         return [
-            ['key' => 'home', 'label' => 'Home', 'href' => '/coach'],
-            ['key' => 'schedule', 'label' => 'Schedule', 'href' => '/coach/schedule'],
-            ['key' => 'matches', 'label' => 'Matches', 'href' => '/coach/matches'],
-            ['key' => 'analytics', 'label' => 'Analytics', 'href' => '/coach/analytics'],
-            ['key' => 'players', 'label' => 'Players', 'href' => '/coach/players'],
+            ['key' => 'home', 'label' => 'Home', 'href' => '/coach', 'icon' => 'fa-house'],
+            ['key' => 'schedule', 'label' => 'Schedule', 'href' => '/coach/schedule', 'icon' => 'fa-calendar-days'],
+            ['key' => 'matches', 'label' => 'Matches', 'href' => '/coach/matches', 'icon' => 'fa-volleyball'],
+            ['key' => 'analytics', 'label' => 'Analytics', 'href' => '/coach/analytics', 'icon' => 'fa-chart-line'],
+            ['key' => 'players', 'label' => 'Players', 'href' => '/coach/players', 'icon' => 'fa-users'],
         ];
     }
 }

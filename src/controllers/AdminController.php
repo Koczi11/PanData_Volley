@@ -72,11 +72,11 @@ final class AdminController extends BaseClubController
     protected function navigationItems(): array
     {
         return [
-            ['key' => 'home', 'label' => 'Home', 'href' => '/admin'],
-            ['key' => 'club', 'label' => 'Club', 'href' => '/admin/club'],
-            ['key' => 'matches', 'label' => 'Matches', 'href' => '/admin/matches'],
-            ['key' => 'analytics', 'label' => 'Analytics', 'href' => '/admin/analytics'],
-            ['key' => 'accounts', 'label' => 'Accounts', 'href' => '/admin/accounts'],
+            ['key' => 'home', 'label' => 'Home', 'href' => '/admin', 'icon' => 'fa-house'],
+            ['key' => 'club', 'label' => 'Club', 'href' => '/admin/club', 'icon' => 'fa-shield-halved'],
+            ['key' => 'matches', 'label' => 'Matches', 'href' => '/admin/matches', 'icon' => 'fa-volleyball'],
+            ['key' => 'analytics', 'label' => 'Analytics', 'href' => '/admin/analytics', 'icon' => 'fa-chart-line'],
+            ['key' => 'accounts', 'label' => 'Accounts', 'href' => '/admin/accounts', 'icon' => 'fa-users-gear'],
         ];
     }
 }

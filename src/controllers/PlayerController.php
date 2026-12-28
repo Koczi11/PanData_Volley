@@ -61,10 +61,10 @@ final class PlayerController extends BaseClubController
     protected function navigationItems(): array
     {
         return [
-            ['key' => 'home', 'label' => 'Home', 'href' => '/player'],
-            ['key' => 'schedule', 'label' => 'Schedule', 'href' => '/player/schedule'],
-            ['key' => 'matches', 'label' => 'Matches', 'href' => '/player/matches'],
-            ['key' => 'analytics', 'label' => 'Analytics', 'href' => '/player/analytics'],
+            ['key' => 'home', 'label' => 'Home', 'href' => '/player', 'icon' => 'fa-house'],
+            ['key' => 'schedule', 'label' => 'Schedule', 'href' => '/player/schedule', 'icon' => 'fa-calendar-days'],
+            ['key' => 'matches', 'label' => 'Matches', 'href' => '/player/matches', 'icon' => 'fa-volleyball'],
+            ['key' => 'analytics', 'label' => 'Analytics', 'href' => '/player/analytics', 'icon' => 'fa-chart-line'],
         ];
     }
 }

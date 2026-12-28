@@ -72,11 +72,11 @@ final class AnalystController extends BaseClubController
     protected function navigationItems(): array
     {
         return [
-            ['key' => 'home', 'label' => 'Home', 'href' => '/analyst'],
-            ['key' => 'schedule', 'label' => 'Schedule', 'href' => '/analyst/schedule'],
-            ['key' => 'matches', 'label' => 'Matches', 'href' => '/analyst/matches'],
-            ['key' => 'analytics', 'label' => 'Analytics', 'href' => '/analyst/analytics'],
-            ['key' => 'players', 'label' => 'Players', 'href' => '/analyst/players'],
+            ['key' => 'home', 'label' => 'Home', 'href' => '/analyst', 'icon' => 'fa-house'],
+            ['key' => 'schedule', 'label' => 'Schedule', 'href' => '/analyst/schedule', 'icon' => 'fa-calendar-days'],
+            ['key' => 'matches', 'label' => 'Matches', 'href' => '/analyst/matches', 'icon' => 'fa-volleyball'],
+            ['key' => 'analytics', 'label' => 'Analytics', 'href' => '/analyst/analytics', 'icon' => 'fa-chart-line'],
+            ['key' => 'players', 'label' => 'Players', 'href' => '/analyst/players', 'icon' => 'fa-users'],
         ];
     }
 }

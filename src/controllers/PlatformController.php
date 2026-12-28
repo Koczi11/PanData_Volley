@@ -378,11 +378,11 @@ final class PlatformController extends BaseRoleController
     protected function navigationItems(): array
     {
         return [
-            ['key' => 'home', 'label' => 'Overview', 'href' => '/platform'],
-            ['key' => 'clubs', 'label' => 'Clubs', 'href' => '/platform/clubs'],
-            ['key' => 'admins', 'label' => 'Club Admins', 'href' => '/platform/admins'],
-            ['key' => 'users', 'label' => 'Users', 'href' => '/platform/users'],
-            ['key' => 'audit', 'label' => 'Audit Logs', 'href' => '/platform/audit'],
+            ['key' => 'home', 'label' => 'Overview', 'href' => '/platform', 'icon' => 'fa-gauge-high'],
+            ['key' => 'clubs', 'label' => 'Clubs', 'href' => '/platform/clubs', 'icon' => 'fa-building'],
+            ['key' => 'admins', 'label' => 'Club Admins', 'mobileLabel' => 'Admins', 'href' => '/platform/admins', 'icon' => 'fa-user-shield'],
+            ['key' => 'users', 'label' => 'Users', 'href' => '/platform/users', 'icon' => 'fa-users'],
+            ['key' => 'audit', 'label' => 'Audit Logs', 'mobileLabel' => 'Audit', 'href' => '/platform/audit', 'icon' => 'fa-clipboard-list'],
         ];
     }
 
