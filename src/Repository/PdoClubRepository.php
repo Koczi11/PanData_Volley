@@ -11,7 +11,7 @@ use App\Model\PlatformSummary;
 final class PdoClubRepository implements ClubRepositoryInterface
 {
     private const CLUB_COLUMNS = <<<'SQL'
-        id, name, short_name, slug, city, league, logo_path, is_active, created_by, created_at, updated_at
+        id, name, short_name, slug, city, league, home_venue, contact_email, current_season, logo_path, is_active, created_by, created_at, updated_at
         SQL;
 
     private const OVERVIEW_COLUMNS = <<<'SQL'
@@ -212,10 +212,13 @@ final class PdoClubRepository implements ClubRepositoryInterface
         string $city,
         ?string $league,
         ?int $createdBy,
+        ?string $homeVenue = null,
+        ?string $contactEmail = null,
+        ?string $currentSeason = null,
     ): Club {
         $statement = $this->pdo->prepare(
-            'INSERT INTO clubs (name, short_name, slug, city, league, is_active, created_by)
-             VALUES (:name, :short_name, :slug, :city, :league, TRUE, :created_by)
+            'INSERT INTO clubs (name, short_name, slug, city, league, home_venue, contact_email, current_season, is_active, created_by)
+             VALUES (:name, :short_name, :slug, :city, :league, :home_venue, :contact_email, :current_season, TRUE, :created_by)
              RETURNING ' . self::CLUB_COLUMNS
         );
         $statement->bindValue(':name', $name, \PDO::PARAM_STR);
@@ -223,6 +226,9 @@ final class PdoClubRepository implements ClubRepositoryInterface
         $statement->bindValue(':slug', $slug, \PDO::PARAM_STR);
         $statement->bindValue(':city', $city, \PDO::PARAM_STR);
         $statement->bindValue(':league', $league, $league === null ? \PDO::PARAM_NULL : \PDO::PARAM_STR);
+        $statement->bindValue(':home_venue', $homeVenue, $homeVenue === null ? \PDO::PARAM_NULL : \PDO::PARAM_STR);
+        $statement->bindValue(':contact_email', $contactEmail, $contactEmail === null ? \PDO::PARAM_NULL : \PDO::PARAM_STR);
+        $statement->bindValue(':current_season', $currentSeason, $currentSeason === null ? \PDO::PARAM_NULL : \PDO::PARAM_STR);
         $statement->bindValue(':created_by', $createdBy, $createdBy === null ? \PDO::PARAM_NULL : \PDO::PARAM_INT);
         $statement->execute();
 
@@ -258,6 +264,66 @@ final class PdoClubRepository implements ClubRepositoryInterface
         $statement->bindValue(':slug', $slug, \PDO::PARAM_STR);
         $statement->bindValue(':city', $city, \PDO::PARAM_STR);
         $statement->bindValue(':league', $league, $league === null ? \PDO::PARAM_NULL : \PDO::PARAM_STR);
+        $statement->execute();
+
+        $row = $statement->fetch();
+        if (!is_array($row)) {
+            return null;
+        }
+
+        return Club::fromRow($row);
+    }
+
+    public function updateProfile(
+        int $clubId,
+        string $name,
+        string $shortName,
+        string $city,
+        ?string $league,
+        ?string $homeVenue,
+        ?string $contactEmail,
+        ?string $currentSeason,
+    ): ?Club {
+        $statement = $this->pdo->prepare(
+            'UPDATE clubs
+             SET name = :name,
+                 short_name = :short_name,
+                 city = :city,
+                 league = :league,
+                 home_venue = :home_venue,
+                 contact_email = :contact_email,
+                 current_season = :current_season
+             WHERE id = :id
+             RETURNING ' . self::CLUB_COLUMNS
+        );
+        $statement->bindValue(':id', $clubId, \PDO::PARAM_INT);
+        $statement->bindValue(':name', $name, \PDO::PARAM_STR);
+        $statement->bindValue(':short_name', $shortName, \PDO::PARAM_STR);
+        $statement->bindValue(':city', $city, \PDO::PARAM_STR);
+        $statement->bindValue(':league', $league, $league === null ? \PDO::PARAM_NULL : \PDO::PARAM_STR);
+        $statement->bindValue(':home_venue', $homeVenue, $homeVenue === null ? \PDO::PARAM_NULL : \PDO::PARAM_STR);
+        $statement->bindValue(':contact_email', $contactEmail, $contactEmail === null ? \PDO::PARAM_NULL : \PDO::PARAM_STR);
+        $statement->bindValue(':current_season', $currentSeason, $currentSeason === null ? \PDO::PARAM_NULL : \PDO::PARAM_STR);
+        $statement->execute();
+
+        $row = $statement->fetch();
+        if (!is_array($row)) {
+            return null;
+        }
+
+        return Club::fromRow($row);
+    }
+
+    public function updateLogoPath(int $clubId, ?string $logoPath): ?Club
+    {
+        $statement = $this->pdo->prepare(
+            'UPDATE clubs
+             SET logo_path = :logo_path
+             WHERE id = :id
+             RETURNING ' . self::CLUB_COLUMNS
+        );
+        $statement->bindValue(':id', $clubId, \PDO::PARAM_INT);
+        $statement->bindValue(':logo_path', $logoPath, $logoPath === null ? \PDO::PARAM_NULL : \PDO::PARAM_STR);
         $statement->execute();
 
         $row = $statement->fetch();

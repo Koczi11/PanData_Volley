@@ -35,6 +35,9 @@ interface ClubRepositoryInterface
         string $city,
         ?string $league,
         ?int $createdBy,
+        ?string $homeVenue = null,
+        ?string $contactEmail = null,
+        ?string $currentSeason = null,
     ): Club;
 
     public function update(
@@ -45,6 +48,19 @@ interface ClubRepositoryInterface
         string $city,
         ?string $league,
     ): ?Club;
+
+    public function updateProfile(
+        int $clubId,
+        string $name,
+        string $shortName,
+        string $city,
+        ?string $league,
+        ?string $homeVenue,
+        ?string $contactEmail,
+        ?string $currentSeason,
+    ): ?Club;
+
+    public function updateLogoPath(int $clubId, ?string $logoPath): ?Club;
 
     public function setActive(int $clubId, bool $isActive): ?Club;
 }
