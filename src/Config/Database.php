@@ -32,7 +32,7 @@ final class Database
         $username = trim($this->env->require('POSTGRES_USER'));
         $password = $this->env->require('POSTGRES_PASSWORD');
 
-        $dsn = sprintf('pgsql:host=%s;port=%d;dbname=%s', $host, $port, $databaseName);
+        $dsn = sprintf("pgsql:host=%s;port=%d;dbname=%s;options='--client_encoding=UTF8'", $host, $port, $databaseName);
 
         try {
             $this->connection = new \PDO($dsn, $username, $password, [
