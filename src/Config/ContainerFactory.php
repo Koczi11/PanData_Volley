@@ -36,6 +36,7 @@ use App\Security\AccessGuard;
 use App\Security\AuthService;
 use App\Security\CsrfTokenManager;
 use App\Security\SessionManager;
+use App\Service\FileUploadService;
 use App\Service\MatchManagementService;
 use App\Service\MatchVideoService;
 use App\Service\PdfReportService;
@@ -101,6 +102,11 @@ final class ContainerFactory
         $container->singleton(
             YouTubeService::class,
             static fn (): YouTubeService => new YouTubeService()
+        );
+
+        $container->singleton(
+            FileUploadService::class,
+            static fn (): FileUploadService => new FileUploadService($normalizedRoot . '/public')
         );
 
         $container->singleton(

@@ -7,3 +7,7 @@ node_modules/
 docker/data/
 /vendor/
 plan/
+public/uploads/avatars/*
+!public/uploads/avatars/.gitkeep
+public/uploads/clubs/*
+!public/uploads/clubs/.gitkeep

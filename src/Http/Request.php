@@ -11,6 +11,7 @@ final readonly class Request
      * @param array<string, mixed>  $post
      * @param array<string, string> $cookies
      * @param array<string, string> $headers
+     * @param array<string, mixed>  $files
      */
     public function __construct(
         public string $method,
@@ -24,6 +25,7 @@ final readonly class Request
         public bool $isHttps = false,
         public bool $hasValidUri = true,
         public string $rawBody = '',
+        public array $files = [],
     ) {
     }
 
@@ -82,6 +84,7 @@ final readonly class Request
             isHttps: $isHttps,
             hasValidUri: $hasValidUri,
             rawBody: $rawBody,
+            files: $_FILES,
         );
     }
 
@@ -219,5 +222,44 @@ final readonly class Request
         }
 
         return $parsed;
+    }
+
+    /**
+     * @return array{name: string, type: string, tmp_name: string, error: int, size: int}|null
+     */
+    public function uploadedFile(string $key): ?array
+    {
+        if (!array_key_exists($key, $this->files) || !is_array($this->files[$key])) {
+            return null;
+        }
+
+        $entry = $this->files[$key];
+        if (!array_key_exists('error', $entry) || is_array($entry['error'])) {
+            return null;
+        }
+
+        $name = $entry['name'] ?? null;
+        $type = $entry['type'] ?? '';
+        $tmpName = $entry['tmp_name'] ?? '';
+        $error = $entry['error'];
+        $size = $entry['size'] ?? 0;
+
+        if (!is_string($name) || !is_string($type) || !is_string($tmpName) || !is_int($error) || !is_int($size)) {
+            return null;
+        }
+
+        return [
+            'name' => $name,
+            'type' => $type,
+            'tmp_name' => $tmpName,
+            'error' => $error,
+            'size' => $size,
+        ];
+    }
+
+    public function hasUploadedFile(string $key): bool
+    {
+        $file = $this->uploadedFile($key);
+        return $file !== null && $file['error'] !== UPLOAD_ERR_NO_FILE;
     }
 }
