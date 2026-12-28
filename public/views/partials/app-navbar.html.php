@@ -87,23 +87,21 @@ if ($hasBrandPngs) {
                     </svg>
                 <?php endif; ?>
             </a>
-
-            <?php if ($backHref !== null): ?>
-                <a
-                    class="app-navbar__back"
-                    href="<?= htmlspecialchars($backHref, ENT_QUOTES, 'UTF-8') ?>"
-                    aria-label="<?= htmlspecialchars($backLabel, ENT_QUOTES, 'UTF-8') ?>"
-                    title="<?= htmlspecialchars($backLabel, ENT_QUOTES, 'UTF-8') ?>"
-                >
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M19 12H5"/>
-                        <path d="M12 19l-7-7 7-7"/>
-                    </svg>
-                </a>
-            <?php endif; ?>
         </div>
 
-        <?php if ($backHref === null): ?>
+        <?php if ($backHref !== null): ?>
+            <a
+                class="app-navbar__back"
+                href="<?= htmlspecialchars($backHref, ENT_QUOTES, 'UTF-8') ?>"
+                aria-label="<?= htmlspecialchars($backLabel, ENT_QUOTES, 'UTF-8') ?>"
+                title="<?= htmlspecialchars($backLabel, ENT_QUOTES, 'UTF-8') ?>"
+            >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M19 12H5"/>
+                    <path d="M12 19l-7-7 7-7"/>
+                </svg>
+            </a>
+        <?php else: ?>
             <nav
                 class="app-navbar__nav"
                 aria-label="<?= htmlspecialchars($ariaLabel, ENT_QUOTES, 'UTF-8') ?>"

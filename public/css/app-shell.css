@@ -28,6 +28,17 @@
     padding: 0 var(--container-padding-x);
 }
 
+.app-navbar--subview .app-navbar__inner {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.5rem;
+}
+
+.app-navbar--subview .app-navbar__start {
+    margin-right: auto;
+}
+
 .app-navbar__start {
     display: inline-flex;
     align-items: center;
@@ -384,6 +395,14 @@ html[data-theme="dark"] .app-navbar__logo-img--dark {
     .app-navbar__inner {
         height: var(--header-height-mobile);
         padding: 0 var(--container-padding-x);
+    }
+
+    .app-navbar--subview .app-navbar__inner {
+        justify-content: space-between;
+    }
+
+    .app-navbar--subview .app-navbar__start {
+        display: none;
     }
 
     .app-navbar__brand--hide-mobile {
