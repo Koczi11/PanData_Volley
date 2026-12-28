@@ -143,6 +143,39 @@ final class PdoMatchRepository implements MatchRepositoryInterface
         return $summaries;
     }
 
+    /**
+     * @return list<MatchEntity>
+     */
+    public function findByClubBetween(
+        int $clubId,
+        \DateTimeImmutable $rangeStart,
+        \DateTimeImmutable $rangeEndExclusive,
+    ): array {
+        $statement = $this->pdo->prepare(
+            'SELECT ' . self::MATCH_COLUMNS . '
+             FROM matches m
+             WHERE m.club_id = :club_id
+               AND m.status <> \'cancelled\'
+               AND m.match_date >= :range_start
+               AND m.match_date < :range_end
+             ORDER BY m.match_date ASC, m.id ASC'
+        );
+        $statement->bindValue(':club_id', $clubId, \PDO::PARAM_INT);
+        $statement->bindValue(':range_start', $rangeStart->format(\DateTimeInterface::ATOM), \PDO::PARAM_STR);
+        $statement->bindValue(':range_end', $rangeEndExclusive->format(\DateTimeInterface::ATOM), \PDO::PARAM_STR);
+        $statement->execute();
+
+        $rows = $statement->fetchAll();
+        if (!is_array($rows) || $rows === []) {
+            return [];
+        }
+
+        return array_map(
+            static fn (array $row): MatchEntity => MatchEntity::fromRow($row),
+            $rows,
+        );
+    }
+
     public function findByIdForClub(int $matchId, int $clubId): ?MatchEntity
     {
         $statement = $this->pdo->prepare(

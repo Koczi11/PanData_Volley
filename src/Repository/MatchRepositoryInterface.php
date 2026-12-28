@@ -20,6 +20,15 @@ interface MatchRepositoryInterface
         ?string $status = null,
     ): array;
 
+    /**
+     * @return list<MatchEntity>
+     */
+    public function findByClubBetween(
+        int $clubId,
+        \DateTimeImmutable $rangeStart,
+        \DateTimeImmutable $rangeEndExclusive,
+    ): array;
+
     public function findByIdForClub(int $matchId, int $clubId): ?MatchEntity;
 
     /**
