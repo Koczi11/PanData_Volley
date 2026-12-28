@@ -19,17 +19,6 @@ final class AnalystController extends BaseClubController
         );
     }
 
-    public function schedule(): void
-    {
-        $this->renderRolePage(
-            template: 'shared/section',
-            pageTitle: 'PanData Volley - Club Schedule',
-            activeNav: 'schedule',
-            sectionTitle: 'Club Schedule',
-            sectionDescription: 'View upcoming club trainings, video review sessions, and scheduled fixtures in read-only mode.',
-        );
-    }
-
     public function players(): void
     {
         $this->renderRolePage(

@@ -27,8 +27,10 @@ use App\Repository\PdoClubRepository;
 use App\Repository\PdoMatchAnalysisRepository;
 use App\Repository\PdoMatchRepository;
 use App\Repository\PdoMatchVideoRepository;
+use App\Repository\PdoScheduleRepository;
 use App\Repository\PdoTokenRepository;
 use App\Repository\PdoUserRepository;
+use App\Repository\ScheduleRepositoryInterface;
 use App\Repository\TokenRepositoryInterface;
 use App\Repository\UserRepositoryInterface;
 use App\Routing;
@@ -43,6 +45,7 @@ use App\Service\MatchVideoService;
 use App\Service\PdfReportService;
 use App\Service\PlatformManagementService;
 use App\Service\RallyAnalysisService;
+use App\Service\ScheduleService;
 use App\Service\YouTubeService;
 
 final class ContainerFactory
@@ -98,6 +101,21 @@ final class ContainerFactory
         $container->singleton(
             MatchAnalysisRepositoryInterface::class,
             static fn (Container $c): MatchAnalysisRepositoryInterface => new PdoMatchAnalysisRepository($c->get(\PDO::class))
+        );
+
+        $container->singleton(
+            ScheduleRepositoryInterface::class,
+            static fn (Container $c): ScheduleRepositoryInterface => new PdoScheduleRepository($c->get(\PDO::class))
+        );
+
+        $container->singleton(
+            ScheduleService::class,
+            static fn (Container $c): ScheduleService => new ScheduleService(
+                pdo: $c->get(\PDO::class),
+                scheduleEvents: $c->get(ScheduleRepositoryInterface::class),
+                matches: $c->get(MatchRepositoryInterface::class),
+                auditLogs: $c->get(AuditLogRepositoryInterface::class),
+            )
         );
 
         $container->singleton(
@@ -271,6 +289,7 @@ final class ContainerFactory
                     rallyAnalysisService: $c->get(RallyAnalysisService::class),
                     pdfReportService: $c->get(PdfReportService::class),
                     matchManagementService: $c->get(MatchManagementService::class),
+                    scheduleService: $c->get(ScheduleService::class),
                 )
             );
         }

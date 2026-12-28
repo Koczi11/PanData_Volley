@@ -19,17 +19,6 @@ final class PlayerController extends BaseClubController
         );
     }
 
-    public function schedule(): void
-    {
-        $this->renderRolePage(
-            template: 'shared/section',
-            pageTitle: 'PanData Volley - Team Schedule',
-            activeNav: 'schedule',
-            sectionTitle: 'Team Schedule',
-            sectionDescription: 'View upcoming club trainings, video sessions, and scheduled matches in read-only mode.',
-        );
-    }
-
     protected function matchesPageMeta(): array
     {
         return [

@@ -23,6 +23,8 @@ use App\Service\MatchVideoService;
 use App\Service\MatchVideoValidationException;
 use App\Service\PdfReportService;
 use App\Service\RallyAnalysisService;
+use App\Service\ScheduleService;
+use App\Service\ScheduleValidationException;
 use App\Service\YouTubeService;
 
 abstract class BaseClubController extends BaseRoleController
@@ -42,8 +44,136 @@ abstract class BaseClubController extends BaseRoleController
         protected readonly RallyAnalysisService $rallyAnalysisService,
         protected readonly PdfReportService $pdfReportService,
         protected readonly MatchManagementService $matchManagementService,
+        protected readonly ScheduleService $scheduleService,
     ) {
         parent::__construct($guard, $csrf, $session, $request, $accountProfileService);
+    }
+
+    public function schedule(): void
+    {
+        $user = $this->requireClubUser();
+        $view = (string) ($this->request->queryString('view', 'week') ?? 'week');
+        $dateParam = $this->request->queryString('date', null);
+
+        $this->renderSchedulePage(
+            user: $user,
+            view: $view,
+            dateParam: $dateParam,
+        );
+    }
+
+    public function createScheduleEvent(): void
+    {
+        $user = $this->requireClubUser();
+        if (!$this->canEditSchedule()) {
+            throw new ForbiddenException('Only club coaches can modify the team schedule.');
+        }
+
+        $submittedToken = $this->request->header('x-csrf-token') ?? $this->request->postString('_csrf_token');
+        $this->csrf->assertValid($submittedToken, 'schedule_create');
+
+        $returnView = $this->normalizeScheduleReturnView($this->request->postString('return_view', 'week'));
+        $returnDate = trim($this->request->postString('return_date', ''));
+        $input = $this->parseSchedulePostInput();
+
+        try {
+            $created = $this->scheduleService->createEvent($input, $user, $this->request->clientIp);
+        } catch (ScheduleValidationException $exception) {
+            $this->renderSchedulePage(
+                user: $user,
+                view: $returnView,
+                dateParam: $returnDate !== '' ? $returnDate : null,
+                openModal: true,
+                modalMode: 'create',
+                editingEventId: null,
+                formValues: $input,
+                formErrors: $exception->errors,
+                errorMessage: $exception->getMessage(),
+                statusCode: 422,
+            );
+            return;
+        }
+
+        $tz = new \DateTimeZone(ScheduleService::DISPLAY_TIMEZONE);
+        $redirectDate = $created->startsAt->setTimezone($tz)->format('Y-m-d');
+        $this->session->flash(
+            'club_schedule_flash_success',
+            sprintf('Session "%s" was added to the schedule.', $created->title)
+        );
+        $this->redirect(
+            sprintf('%s/schedule?view=%s&date=%s', $this->routePrefix(), $returnView, $redirectDate),
+            303
+        );
+    }
+
+    public function updateScheduleEvent(int $id): void
+    {
+        $user = $this->requireClubUser();
+        if (!$this->canEditSchedule()) {
+            throw new ForbiddenException('Only club coaches can modify the team schedule.');
+        }
+
+        $submittedToken = $this->request->header('x-csrf-token') ?? $this->request->postString('_csrf_token');
+        $this->csrf->assertValid($submittedToken, 'schedule_update');
+
+        $returnView = $this->normalizeScheduleReturnView($this->request->postString('return_view', 'week'));
+        $returnDate = trim($this->request->postString('return_date', ''));
+        $input = $this->parseSchedulePostInput();
+
+        try {
+            $updated = $this->scheduleService->updateEvent($id, $input, $user, $this->request->clientIp);
+        } catch (ScheduleValidationException $exception) {
+            $this->renderSchedulePage(
+                user: $user,
+                view: $returnView,
+                dateParam: $returnDate !== '' ? $returnDate : null,
+                openModal: true,
+                modalMode: 'edit',
+                editingEventId: $id,
+                formValues: $input,
+                formErrors: $exception->errors,
+                errorMessage: $exception->getMessage(),
+                statusCode: 422,
+            );
+            return;
+        }
+
+        $tz = new \DateTimeZone(ScheduleService::DISPLAY_TIMEZONE);
+        $redirectDate = $updated->startsAt->setTimezone($tz)->format('Y-m-d');
+        $this->session->flash(
+            'club_schedule_flash_success',
+            sprintf('Session "%s" was updated.', $updated->title)
+        );
+        $this->redirect(
+            sprintf('%s/schedule?view=%s&date=%s', $this->routePrefix(), $returnView, $redirectDate),
+            303
+        );
+    }
+
+    public function deleteScheduleEvent(int $id): void
+    {
+        $user = $this->requireClubUser();
+        if (!$this->canEditSchedule()) {
+            throw new ForbiddenException('Only club coaches can modify the team schedule.');
+        }
+
+        $submittedToken = $this->request->header('x-csrf-token') ?? $this->request->postString('_csrf_token');
+        $this->csrf->assertValid($submittedToken, 'schedule_delete');
+
+        $returnView = $this->normalizeScheduleReturnView($this->request->postString('return_view', 'week'));
+        $returnDate = trim($this->request->postString('return_date', ''));
+        $removed = $this->scheduleService->deleteEvent($id, $user, $this->request->clientIp);
+
+        $redirectQuery = 'view=' . $returnView;
+        if ($returnDate !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $returnDate) === 1) {
+            $redirectQuery .= '&date=' . $returnDate;
+        }
+
+        $this->session->flash(
+            'club_schedule_flash_success',
+            sprintf('Session "%s" was removed from the schedule.', $removed->title)
+        );
+        $this->redirect(sprintf('%s/schedule?%s', $this->routePrefix(), $redirectQuery), 303);
     }
 
     public function matches(): void
@@ -341,6 +471,11 @@ abstract class BaseClubController extends BaseRoleController
         echo $pdfBinary;
     }
 
+    protected function canEditSchedule(): bool
+    {
+        return $this->requiredRole() === UserRole::Coach;
+    }
+
     protected function canManageMatches(): bool
     {
         return $this->requiredRole() !== UserRole::Player;
@@ -369,6 +504,18 @@ abstract class BaseClubController extends BaseRoleController
         }
 
         return $user;
+    }
+
+    /**
+     * @return array{pageTitle: string, sectionTitle: string, sectionDescription: string}
+     */
+    protected function schedulePageMeta(): array
+    {
+        return [
+            'pageTitle' => 'PanData Volley - Team Schedule',
+            'sectionTitle' => 'Team Schedule',
+            'sectionDescription' => 'Weekly and monthly calendar of team trainings, video sessions, recovery days, and fixtures.',
+        ];
     }
 
     /**
@@ -416,6 +563,83 @@ abstract class BaseClubController extends BaseRoleController
             'season' => $season,
             'status' => $status,
         ];
+    }
+
+    /**
+     * @param array<string, string> $formValues
+     * @param array<string, string> $formErrors
+     */
+    private function renderSchedulePage(
+        User $user,
+        string $view = 'week',
+        ?string $dateParam = null,
+        bool $openModal = false,
+        string $modalMode = 'create',
+        ?int $editingEventId = null,
+        array $formValues = [],
+        array $formErrors = [],
+        ?string $errorMessage = null,
+        int $statusCode = 200,
+    ): void {
+        assert($user->clubId !== null);
+
+        $scheduleData = $this->scheduleService->getScheduleViewData($user->clubId, $view, $dateParam);
+        $meta = $this->schedulePageMeta();
+        $canEdit = $this->canEditSchedule();
+
+        $flashSuccess = $this->session->consumeFlash('club_schedule_flash_success');
+        $flashError = $errorMessage ?? $this->session->consumeFlash('club_schedule_flash_error');
+
+        $this->renderClubPage(
+            user: $user,
+            template: 'shared/schedule',
+            pageTitle: $meta['pageTitle'],
+            activeNav: 'schedule',
+            sectionTitle: $meta['sectionTitle'],
+            sectionDescription: $meta['sectionDescription'],
+            extraVariables: [
+                'stylesheets' => ['/css/app-shell.css', '/css/schedule.css'],
+                'scripts' => ['/js/app-nav.js', '/js/schedule.js'],
+                'routePrefix' => $this->routePrefix(),
+                'clubName' => $user->clubName ?? 'Club',
+                'scheduleData' => $scheduleData,
+                'canEditSchedule' => $canEdit,
+                'eventTypes' => ScheduleService::EVENT_TYPE_LABELS,
+                'scheduleCreateCsrfToken' => $canEdit ? $this->csrf->getToken('schedule_create') : '',
+                'scheduleUpdateCsrfToken' => $canEdit ? $this->csrf->getToken('schedule_update') : '',
+                'scheduleDeleteCsrfToken' => $canEdit ? $this->csrf->getToken('schedule_delete') : '',
+                'openModal' => $openModal,
+                'modalMode' => $modalMode,
+                'editingEventId' => $editingEventId,
+                'formValues' => $formValues,
+                'formErrors' => $formErrors,
+                'flashSuccess' => is_string($flashSuccess) ? $flashSuccess : null,
+                'flashError' => is_string($flashError) ? $flashError : null,
+            ],
+            statusCode: $statusCode,
+        );
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function parseSchedulePostInput(): array
+    {
+        return [
+            'title' => $this->request->postString('title'),
+            'event_type' => $this->request->postString('event_type', 'training'),
+            'event_date' => $this->request->postString('event_date'),
+            'start_time' => $this->request->postString('start_time'),
+            'end_time' => $this->request->postString('end_time'),
+            'location' => $this->request->postString('location'),
+            'notes' => $this->request->postString('notes'),
+        ];
+    }
+
+    private function normalizeScheduleReturnView(string $rawView): string
+    {
+        $normalized = strtolower(trim($rawView));
+        return in_array($normalized, ScheduleService::ALLOWED_VIEWS, true) ? $normalized : 'week';
     }
 
     /**

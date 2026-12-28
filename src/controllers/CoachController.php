@@ -19,17 +19,6 @@ final class CoachController extends BaseClubController
         );
     }
 
-    public function schedule(): void
-    {
-        $this->renderRolePage(
-            template: 'shared/section',
-            pageTitle: 'PanData Volley - Team Schedule',
-            activeNav: 'schedule',
-            sectionTitle: 'Team Schedule',
-            sectionDescription: 'Plan and manage club trainings, video sessions, and upcoming match fixtures.',
-        );
-    }
-
     public function players(): void
     {
         $this->renderRolePage(
