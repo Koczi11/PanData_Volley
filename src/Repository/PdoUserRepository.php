@@ -90,6 +90,53 @@ final class PdoUserRepository implements UserRepositoryInterface
         $statement->execute();
     }
 
+    public function updateProfile(
+        int $userId,
+        string $firstName,
+        string $lastName,
+        ?string $avatarPath = null,
+        bool $updateAvatar = false,
+    ): ?User {
+        if ($updateAvatar) {
+            $statement = $this->pdo->prepare(
+                'UPDATE users SET first_name = :first_name, last_name = :last_name, avatar_path = :avatar_path WHERE id = :id RETURNING id'
+            );
+            $statement->bindValue(
+                ':avatar_path',
+                $avatarPath,
+                $avatarPath === null ? \PDO::PARAM_NULL : \PDO::PARAM_STR
+            );
+        } else {
+            $statement = $this->pdo->prepare(
+                'UPDATE users SET first_name = :first_name, last_name = :last_name WHERE id = :id RETURNING id'
+            );
+        }
+
+        $statement->bindValue(':first_name', trim($firstName), \PDO::PARAM_STR);
+        $statement->bindValue(':last_name', trim($lastName), \PDO::PARAM_STR);
+        $statement->bindValue(':id', $userId, \PDO::PARAM_INT);
+        $statement->execute();
+
+        $updatedId = $statement->fetchColumn();
+        if ($updatedId === false) {
+            return null;
+        }
+
+        return $this->findById((int) $updatedId);
+    }
+
+    public function updatePassword(int $userId, string $passwordHash): bool
+    {
+        $statement = $this->pdo->prepare(
+            'UPDATE users SET password_hash = :password_hash WHERE id = :id RETURNING id'
+        );
+        $statement->bindValue(':password_hash', $passwordHash, \PDO::PARAM_STR);
+        $statement->bindValue(':id', $userId, \PDO::PARAM_INT);
+        $statement->execute();
+
+        return $statement->fetchColumn() !== false;
+    }
+
     public function findRoleIdByCode(string $roleCode): ?int
     {
         $statement = $this->pdo->prepare('SELECT id FROM roles WHERE code = :code LIMIT 1');

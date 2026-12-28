@@ -16,6 +16,16 @@ interface UserRepositoryInterface
 
     public function updatePasswordHash(int $userId, string $passwordHash): void;
 
+    public function updateProfile(
+        int $userId,
+        string $firstName,
+        string $lastName,
+        ?string $avatarPath = null,
+        bool $updateAvatar = false,
+    ): ?User;
+
+    public function updatePassword(int $userId, string $passwordHash): bool;
+
     public function findRoleIdByCode(string $roleCode): ?int;
 
     public function create(
