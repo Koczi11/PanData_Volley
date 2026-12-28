@@ -1,3 +1,22 @@
+<?php
+$publicDir = dirname(__DIR__);
+$assetUrl = static function (string $path) use ($publicDir): string {
+    if (!str_starts_with($path, '/') || str_contains($path, '..')) {
+        return $path;
+    }
+
+    $cleanPath = strtok($path, '?') ?: $path;
+    $fullPath = $publicDir . $cleanPath;
+    if (is_file($fullPath)) {
+        $mtime = filemtime($fullPath);
+        if ($mtime !== false) {
+            return $cleanPath . '?v=' . $mtime;
+        }
+    }
+
+    return $path;
+};
+?>
 <!doctype html>
 <html lang="<?= htmlspecialchars($pageLang ?? 'pl', ENT_QUOTES, 'UTF-8') ?>">
 <head>
@@ -32,13 +51,23 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="<?= htmlspecialchars($assetUrl('/css/style.css'), ENT_QUOTES, 'UTF-8') ?>">
     <?php foreach ($stylesheets ?? [] as $stylesheet): ?>
-        <link rel="stylesheet" href="<?= htmlspecialchars($stylesheet, ENT_QUOTES, 'UTF-8') ?>">
+        <link rel="stylesheet" href="<?= htmlspecialchars($assetUrl((string) $stylesheet), ENT_QUOTES, 'UTF-8') ?>">
     <?php endforeach; ?>
     <script src="https://kit.fontawesome.com/8fd9367667.js" crossorigin="anonymous"></script>
 </head>
-<body<?= !empty($useAppNavbar) ? ' class="has-app-navbar"' : '' ?>>
+<?php
+$bodyClasses = [];
+if (!empty($useAppNavbar)) {
+    $bodyClasses[] = 'has-app-navbar';
+    if (empty($hideMobileBottomNav)) {
+        $bodyClasses[] = 'has-mobile-bottom-nav';
+    }
+}
+$bodyClassAttr = $bodyClasses !== [] ? ' class="' . implode(' ', $bodyClasses) . '"' : '';
+?>
+<body<?= $bodyClassAttr ?>>
     <?php if (!empty($useAppNavbar)): ?>
         <?php require __DIR__ . '/partials/app-navbar.html.php'; ?>
     <?php else: ?>
@@ -46,9 +75,14 @@
     <?php endif; ?>
 
     <?= $content ?>
-    <script src="/js/theme.js" defer></script>
+
+    <?php if (!empty($useAppNavbar) && empty($hideMobileBottomNav)): ?>
+        <?php require __DIR__ . '/partials/app-bottom-nav.html.php'; ?>
+    <?php endif; ?>
+
+    <script src="<?= htmlspecialchars($assetUrl('/js/theme.js'), ENT_QUOTES, 'UTF-8') ?>" defer></script>
     <?php foreach ($scripts ?? [] as $script): ?>
-        <script src="<?= htmlspecialchars($script, ENT_QUOTES, 'UTF-8') ?>" defer></script>
+        <script src="<?= htmlspecialchars($assetUrl((string) $script), ENT_QUOTES, 'UTF-8') ?>" defer></script>
     <?php endforeach; ?>
 </body>
 </html>

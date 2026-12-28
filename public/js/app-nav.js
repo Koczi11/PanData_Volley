@@ -1,50 +1,24 @@
 const navbar = document.querySelector('[data-app-navbar]');
-const toggleButton = navbar?.querySelector('.app-navbar__hamburger') ?? null;
-const navMenu = navbar?.querySelector('#app-navbar-menu') ?? null;
-const navLinks = navbar?.querySelectorAll('.app-navbar__link') ?? [];
-const desktopMediaQuery = window.matchMedia('(min-width: 64.0625rem)');
 
-function setMenuOpen(isOpen) {
-    if (!navbar || !toggleButton) {
-        return;
+if (navbar) {
+    const syncNavbarScroll = () => {
+        navbar.classList.toggle('is-scrolled', window.scrollY > 4);
+    };
+
+    syncNavbarScroll();
+    window.addEventListener('scroll', syncNavbarScroll, { passive: true });
+}
+
+document.querySelectorAll('[data-avatar-img]').forEach((img) => {
+    const showFallback = () => {
+        img.classList.add('is-hidden');
+        const fallback = img.parentElement?.querySelector('[data-avatar-fallback]') ?? null;
+        fallback?.classList.remove('is-hidden');
+    };
+
+    img.addEventListener('error', showFallback);
+
+    if (img instanceof HTMLImageElement && img.complete && img.naturalWidth === 0) {
+        showFallback();
     }
-
-    navbar.classList.toggle('is-open', isOpen);
-    toggleButton.setAttribute('aria-expanded', String(isOpen));
-}
-
-if (navbar && toggleButton && navMenu) {
-    toggleButton.addEventListener('click', () => {
-        const isOpen = navbar.classList.contains('is-open');
-        setMenuOpen(!isOpen);
-    });
-
-    navLinks.forEach((link) => {
-        link.addEventListener('click', () => {
-            setMenuOpen(false);
-        });
-    });
-
-    document.addEventListener('click', (event) => {
-        if (!navbar.classList.contains('is-open')) {
-            return;
-        }
-
-        if (event.target instanceof Node && !navbar.contains(event.target)) {
-            setMenuOpen(false);
-        }
-    });
-
-    document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && navbar.classList.contains('is-open')) {
-            setMenuOpen(false);
-            toggleButton.focus();
-        }
-    });
-
-    desktopMediaQuery.addEventListener('change', (event) => {
-        if (event.matches) {
-            setMenuOpen(false);
-        }
-    });
-}
+});
