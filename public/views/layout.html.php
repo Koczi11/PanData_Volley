@@ -65,12 +65,15 @@ if (!empty($useAppNavbar)) {
         $bodyClasses[] = 'has-mobile-bottom-nav';
     }
 }
+if (!empty($bodyClass) && is_string($bodyClass)) {
+    $bodyClasses[] = trim($bodyClass);
+}
 $bodyClassAttr = $bodyClasses !== [] ? ' class="' . implode(' ', $bodyClasses) . '"' : '';
 ?>
 <body<?= $bodyClassAttr ?>>
     <?php if (!empty($useAppNavbar)): ?>
         <?php require __DIR__ . '/partials/app-navbar.html.php'; ?>
-    <?php else: ?>
+    <?php elseif (empty($hideDefaultThemeToggle)): ?>
         <?php require __DIR__ . '/partials/theme-toggle.html.php'; ?>
     <?php endif; ?>
 

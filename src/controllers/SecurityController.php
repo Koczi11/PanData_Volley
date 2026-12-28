@@ -108,6 +108,8 @@ final class SecurityController extends AppController
             'enteredEmail' => $enteredEmail,
             'rememberSession' => $rememberSession,
             'csrfToken' => $this->csrf->getToken('login'),
+            'hideDefaultThemeToggle' => true,
+            'bodyClass' => 'is-auth-page',
         ], $statusCode);
     }
 }
