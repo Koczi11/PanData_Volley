@@ -6,13 +6,6 @@
         cancelled: 'Cancelled',
     };
 
-    const statusBadgeClasses = {
-        finished: 'matches-badge--success',
-        live: 'matches-badge--action',
-        cancelled: 'matches-badge--danger',
-        scheduled: 'matches-badge--muted',
-    };
-
     const analysisBadgeClasses = {
         completed: 'matches-badge--success',
         in_progress: 'matches-badge--action',
@@ -36,6 +29,27 @@
         return icon;
     }
 
+    function createTrashSvg() {
+        const svgNs = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(svgNs, 'svg');
+        svg.setAttribute('width', '13');
+        svg.setAttribute('height', '13');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('fill', 'none');
+        svg.setAttribute('stroke', 'currentColor');
+        svg.setAttribute('stroke-width', '2');
+        svg.setAttribute('stroke-linecap', 'round');
+        svg.setAttribute('stroke-linejoin', 'round');
+        svg.setAttribute('aria-hidden', 'true');
+
+        ['M3 6h18', 'M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6', 'M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2'].forEach((d) => {
+            const path = document.createElementNS(svgNs, 'path');
+            path.setAttribute('d', d);
+            svg.appendChild(path);
+        });
+        return svg;
+    }
+
     function buildActionLink(href, btnClass, iconClass, label) {
         const link = createEl('a', `matches-btn ${btnClass} matches-btn--sm`);
         link.href = href;
@@ -44,12 +58,12 @@
         return link;
     }
 
-    function renderSetChips(sets) {
+    function renderSetChips(sets, containerClass) {
         if (!Array.isArray(sets) || sets.length === 0) {
             return null;
         }
 
-        const wrap = createEl('div', 'match-card__sets');
+        const wrap = createEl('div', containerClass || 'match-card__sets');
         wrap.setAttribute('aria-label', 'Set scores');
 
         sets.forEach((setItem) => {
@@ -65,29 +79,41 @@
         return wrap;
     }
 
-    function renderMatchCard(matchItem, viewMode, canManageVideos, canCreateAnalysis, routePrefix, deleteCsrfToken) {
+    function buildEditPayload(matchItem) {
+        const sets = Array.isArray(matchItem.sets)
+            ? matchItem.sets.map((s) => ({
+                setNumber: s.setNumber,
+                clubPoints: s.clubPoints,
+                opponentPoints: s.opponentPoints,
+                durationMinutes: s.durationMinutes ?? null,
+            }))
+            : [];
+
+        return JSON.stringify({
+            id: matchItem.id,
+            opponentName: matchItem.opponentName ?? '',
+            competition: matchItem.competition ?? '',
+            season: matchItem.season ?? '',
+            matchDateInput: matchItem.matchDateInput ?? '',
+            location: matchItem.location ?? '',
+            isHome: Boolean(matchItem.isHome),
+            status: matchItem.status ?? 'scheduled',
+            notes: matchItem.notes ?? '',
+            sets,
+        });
+    }
+
+    function renderAnalyticsCard(matchItem, canCreateAnalysis) {
         const article = createEl('article', 'match-card');
 
         const top = createEl('div', 'match-card__top');
         const badges = createEl('div', 'match-card__badges');
-
-        if (viewMode === 'analytics') {
-            const analysisClass = analysisBadgeClasses[matchItem.analysisStatus] ?? 'matches-badge--muted';
-            badges.appendChild(
-                createEl('span', `matches-badge ${analysisClass}`, `Analysis: ${matchItem.analysisStatusLabel ?? 'Not Started'}`)
-            );
-            badges.appendChild(
-                createEl('span', 'matches-pill', statusLabels[matchItem.status] ?? matchItem.status)
-            );
-            badges.appendChild(createEl('span', 'matches-mono-tag', matchItem.season));
-        } else {
-            const statusClass = statusBadgeClasses[matchItem.status] ?? 'matches-badge--muted';
-            badges.appendChild(
-                createEl('span', `matches-badge ${statusClass}`, statusLabels[matchItem.status] ?? matchItem.status)
-            );
-            badges.appendChild(createEl('span', 'matches-pill', matchItem.isHome ? 'HOME' : 'AWAY'));
-            badges.appendChild(createEl('span', 'matches-mono-tag', matchItem.season));
-        }
+        const analysisClass = analysisBadgeClasses[matchItem.analysisStatus] ?? 'matches-badge--muted';
+        badges.appendChild(
+            createEl('span', `matches-badge ${analysisClass}`, `Analysis: ${matchItem.analysisStatusLabel ?? 'Not Started'}`)
+        );
+        badges.appendChild(createEl('span', 'matches-pill', statusLabels[matchItem.status] ?? matchItem.status));
+        badges.appendChild(createEl('span', 'matches-mono-tag', matchItem.season));
 
         const score = createEl('span', 'match-card__score', matchItem.scoreLabel ?? '0:0');
         score.setAttribute('aria-label', 'Match set score');
@@ -96,16 +122,7 @@
         article.appendChild(top);
 
         const body = createEl('div');
-        const heading = createEl('h3', 'match-card__title');
-        if (viewMode === 'analytics') {
-            heading.textContent = `vs ${matchItem.opponentName}`;
-        } else {
-            const link = createEl('a', '', `vs ${matchItem.opponentName}`);
-            link.href = matchItem.matchUrl;
-            heading.appendChild(link);
-        }
-        body.appendChild(heading);
-
+        body.appendChild(createEl('h3', 'match-card__title', `vs ${matchItem.opponentName}`));
         const metaParts = [matchItem.competition, matchItem.matchDateFormatted];
         if (matchItem.location) {
             metaParts.push(matchItem.location);
@@ -113,83 +130,159 @@
         body.appendChild(createEl('p', 'match-card__meta', metaParts.join(' · ')));
         article.appendChild(body);
 
-        const setChips = renderSetChips(matchItem.sets);
+        const setChips = renderSetChips(matchItem.sets, 'match-card__sets');
         if (setChips) {
             article.appendChild(setChips);
         }
 
-        if (viewMode === 'analytics') {
-            const counts = createEl('div', 'match-card__counts');
-            counts.appendChild(createEl('span', 'matches-mono-tag', `${matchItem.videosCount ?? 0} video(s)`));
-            counts.appendChild(createEl('span', 'matches-mono-tag', `${matchItem.eventsCount ?? 0} rally event(s)`));
-            counts.appendChild(createEl('span', 'matches-mono-tag', `${matchItem.playerStatsCount ?? 0} box score(s)`));
-            article.appendChild(counts);
+        const counts = createEl('div', 'match-card__counts');
+        counts.appendChild(createEl('span', 'matches-mono-tag', `${matchItem.videosCount ?? 0} video(s)`));
+        counts.appendChild(createEl('span', 'matches-mono-tag', `${matchItem.eventsCount ?? 0} rally event(s)`));
+        counts.appendChild(createEl('span', 'matches-mono-tag', `${matchItem.playerStatsCount ?? 0} box score(s)`));
+        article.appendChild(counts);
 
-            const actions = createEl('div', 'match-card__actions');
-            if (canCreateAnalysis && matchItem.studioUrl) {
-                actions.appendChild(
-                    buildActionLink(matchItem.studioUrl, 'matches-btn--primary', 'fa-solid fa-sliders', 'Create Analysis')
-                );
-            }
+        const actions = createEl('div', 'match-card__actions');
+        if (canCreateAnalysis && matchItem.studioUrl) {
             actions.appendChild(
-                buildActionLink(
-                    matchItem.reportUrl,
-                    canCreateAnalysis ? 'matches-btn--secondary' : 'matches-btn--primary',
-                    'fa-solid fa-chart-column',
-                    'View Analysis'
+                buildActionLink(matchItem.studioUrl, 'matches-btn--primary', 'fa-solid fa-sliders', 'Create Analysis')
+            );
+        }
+        actions.appendChild(
+            buildActionLink(
+                matchItem.reportUrl,
+                canCreateAnalysis ? 'matches-btn--secondary' : 'matches-btn--primary',
+                'fa-solid fa-chart-column',
+                'View Analysis'
+            )
+        );
+        actions.appendChild(
+            buildActionLink(matchItem.matchUrl, 'matches-btn--ghost', 'fa-solid fa-play', 'Watch Video')
+        );
+        article.appendChild(actions);
+
+        return article;
+    }
+
+    function renderMatchSelectCard(matchItem, ctx) {
+        const isSelected = ctx.selectedMatchId !== null && Number(matchItem.id) === ctx.selectedMatchId;
+        const videosCount = Number(matchItem.videosCount ?? 0);
+        const hasVideos = videosCount > 0;
+
+        const article = createEl('article', isSelected ? 'match-select-card is-selected' : 'match-select-card');
+
+        const top = createEl('div', 'match-select-card__top');
+        const eyebrowClass = isSelected
+            ? 'match-select-card__eyebrow match-select-card__eyebrow--selected'
+            : (hasVideos ? 'match-select-card__eyebrow match-select-card__eyebrow--ready' : 'match-select-card__eyebrow match-select-card__eyebrow--muted');
+        const eyebrowText = isSelected
+            ? (hasVideos ? 'SELECTED · YOUTUBE FEED' : 'SELECTED · NO VIDEO')
+            : (hasVideos ? 'YOUTUBE FEED' : 'NO VIDEO');
+        top.appendChild(createEl('span', eyebrowClass, eyebrowText));
+        const dateLabel = matchItem.matchDateDay ?? String(matchItem.matchDateFormatted ?? '').slice(0, 10);
+        top.appendChild(createEl('span', 'match-select-card__date', dateLabel));
+        article.appendChild(top);
+
+        const body = createEl('div', 'match-select-card__body');
+        const title = createEl('h2', 'match-select-card__title');
+        const selectParams = new URLSearchParams();
+        if (ctx.query) {
+            selectParams.set('q', ctx.query);
+        }
+        if (ctx.season) {
+            selectParams.set('season', ctx.season);
+        }
+        if (ctx.status && ctx.status !== 'all') {
+            selectParams.set('status', ctx.status);
+        }
+        selectParams.set('match', String(matchItem.id));
+
+        const titleLink = createEl(
+            'a',
+            'match-select-card__title-link',
+            `${ctx.clubName} vs ${matchItem.opponentName}`
+        );
+        titleLink.href = `${ctx.routePrefix}/matches?${selectParams.toString()}`;
+        if (isSelected) {
+            titleLink.setAttribute('aria-current', 'true');
+        }
+        title.appendChild(titleLink);
+        body.appendChild(title);
+
+        const feedLabel = videosCount === 1 ? '1 YouTube feed' : `${videosCount} YouTube feeds`;
+        const metaP = createEl('p', 'match-select-card__meta');
+        metaP.textContent = `${matchItem.competition} · ${matchItem.scoreLabel ?? '0:0'} · ${feedLabel}`;
+        if (matchItem.status === 'live' || matchItem.status === 'cancelled') {
+            metaP.appendChild(document.createTextNode(' · '));
+            metaP.appendChild(
+                createEl(
+                    'span',
+                    `match-select-card__status match-select-card__status--${matchItem.status}`,
+                    statusLabels[matchItem.status] ?? matchItem.status
                 )
             );
-            actions.appendChild(
-                buildActionLink(matchItem.matchUrl, 'matches-btn--ghost', 'fa-solid fa-play', 'Watch Video')
-            );
-            article.appendChild(actions);
+        }
+        body.appendChild(metaP);
+        article.appendChild(body);
+
+        const setChips = renderSetChips(matchItem.sets, 'match-select-card__sets');
+        if (setChips) {
+            article.appendChild(setChips);
+        }
+
+        const footer = createEl('div', 'match-select-card__footer');
+        const links = createEl('div', 'match-select-card__links');
+        if (ctx.canCreateAnalysis && matchItem.studioUrl) {
+            const studioLink = createEl('a', 'match-select-card__action-link', 'Open in Studio');
+            studioLink.href = matchItem.studioUrl;
+            links.appendChild(studioLink);
         } else {
-            const counts = createEl('div', 'match-card__counts');
+            const reportLink = createEl('a', 'match-select-card__action-link', 'View Analysis');
+            reportLink.href = matchItem.reportUrl;
+            links.appendChild(reportLink);
+        }
 
-            const videoTag = createEl('span', 'matches-mono-tag');
-            videoTag.appendChild(createIcon('fa-brands fa-youtube'));
-            videoTag.appendChild(document.createTextNode(` ${matchItem.videosCount ?? 0} video(s)`));
-            counts.appendChild(videoTag);
-            counts.appendChild(createEl('span', 'matches-mono-tag', `${matchItem.eventsCount ?? 0} event(s)`));
-            article.appendChild(counts);
+        const detailLink = createEl('a', 'match-select-card__detail-link', 'Details');
+        detailLink.href = matchItem.matchUrl;
+        links.appendChild(detailLink);
+        footer.appendChild(links);
 
-            const actions = createEl('div', 'match-card__actions');
-            actions.appendChild(
-                buildActionLink(
-                    matchItem.matchUrl,
-                    'matches-btn--primary',
-                    'fa-solid fa-play',
-                    canManageVideos ? 'Watch & Manage' : 'Watch Match'
-                )
-            );
-            if (canCreateAnalysis && matchItem.studioUrl) {
-                actions.appendChild(
-                    buildActionLink(matchItem.studioUrl, 'matches-btn--secondary', 'fa-solid fa-sliders', 'Studio')
-                );
-            }
-            if (canManageVideos && deleteCsrfToken && routePrefix) {
-                const delForm = createEl('form', 'match-card__delete-form');
+        if (ctx.canManageMatches) {
+            const staffActions = createEl('div', 'match-select-card__staff-actions');
+
+            const editBtn = createEl('button', 'match-control-btn match-control-btn--xs', 'Edit');
+            editBtn.type = 'button';
+            editBtn.setAttribute('data-open-edit-match', '');
+            editBtn.setAttribute('data-match-payload', buildEditPayload(matchItem));
+            staffActions.appendChild(editBtn);
+
+            if (ctx.deleteCsrfToken) {
+                const delForm = createEl('form', 'match-select-card__delete-form');
                 delForm.method = 'POST';
-                delForm.action = `${routePrefix}/matches/${matchItem.id}/delete`;
+                delForm.action = `${ctx.routePrefix}/matches/${matchItem.id}/delete`;
                 delForm.setAttribute(
                     'data-confirm-delete',
                     'Delete this match along with all linked videos, events, and statistics?'
                 );
+
                 const tokenInput = createEl('input');
                 tokenInput.type = 'hidden';
                 tokenInput.name = '_csrf_token';
-                tokenInput.value = deleteCsrfToken;
+                tokenInput.value = ctx.deleteCsrfToken;
                 delForm.appendChild(tokenInput);
-                const delBtn = createEl('button', 'matches-btn matches-btn--danger-outline matches-btn--sm');
+
+                const delBtn = createEl('button', 'match-delete-btn');
                 delBtn.type = 'submit';
-                delBtn.appendChild(createIcon('fa-solid fa-trash-can'));
+                delBtn.setAttribute('aria-label', `Delete match vs ${matchItem.opponentName}`);
+                delBtn.appendChild(createTrashSvg());
                 delBtn.appendChild(createEl('span', '', 'Delete'));
                 delForm.appendChild(delBtn);
-                actions.appendChild(delForm);
+                staffActions.appendChild(delForm);
             }
-            article.appendChild(actions);
+
+            footer.appendChild(staffActions);
         }
 
+        article.appendChild(footer);
         return article;
     }
 
@@ -203,7 +296,12 @@
         const apiUrl = form.getAttribute('data-api-url') ?? '/api/matches';
         const viewMode = form.getAttribute('data-view-mode') ?? 'matches';
         const routePrefix = form.getAttribute('data-route-prefix') ?? '';
+        const clubNameFallback = form.getAttribute('data-club-name') ?? 'Club';
         const deleteCsrfToken = form.getAttribute('data-delete-csrf-token') ?? '';
+        const selectedIdRaw = form.getAttribute('data-selected-match-id') ?? '';
+        const selectedMatchId = selectedIdRaw !== '' ? Number.parseInt(selectedIdRaw, 10) : null;
+        const canManageFallback = form.getAttribute('data-can-manage-matches') === 'true';
+
         const searchInput = form.querySelector('[data-matches-q]');
         const seasonSelect = form.querySelector('[data-matches-season]');
         const statusSelect = form.querySelector('[data-matches-status]');
@@ -242,14 +340,18 @@
 
         async function runFilterFetch() {
             const params = new URLSearchParams();
-            if (searchInput instanceof HTMLInputElement && searchInput.value.trim() !== '') {
-                params.set('q', searchInput.value.trim());
+            const qVal = searchInput instanceof HTMLInputElement ? searchInput.value.trim() : '';
+            const seasonVal = seasonSelect instanceof HTMLSelectElement ? seasonSelect.value : '';
+            const statusVal = statusSelect instanceof HTMLSelectElement ? statusSelect.value : 'all';
+
+            if (qVal !== '') {
+                params.set('q', qVal);
             }
-            if (seasonSelect instanceof HTMLSelectElement && seasonSelect.value !== '') {
-                params.set('season', seasonSelect.value);
+            if (seasonVal !== '') {
+                params.set('season', seasonVal);
             }
-            if (statusSelect instanceof HTMLSelectElement && statusSelect.value !== '' && statusSelect.value !== 'all') {
-                params.set('status', statusSelect.value);
+            if (statusVal !== '' && statusVal !== 'all') {
+                params.set('status', statusVal);
             }
 
             if (abortController) {
@@ -282,32 +384,51 @@
 
                 container.textContent = '';
                 if (payload.matches.length === 0) {
-                    container.appendChild(createEl('p', 'matches-empty', 'No club matches matched the selected filters.'));
+                    const emptyBox = createEl('div', 'matches-empty');
+                    emptyBox.appendChild(createEl('p', '', 'No club matches matched the selected filters.'));
+                    container.appendChild(emptyBox);
                 } else {
                     const fragment = document.createDocumentFragment();
+                    const ctx = {
+                        routePrefix: payload.routePrefix ?? routePrefix,
+                        clubName: payload.clubName ?? clubNameFallback,
+                        canManageMatches: typeof payload.canManageMatches === 'boolean' ? payload.canManageMatches : canManageFallback,
+                        canCreateAnalysis: Boolean(payload.canCreateAnalysis),
+                        deleteCsrfToken,
+                        selectedMatchId: Number.isNaN(selectedMatchId) ? null : selectedMatchId,
+                        query: qVal,
+                        season: seasonVal,
+                        status: statusVal,
+                    };
+
                     payload.matches.forEach((item) => {
-                        fragment.appendChild(
-                            renderMatchCard(
-                                item,
-                                viewMode,
-                                Boolean(payload.canManageVideos),
-                                Boolean(payload.canCreateAnalysis),
-                                payload.routePrefix ?? routePrefix,
-                                deleteCsrfToken
-                            )
-                        );
+                        if (viewMode === 'analytics') {
+                            fragment.appendChild(renderAnalyticsCard(item, ctx.canCreateAnalysis));
+                        } else {
+                            fragment.appendChild(renderMatchSelectCard(item, ctx));
+                        }
                     });
                     container.appendChild(fragment);
                 }
 
+                const totalCount = Number(payload.count ?? payload.matches.length);
                 if (countEl instanceof HTMLElement) {
-                    countEl.textContent = String(payload.count ?? payload.matches.length);
+                    countEl.textContent = String(totalCount);
                 }
                 if (subtitleEl instanceof HTMLElement) {
-                    subtitleEl.textContent = `Showing ${payload.matches.length} matching club match(es)`;
+                    if (viewMode === 'analytics') {
+                        subtitleEl.textContent = `Showing ${totalCount} matching club match(es)`;
+                    } else {
+                        subtitleEl.textContent = `${totalCount} ${totalCount === 1 ? 'match' : 'matches'}`;
+                    }
                 }
 
-                const pageUrl = queryString !== '' ? `${form.action.split('?')[0]}?${queryString}` : form.action.split('?')[0];
+                const urlParams = new URLSearchParams(params);
+                if (viewMode === 'matches' && selectedMatchId !== null && !Number.isNaN(selectedMatchId)) {
+                    urlParams.set('match', String(selectedMatchId));
+                }
+                const nextQuery = urlParams.toString();
+                const pageUrl = nextQuery !== '' ? `${form.action.split('?')[0]}?${nextQuery}` : form.action.split('?')[0];
                 window.history.replaceState(null, '', pageUrl);
                 setFeedback('', false);
             } catch (error) {
@@ -405,35 +526,166 @@
         });
     }
 
-    function initCreateMatchToggle() {
-        const panel = document.querySelector('[data-create-match-panel]');
-        const toggles = Array.from(document.querySelectorAll('[data-toggle-create-match]'));
-        if (!(panel instanceof HTMLElement) || toggles.length === 0) {
+    function syncModalBodyScroll() {
+        const anyOpen = Array.from(document.querySelectorAll('.match-modal')).some((m) => !m.hidden);
+        document.body.classList.toggle('has-match-modal-open', anyOpen);
+    }
+
+    function initCreateMatchModal() {
+        const modal = document.querySelector('[data-match-create-modal]');
+        if (!(modal instanceof HTMLElement)) {
             return;
         }
 
+        const openButtons = Array.from(document.querySelectorAll('[data-open-create-match]'));
+        const closeButtons = Array.from(modal.querySelectorAll('[data-close-create-match]'));
+
         function setOpen(open) {
-            panel.hidden = !open;
-            toggles.forEach((btn) => {
-                btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-            });
+            modal.hidden = !open;
+            syncModalBodyScroll();
             if (open) {
-                const firstInput = panel.querySelector('input[name="opponent_name"]');
+                const firstInput = modal.querySelector('input[name="opponent_name"]');
                 if (firstInput instanceof HTMLInputElement) {
                     firstInput.focus();
                 }
             }
         }
 
-        toggles.forEach((btn) => {
-            btn.addEventListener('click', () => {
-                setOpen(panel.hidden);
-            });
+        openButtons.forEach((btn) => {
+            btn.addEventListener('click', () => setOpen(true));
+        });
+
+        closeButtons.forEach((btn) => {
+            btn.addEventListener('click', () => setOpen(false));
+        });
+
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && !modal.hidden) {
+                setOpen(false);
+            }
         });
 
         if (window.location.hash === '#add-match') {
             setOpen(true);
-            panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else if (!modal.hidden) {
+            syncModalBodyScroll();
+        }
+    }
+
+    function initEditMatchModal() {
+        const modal = document.querySelector('[data-match-edit-modal]');
+        if (!(modal instanceof HTMLElement)) {
+            return;
+        }
+
+        const form = modal.querySelector('[data-match-edit-form]');
+        const titleEl = modal.querySelector('[data-edit-modal-title]');
+        const routePrefix = modal.getAttribute('data-route-prefix') ?? '';
+        const closeButtons = Array.from(modal.querySelectorAll('[data-close-edit-match]'));
+
+        function setFieldValue(name, value) {
+            if (!(form instanceof HTMLFormElement)) {
+                return;
+            }
+            const field = form.elements.namedItem(name);
+            if (
+                field instanceof HTMLInputElement
+                || field instanceof HTMLSelectElement
+                || field instanceof HTMLTextAreaElement
+            ) {
+                field.value = value !== undefined && value !== null ? String(value) : '';
+            }
+        }
+
+        function clearInlineErrors() {
+            modal.querySelectorAll('.matches-field__error').forEach((el) => el.remove());
+        }
+
+        function populateFromPayload(data) {
+            if (!(form instanceof HTMLFormElement) || !data || !data.id) {
+                return;
+            }
+
+            clearInlineErrors();
+            form.action = `${routePrefix}/matches/${data.id}/edit`;
+
+            if (titleEl instanceof HTMLElement) {
+                titleEl.textContent = `Edit Match & Sets — vs ${data.opponentName ?? ''}`;
+            }
+
+            setFieldValue('opponent_name', data.opponentName ?? '');
+            setFieldValue('competition', data.competition ?? '');
+            setFieldValue('season', data.season ?? '');
+            setFieldValue('match_date', data.matchDateInput ?? '');
+            setFieldValue('location', data.location ?? '');
+            setFieldValue('is_home', data.isHome ? 'home' : 'away');
+            setFieldValue('status', data.status ?? 'scheduled');
+            setFieldValue('notes', data.notes ?? '');
+
+            for (let n = 1; n <= 5; n += 1) {
+                setFieldValue(`set_${n}_club_points`, '');
+                setFieldValue(`set_${n}_opponent_points`, '');
+                setFieldValue(`set_${n}_duration_minutes`, '');
+            }
+
+            if (Array.isArray(data.sets)) {
+                data.sets.forEach((setItem) => {
+                    const num = Number(setItem.setNumber);
+                    if (num >= 1 && num <= 5) {
+                        setFieldValue(`set_${num}_club_points`, setItem.clubPoints ?? '');
+                        setFieldValue(`set_${num}_opponent_points`, setItem.opponentPoints ?? '');
+                        setFieldValue(`set_${num}_duration_minutes`, setItem.durationMinutes ?? '');
+                    }
+                });
+            }
+        }
+
+        function setOpen(open) {
+            modal.hidden = !open;
+            syncModalBodyScroll();
+            if (open) {
+                const firstInput = modal.querySelector('input[name="opponent_name"]');
+                if (firstInput instanceof HTMLInputElement) {
+                    firstInput.focus();
+                }
+            }
+        }
+
+        document.addEventListener('click', (event) => {
+            const target = event.target;
+            if (!(target instanceof Element)) {
+                return;
+            }
+            const trigger = target.closest('[data-open-edit-match]');
+            if (!trigger) {
+                return;
+            }
+
+            const rawPayload = trigger.getAttribute('data-match-payload');
+            if (rawPayload) {
+                try {
+                    const data = JSON.parse(rawPayload);
+                    populateFromPayload(data);
+                } catch {
+                    return;
+                }
+            }
+
+            setOpen(true);
+        });
+
+        closeButtons.forEach((btn) => {
+            btn.addEventListener('click', () => setOpen(false));
+        });
+
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && !modal.hidden) {
+                setOpen(false);
+            }
+        });
+
+        if (!modal.hidden) {
+            syncModalBodyScroll();
         }
     }
 
@@ -450,7 +702,8 @@
         });
     }
 
-    initCreateMatchToggle();
+    initCreateMatchModal();
+    initEditMatchModal();
     initMatchesFilter();
     initVideoSwitcher();
     initDeleteConfirmation();
