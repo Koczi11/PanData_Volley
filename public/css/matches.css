@@ -1477,3 +1477,428 @@ body.has-match-modal-open {
         width: 100%;
     }
 }
+
+/* ==========================================================================
+   Phase 2 Analytics Hub (9.10a) — Figma 20:3281 & 20:3658
+   ========================================================================== */
+.analytics-hub-page {
+    width: 100%;
+}
+
+.analytics-hub-card {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    padding: 1.5rem;
+    border-radius: var(--radius-xl);
+    border: 0.0625rem solid var(--color-border);
+    background-color: var(--color-surface);
+}
+
+.analytics-hub-card__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.analytics-hub-card__title {
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--color-text);
+}
+
+.analytics-hub-card__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+/* Buttons */
+.analytics-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4375rem;
+    height: 2.25rem;
+    padding: 0 0.9375rem;
+    border-radius: var(--radius-md);
+    border: 0.0625rem solid transparent;
+    font-family: var(--font-sans);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color var(--transition-speed) var(--transition-ease),
+                border-color var(--transition-speed) var(--transition-ease),
+                color var(--transition-speed) var(--transition-ease);
+}
+
+.analytics-btn:hover {
+    text-decoration: none;
+}
+
+.analytics-btn:focus-visible {
+    outline: 0.125rem solid var(--color-primary);
+    outline-offset: 0.125rem;
+}
+
+.analytics-btn--primary {
+    background-color: var(--color-primary);
+    color: #ffffff;
+}
+
+.analytics-btn--primary:hover {
+    background-color: var(--color-primary-hover);
+    color: #ffffff;
+}
+
+html[data-theme="dark"] .analytics-btn--primary,
+html[data-theme="dark"] .analytics-btn--primary:hover {
+    color: #16191D;
+}
+
+.analytics-btn--control {
+    background-color: var(--color-control-bg);
+    border-color: var(--color-control-border);
+    color: var(--color-text);
+}
+
+.analytics-btn--control:hover {
+    border-color: var(--color-border-hover);
+    color: var(--color-accent-text);
+}
+
+.analytics-btn--filter {
+    height: 2.375rem;
+    padding: 0 1rem;
+}
+
+.analytics-btn--card {
+    height: 2.0625rem;
+    padding: 0 0.875rem;
+    font-size: 0.8125rem;
+}
+
+/* 1-Row Filter Bar */
+.analytics-filter-bar {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: flex-end;
+    gap: 0.75rem;
+    padding: 0.9375rem 1.0625rem;
+    border-radius: var(--radius-lg);
+    border: 0.0625rem solid var(--color-border);
+    background-color: var(--color-bg);
+}
+
+.analytics-filter-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    min-width: 0;
+}
+
+.analytics-filter-field--search {
+    flex: 1 1 18rem;
+}
+
+.analytics-filter-field--season,
+.analytics-filter-field--status {
+    flex: 0 1 11.25rem;
+    min-width: 9rem;
+}
+
+.analytics-filter-label {
+    font-family: var(--font-mono);
+    font-size: 0.625rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+    line-height: 1.2;
+}
+
+.analytics-input,
+.analytics-select {
+    width: 100%;
+    height: 2.375rem;
+    padding: 0 0.75rem;
+    border-radius: var(--radius-md);
+    border: 0.0625rem solid var(--color-border);
+    background-color: var(--color-surface);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    font-size: 0.8125rem;
+    transition: border-color var(--transition-speed) var(--transition-ease),
+                box-shadow var(--transition-speed) var(--transition-ease);
+}
+
+.analytics-input::placeholder {
+    color: var(--color-muted);
+}
+
+.analytics-input:hover,
+.analytics-select:hover {
+    border-color: var(--color-border-hover);
+}
+
+.analytics-input:focus-visible,
+.analytics-select:focus-visible {
+    outline: none;
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 0.1875rem var(--color-focus);
+}
+
+.analytics-filter-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-shrink: 0;
+}
+
+/* 2-Column Match Cards Grid */
+.analytics-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.analytics-empty {
+    grid-column: 1 / -1;
+}
+
+.analytics-match-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.875rem;
+    min-height: 11.8125rem;
+    padding: 1.25rem 1.375rem;
+    border-radius: var(--radius-lg);
+    border: 0.0625rem solid var(--color-border);
+    background-color: var(--color-bg);
+    min-width: 0;
+    transition: border-color var(--transition-speed) var(--transition-ease);
+}
+
+.analytics-match-card:hover {
+    border-color: var(--color-border-hover);
+}
+
+.analytics-match-card__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.analytics-match-card__info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+}
+
+.analytics-match-card__title {
+    font-size: 1.0625rem;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--color-text);
+    word-break: break-word;
+}
+
+.analytics-match-card__meta {
+    font-size: 0.75rem;
+    color: var(--color-muted);
+    line-height: 1.4;
+}
+
+.analytics-match-card__date-short {
+    display: none;
+}
+
+.analytics-match-card__score {
+    font-family: var(--font-mono);
+    font-size: 1.1875rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+    color: var(--color-text);
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.analytics-match-card__score--win {
+    color: var(--color-secondary);
+}
+
+html[data-theme="dark"] .analytics-match-card__score--win {
+    color: #52B788;
+}
+
+.analytics-match-card__sets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4375rem;
+}
+
+.analytics-set-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.25rem 0.5625rem;
+    border-radius: var(--radius-md);
+    border: 0.0625rem solid var(--color-control-border);
+    background-color: var(--color-control-bg);
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+    color: var(--color-muted);
+}
+
+.analytics-set-chip--win {
+    background-color: rgba(45, 106, 79, 0.14);
+    border-color: rgba(45, 106, 79, 0.42);
+    color: var(--color-secondary);
+}
+
+html[data-theme="dark"] .analytics-set-chip--win {
+    background-color: rgba(45, 106, 79, 0.38);
+    border-color: rgba(82, 183, 136, 0.45);
+    color: #A7F3D0;
+}
+
+.analytics-match-card__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: auto;
+    padding-top: 0.875rem;
+    border-top: 0.0625rem solid var(--color-border);
+}
+
+/* Tablet Breakpoints */
+@media (max-width: 64rem) {
+    .analytics-filter-bar {
+        flex-wrap: wrap;
+    }
+}
+
+@media (max-width: 56rem) {
+    .analytics-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Mobile Breakpoint (<= 48rem / 768px — matches Figma 20:3658 390px) */
+@media (max-width: 48rem) {
+    .analytics-hub-card {
+        padding: 0;
+        border: none;
+        border-radius: 0;
+        background-color: transparent;
+        gap: 0.875rem;
+    }
+
+    .analytics-hub-card__header {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+    }
+
+    .analytics-filter-bar {
+        padding: 0;
+        border: none;
+        border-radius: 0;
+        background-color: transparent;
+    }
+
+    .analytics-filter-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+    }
+
+    .analytics-filter-field--season,
+    .analytics-filter-field--status,
+    .analytics-filter-actions {
+        display: none;
+    }
+
+    .analytics-filter-field--search {
+        flex: 1 1 100%;
+    }
+
+    .analytics-input {
+        height: 2.5rem;
+        background-color: var(--color-surface);
+    }
+
+    .analytics-grid {
+        grid-template-columns: 1fr;
+        gap: 0.875rem;
+    }
+
+    .analytics-match-card {
+        min-height: 7.5rem;
+        padding: 1rem;
+        border-radius: var(--radius-lg);
+        background-color: var(--color-surface);
+        gap: 0.875rem;
+    }
+
+    .analytics-match-card__head {
+        align-items: center;
+    }
+
+    .analytics-match-card__title {
+        font-size: 1rem;
+    }
+
+    .analytics-match-card__date-full,
+    .analytics-match-card__venue,
+    .analytics-match-card__sets {
+        display: none;
+    }
+
+    .analytics-match-card__date-short {
+        display: inline;
+    }
+
+    .analytics-match-card__actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.5rem;
+        margin-top: 0;
+        padding-top: 0;
+        border-top: none;
+    }
+
+    .analytics-btn--card {
+        width: 100%;
+        height: 2.25rem;
+    }
+
+    .analytics-btn--desktop-only {
+        display: none;
+    }
+}

@@ -1,17 +1,4 @@
 (function () {
-    const statusLabels = {
-        scheduled: 'Scheduled',
-        live: 'Live',
-        finished: 'Finished',
-        cancelled: 'Cancelled',
-    };
-
-    const analysisBadgeClasses = {
-        completed: 'matches-badge--success',
-        in_progress: 'matches-badge--action',
-        not_started: 'matches-badge--muted',
-    };
-
     function createEl(tag, className, text) {
         const el = document.createElement(tag);
         if (className) {
@@ -21,12 +8,6 @@
             el.textContent = String(text);
         }
         return el;
-    }
-
-    function createIcon(classes) {
-        const icon = createEl('i', classes);
-        icon.setAttribute('aria-hidden', 'true');
-        return icon;
     }
 
     function createTrashSvg() {
@@ -50,24 +31,17 @@
         return svg;
     }
 
-    function buildActionLink(href, btnClass, iconClass, label) {
-        const link = createEl('a', `matches-btn ${btnClass} matches-btn--sm`);
-        link.href = href;
-        link.appendChild(createIcon(iconClass));
-        link.appendChild(createEl('span', '', label));
-        return link;
-    }
-
-    function renderSetChips(sets, containerClass) {
+    function renderSetChips(sets, containerClass, chipBaseClass) {
         if (!Array.isArray(sets) || sets.length === 0) {
             return null;
         }
 
+        const baseChip = chipBaseClass || 'match-set-chip';
         const wrap = createEl('div', containerClass || 'match-card__sets');
         wrap.setAttribute('aria-label', 'Set scores');
 
         sets.forEach((setItem) => {
-            const chipClass = setItem.isClubWin ? 'match-set-chip match-set-chip--win' : 'match-set-chip';
+            const chipClass = setItem.isClubWin ? `${baseChip} ${baseChip}--win` : baseChip;
             const chip = createEl(
                 'span',
                 chipClass,
@@ -106,60 +80,67 @@
     }
 
     function renderAnalyticsCard(matchItem, canCreateAnalysis) {
-        const article = createEl('article', 'match-card');
+        const article = createEl('article', 'analytics-match-card');
 
-        const top = createEl('div', 'match-card__top');
-        const badges = createEl('div', 'match-card__badges');
-        const analysisClass = analysisBadgeClasses[matchItem.analysisStatus] ?? 'matches-badge--muted';
-        badges.appendChild(
-            createEl('span', `matches-badge ${analysisClass}`, `Analysis: ${matchItem.analysisStatusLabel ?? 'Not Started'}`)
-        );
-        badges.appendChild(createEl('span', 'matches-pill', statusLabels[matchItem.status] ?? matchItem.status));
-        badges.appendChild(createEl('span', 'matches-mono-tag', matchItem.season));
+        const head = createEl('div', 'analytics-match-card__head');
+        const info = createEl('div', 'analytics-match-card__info');
+        info.appendChild(createEl('h2', 'analytics-match-card__title', `vs ${matchItem.opponentName}`));
 
-        const score = createEl('span', 'match-card__score', matchItem.scoreLabel ?? '0:0');
-        score.setAttribute('aria-label', 'Match set score');
-        top.appendChild(badges);
-        top.appendChild(score);
-        article.appendChild(top);
-
-        const body = createEl('div');
-        body.appendChild(createEl('h3', 'match-card__title', `vs ${matchItem.opponentName}`));
-        const metaParts = [matchItem.competition, matchItem.matchDateFormatted];
+        const meta = createEl('p', 'analytics-match-card__meta');
+        meta.appendChild(createEl('span', '', matchItem.competition ?? ''));
+        meta.appendChild(document.createTextNode(' · '));
+        const fullDate = String(matchItem.matchDateFormatted ?? '');
+        const shortDate = String(matchItem.matchDateDay ?? fullDate.slice(0, 10));
+        meta.appendChild(createEl('span', 'analytics-match-card__date-full', fullDate));
+        meta.appendChild(createEl('span', 'analytics-match-card__date-short', shortDate));
         if (matchItem.location) {
-            metaParts.push(matchItem.location);
+            meta.appendChild(createEl('span', 'analytics-match-card__venue', ` · ${matchItem.location}`));
         }
-        body.appendChild(createEl('p', 'match-card__meta', metaParts.join(' · ')));
-        article.appendChild(body);
+        info.appendChild(meta);
 
-        const setChips = renderSetChips(matchItem.sets, 'match-card__sets');
+        const isClubWin = Number(matchItem.clubSetsWon ?? 0) > Number(matchItem.opponentSetsWon ?? 0);
+        const score = createEl(
+            'span',
+            isClubWin ? 'analytics-match-card__score analytics-match-card__score--win' : 'analytics-match-card__score',
+            matchItem.scoreLabel ?? '0:0'
+        );
+        score.setAttribute('aria-label', 'Match set score');
+
+        head.appendChild(info);
+        head.appendChild(score);
+        article.appendChild(head);
+
+        const setChips = renderSetChips(matchItem.sets, 'analytics-match-card__sets', 'analytics-set-chip');
         if (setChips) {
             article.appendChild(setChips);
         }
 
-        const counts = createEl('div', 'match-card__counts');
-        counts.appendChild(createEl('span', 'matches-mono-tag', `${matchItem.videosCount ?? 0} video(s)`));
-        counts.appendChild(createEl('span', 'matches-mono-tag', `${matchItem.eventsCount ?? 0} rally event(s)`));
-        counts.appendChild(createEl('span', 'matches-mono-tag', `${matchItem.playerStatsCount ?? 0} box score(s)`));
-        article.appendChild(counts);
-
-        const actions = createEl('div', 'match-card__actions');
+        const actions = createEl('div', 'analytics-match-card__actions');
         if (canCreateAnalysis && matchItem.studioUrl) {
-            actions.appendChild(
-                buildActionLink(matchItem.studioUrl, 'matches-btn--primary', 'fa-solid fa-sliders', 'Create Analysis')
+            const studioLink = createEl('a', 'analytics-btn analytics-btn--primary analytics-btn--card', 'Create Analysis');
+            studioLink.href = matchItem.studioUrl;
+            actions.appendChild(studioLink);
+
+            const reportLink = createEl('a', 'analytics-btn analytics-btn--control analytics-btn--card', 'View Analysis');
+            reportLink.href = matchItem.reportUrl;
+            actions.appendChild(reportLink);
+
+            const videoLink = createEl(
+                'a',
+                'analytics-btn analytics-btn--control analytics-btn--card analytics-btn--desktop-only',
+                'Watch Video'
             );
+            videoLink.href = matchItem.matchUrl;
+            actions.appendChild(videoLink);
+        } else {
+            const reportLink = createEl('a', 'analytics-btn analytics-btn--primary analytics-btn--card', 'View Analysis');
+            reportLink.href = matchItem.reportUrl;
+            actions.appendChild(reportLink);
+
+            const videoLink = createEl('a', 'analytics-btn analytics-btn--control analytics-btn--card', 'Watch Video');
+            videoLink.href = matchItem.matchUrl;
+            actions.appendChild(videoLink);
         }
-        actions.appendChild(
-            buildActionLink(
-                matchItem.reportUrl,
-                canCreateAnalysis ? 'matches-btn--secondary' : 'matches-btn--primary',
-                'fa-solid fa-chart-column',
-                'View Analysis'
-            )
-        );
-        actions.appendChild(
-            buildActionLink(matchItem.matchUrl, 'matches-btn--ghost', 'fa-solid fa-play', 'Watch Video')
-        );
         article.appendChild(actions);
 
         return article;
@@ -304,7 +285,7 @@
         }
 
         function updateResetVisibility() {
-            if (!(resetLink instanceof HTMLElement)) {
+            if (viewMode === 'analytics' || !(resetLink instanceof HTMLElement)) {
                 return;
             }
             const qVal = searchInput instanceof HTMLInputElement ? searchInput.value.trim() : '';
@@ -358,7 +339,8 @@
 
                 container.textContent = '';
                 if (payload.matches.length === 0) {
-                    const emptyBox = createEl('div', 'matches-empty');
+                    const emptyClass = viewMode === 'analytics' ? 'matches-empty analytics-empty' : 'matches-empty';
+                    const emptyBox = createEl('div', emptyClass);
                     emptyBox.appendChild(createEl('p', '', 'No club matches matched the selected filters.'));
                     container.appendChild(emptyBox);
                 } else {
