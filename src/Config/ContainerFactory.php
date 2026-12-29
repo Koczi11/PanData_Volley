@@ -27,9 +27,11 @@ use App\Repository\PdoClubRepository;
 use App\Repository\PdoMatchAnalysisRepository;
 use App\Repository\PdoMatchRepository;
 use App\Repository\PdoMatchVideoRepository;
+use App\Repository\PdoPlayerProfileRepository;
 use App\Repository\PdoScheduleRepository;
 use App\Repository\PdoTokenRepository;
 use App\Repository\PdoUserRepository;
+use App\Repository\PlayerProfileRepositoryInterface;
 use App\Repository\ScheduleRepositoryInterface;
 use App\Repository\TokenRepositoryInterface;
 use App\Repository\UserRepositoryInterface;
@@ -111,6 +113,11 @@ final class ContainerFactory
         );
 
         $container->singleton(
+            PlayerProfileRepositoryInterface::class,
+            static fn (Container $c): PlayerProfileRepositoryInterface => new PdoPlayerProfileRepository($c->get(\PDO::class))
+        );
+
+        $container->singleton(
             ScheduleService::class,
             static fn (Container $c): ScheduleService => new ScheduleService(
                 pdo: $c->get(\PDO::class),
@@ -147,6 +154,9 @@ final class ContainerFactory
             static fn (Container $c): ClubManagementService => new ClubManagementService(
                 pdo: $c->get(\PDO::class),
                 clubs: $c->get(ClubRepositoryInterface::class),
+                users: $c->get(UserRepositoryInterface::class),
+                playerProfiles: $c->get(PlayerProfileRepositoryInterface::class),
+                tokens: $c->get(TokenRepositoryInterface::class),
                 auditLogs: $c->get(AuditLogRepositoryInterface::class),
                 fileUpload: $c->get(FileUploadService::class),
             )

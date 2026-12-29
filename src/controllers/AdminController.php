@@ -131,13 +131,104 @@ final class AdminController extends BaseClubController
 
     public function accounts(): void
     {
-        $this->renderRolePage(
-            template: 'shared/section',
-            pageTitle: 'PanData Volley - Club Accounts',
-            activeNav: 'accounts',
-            sectionTitle: 'Club Accounts',
-            sectionDescription: 'Manage coaches, analysts, and player accounts scoped to your club.',
+        $user = $this->requireClubUser();
+        $this->renderClubAccountsPage($user);
+    }
+
+    public function createAccount(): void
+    {
+        $user = $this->requireClubUser();
+        $submittedToken = $this->request->header('x-csrf-token') ?? $this->request->postString('_csrf_token');
+        $this->csrf->assertValid($submittedToken, 'admin_account_create');
+
+        $input = $this->extractAccountFormInput(includeRemoveAvatar: false);
+        $avatarFile = $this->request->uploadedFile('avatar');
+
+        try {
+            $created = $this->clubManagementService->createClubAccount(
+                actor: $user,
+                input: $input,
+                avatarFile: $avatarFile,
+                ipAddress: $this->request->clientIp,
+            );
+        } catch (ClubValidationException $exception) {
+            unset($input['password']);
+            $this->renderClubAccountsPage(
+                user: $user,
+                formValues: $input,
+                formErrors: $exception->errors,
+                openModal: true,
+                modalMode: 'create',
+                errorMessage: $exception->getMessage(),
+                statusCode: 422,
+            );
+            return;
+        }
+
+        $this->session->flash(
+            'admin_accounts_flash_success',
+            sprintf('Account for %s (%s) has been created.', $created->fullName(), $created->role->label()),
         );
+        $this->redirect('/admin/accounts', 303);
+    }
+
+    public function updateAccount(int $id): void
+    {
+        $user = $this->requireClubUser();
+        $submittedToken = $this->request->header('x-csrf-token') ?? $this->request->postString('_csrf_token');
+        $this->csrf->assertValid($submittedToken, 'admin_account_update');
+
+        $input = $this->extractAccountFormInput(includeRemoveAvatar: true);
+        $avatarFile = $this->request->uploadedFile('avatar');
+
+        try {
+            $updated = $this->clubManagementService->updateClubAccount(
+                actor: $user,
+                targetUserId: $id,
+                input: $input,
+                avatarFile: $avatarFile,
+                ipAddress: $this->request->clientIp,
+            );
+        } catch (ClubValidationException $exception) {
+            unset($input['password']);
+            $this->renderClubAccountsPage(
+                user: $user,
+                formValues: $input,
+                formErrors: $exception->errors,
+                openModal: true,
+                modalMode: 'edit',
+                editingUserId: $id,
+                errorMessage: $exception->getMessage(),
+                statusCode: 422,
+            );
+            return;
+        }
+
+        $this->session->flash(
+            'admin_accounts_flash_success',
+            sprintf('Account for %s has been updated.', $updated->fullName()),
+        );
+        $this->redirect('/admin/accounts', 303);
+    }
+
+    public function toggleAccountActive(int $id): void
+    {
+        $user = $this->requireClubUser();
+        $submittedToken = $this->request->header('x-csrf-token') ?? $this->request->postString('_csrf_token');
+        $this->csrf->assertValid($submittedToken, 'admin_account_toggle');
+
+        $updated = $this->clubManagementService->toggleClubAccountActive(
+            actor: $user,
+            targetUserId: $id,
+            ipAddress: $this->request->clientIp,
+        );
+
+        $stateLabel = $updated->isActive ? 'activated' : 'deactivated';
+        $this->session->flash(
+            'admin_accounts_flash_success',
+            sprintf('Account %s has been %s.', $updated->fullName(), $stateLabel),
+        );
+        $this->redirect('/admin/accounts', 303);
     }
 
     protected function matchesPageMeta(): array
@@ -227,6 +318,104 @@ final class AdminController extends BaseClubController
                     'formErrors' => $formErrors,
                     'openEditForm' => $openEditForm,
                     'clubUpdateCsrfToken' => $this->csrf->getToken('admin_club_update'),
+                    'flashSuccess' => is_string($flashSuccess) ? $flashSuccess : null,
+                    'flashError' => is_string($flashError) ? $flashError : null,
+                ],
+            ),
+            $statusCode,
+        );
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function extractAccountFormInput(bool $includeRemoveAvatar): array
+    {
+        $input = [
+            'first_name' => $this->request->postString('first_name'),
+            'last_name' => $this->request->postString('last_name'),
+            'email' => $this->request->postString('email'),
+            'role' => $this->request->postString('role'),
+            'preferred_locale' => $this->request->postString('preferred_locale', 'en'),
+            'password' => $this->request->postString('password'),
+            'position' => $this->request->postString('position'),
+            'jersey_number' => $this->request->postString('jersey_number'),
+            'height_cm' => $this->request->postString('height_cm'),
+            'reach_attack_cm' => $this->request->postString('reach_attack_cm'),
+            'reach_block_cm' => $this->request->postString('reach_block_cm'),
+            'dominant_hand' => $this->request->postString('dominant_hand', 'right'),
+            'birth_date' => $this->request->postString('birth_date'),
+            'player_status' => $this->request->postString('player_status', 'active'),
+        ];
+
+        if ($includeRemoveAvatar) {
+            $input['remove_avatar'] = $this->request->postBool('remove_avatar');
+        }
+
+        return $input;
+    }
+
+    /**
+     * @param array<string, mixed> $formValues
+     * @param array<string, string> $formErrors
+     */
+    private function renderClubAccountsPage(
+        User $user,
+        array $formValues = [],
+        array $formErrors = [],
+        bool $openModal = false,
+        string $modalMode = 'create',
+        ?int $editingUserId = null,
+        ?string $errorMessage = null,
+        int $statusCode = 200,
+    ): void {
+        $data = $this->clubManagementService->getClubAccountsData($user);
+
+        $flashSuccess = $this->session->consumeFlash('admin_accounts_flash_success');
+        $flashError = $errorMessage ?? $this->session->consumeFlash('admin_accounts_flash_error');
+
+        $editingHasAvatar = false;
+        if ($modalMode === 'edit' && $editingUserId !== null) {
+            foreach ($data['accounts'] as $account) {
+                if ($account->id === $editingUserId) {
+                    $editingHasAvatar = $account->avatarPath !== null && trim($account->avatarPath) !== '';
+                    break;
+                }
+            }
+        }
+
+        $this->render(
+            'admin/accounts',
+            array_merge(
+                $this->buildShellVariables(
+                    $user,
+                    'PanData Volley - Club Accounts',
+                    'accounts',
+                    'Club Accounts',
+                    'Manage user access, role assignments, and player profiles for your club.',
+                ),
+                [
+                    'stylesheets' => ['/css/app-shell.css', '/css/club-admin.css'],
+                    'scripts' => ['/js/app-nav.js', '/js/club-accounts.js'],
+                    'club' => $data['club'],
+                    'accounts' => $data['accounts'],
+                    'playerProfiles' => $data['playerProfiles'],
+                    'roleCounts' => $data['roleCounts'],
+                    'currentUserId' => $user->id,
+                    'managedRoles' => ClubManagementService::MANAGED_ROLES,
+                    'playerPositions' => ClubManagementService::PLAYER_POSITIONS,
+                    'dominantHands' => ClubManagementService::DOMINANT_HANDS,
+                    'playerStatuses' => ClubManagementService::PLAYER_STATUSES,
+                    'supportedLocales' => ClubManagementService::SUPPORTED_LOCALES,
+                    'formValues' => $formValues,
+                    'formErrors' => $formErrors,
+                    'openModal' => $openModal,
+                    'modalMode' => $modalMode,
+                    'editingUserId' => $editingUserId,
+                    'editingHasAvatar' => $editingHasAvatar,
+                    'accountCreateCsrfToken' => $this->csrf->getToken('admin_account_create'),
+                    'accountUpdateCsrfToken' => $this->csrf->getToken('admin_account_update'),
+                    'accountToggleCsrfToken' => $this->csrf->getToken('admin_account_toggle'),
                     'flashSuccess' => is_string($flashSuccess) ? $flashSuccess : null,
                     'flashError' => is_string($flashError) ? $flashError : null,
                 ],

@@ -71,6 +71,9 @@ $routing->get('/admin/analytics/{id}/studio', AdminController::class, 'analytics
 $routing->get('/admin/analytics/{id}/report', AdminController::class, 'analyticsReport');
 $routing->get('/admin/analytics/{id}/report/pdf', AdminController::class, 'analyticsReportPdf');
 $routing->get('/admin/accounts', AdminController::class, 'accounts');
+$routing->post('/admin/accounts', AdminController::class, 'createAccount');
+$routing->post('/admin/accounts/{id}', AdminController::class, 'updateAccount');
+$routing->post('/admin/accounts/{id}/toggle', AdminController::class, 'toggleAccountActive');
 
 $routing->get('/coach', CoachController::class, 'index');
 $routing->get('/coach/profile', CoachController::class, 'profile');
