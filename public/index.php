@@ -59,6 +59,7 @@ $routing->get('/admin/profile', AdminController::class, 'profile');
 $routing->post('/admin/profile', AdminController::class, 'updateProfile');
 $routing->post('/admin/profile/password', AdminController::class, 'updatePassword');
 $routing->get('/admin/club', AdminController::class, 'club');
+$routing->post('/admin/club', AdminController::class, 'updateClub');
 $routing->get('/admin/matches', AdminController::class, 'matches');
 $routing->post('/admin/matches', AdminController::class, 'createMatch');
 $routing->get('/admin/matches/{id}', AdminController::class, 'matchShow');

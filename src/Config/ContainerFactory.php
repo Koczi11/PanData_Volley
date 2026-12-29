@@ -40,6 +40,7 @@ use App\Security\CsrfTokenManager;
 use App\Security\SessionManager;
 use App\Service\AccountProfileService;
 use App\Service\ClubDashboardService;
+use App\Service\ClubManagementService;
 use App\Service\FileUploadService;
 use App\Service\MatchManagementService;
 use App\Service\MatchVideoService;
@@ -139,6 +140,16 @@ final class ContainerFactory
         $container->singleton(
             FileUploadService::class,
             static fn (): FileUploadService => new FileUploadService($normalizedRoot . '/public')
+        );
+
+        $container->singleton(
+            ClubManagementService::class,
+            static fn (Container $c): ClubManagementService => new ClubManagementService(
+                pdo: $c->get(\PDO::class),
+                clubs: $c->get(ClubRepositoryInterface::class),
+                auditLogs: $c->get(AuditLogRepositoryInterface::class),
+                fileUpload: $c->get(FileUploadService::class),
+            )
         );
 
         $container->singleton(
@@ -281,8 +292,28 @@ final class ContainerFactory
             )
         );
 
-        foreach ([
+        $container->bind(
             AdminController::class,
+            static fn (Container $c): AdminController => new AdminController(
+                guard: $c->get(AccessGuard::class),
+                csrf: $c->get(CsrfTokenManager::class),
+                session: $c->get(SessionManager::class),
+                request: $c->get(Request::class),
+                accountProfileService: $c->get(AccountProfileService::class),
+                matches: $c->get(MatchRepositoryInterface::class),
+                matchVideos: $c->get(MatchVideoRepositoryInterface::class),
+                matchVideoService: $c->get(MatchVideoService::class),
+                youtubeService: $c->get(YouTubeService::class),
+                rallyAnalysisService: $c->get(RallyAnalysisService::class),
+                pdfReportService: $c->get(PdfReportService::class),
+                matchManagementService: $c->get(MatchManagementService::class),
+                scheduleService: $c->get(ScheduleService::class),
+                clubDashboardService: $c->get(ClubDashboardService::class),
+                clubManagementService: $c->get(ClubManagementService::class),
+            )
+        );
+
+        foreach ([
             CoachController::class,
             AnalystController::class,
             PlayerController::class,
