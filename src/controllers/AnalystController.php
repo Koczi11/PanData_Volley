@@ -25,13 +25,16 @@ final class AnalystController extends BaseClubController
 
     public function players(): void
     {
-        $this->renderRolePage(
-            template: 'shared/section',
-            pageTitle: 'PanData Volley - Club Players',
-            activeNav: 'players',
-            sectionTitle: 'Club Players',
-            sectionDescription: 'Review the club roster, player profiles, and seasonal statistical summaries.',
-        );
+        $this->renderPlayersDirectory();
+    }
+
+    protected function playersPageMeta(): array
+    {
+        return [
+            'pageTitle' => 'PanData Volley - Analyst Players',
+            'sectionTitle' => 'Squad Roster & Player Cards',
+            'sectionDescription' => 'Review the club roster, player profiles, seasonal KPIs, and per-match statistical history.',
+        ];
     }
 
     protected function matchesPageMeta(): array

@@ -9,6 +9,7 @@ use App\Http\Request;
 use App\Model\User;
 use App\Repository\MatchRepositoryInterface;
 use App\Repository\MatchVideoRepositoryInterface;
+use App\Repository\PlayerDirectoryRepositoryInterface;
 use App\Security\AccessGuard;
 use App\Security\CsrfTokenManager;
 use App\Security\SessionManager;
@@ -40,6 +41,7 @@ final class AdminController extends BaseClubController
         MatchManagementService $matchManagementService,
         ScheduleService $scheduleService,
         ClubDashboardService $clubDashboardService,
+        PlayerDirectoryRepositoryInterface $playerDirectory,
         private readonly ClubManagementService $clubManagementService,
     ) {
         parent::__construct(
@@ -57,6 +59,7 @@ final class AdminController extends BaseClubController
             $matchManagementService,
             $scheduleService,
             $clubDashboardService,
+            $playerDirectory,
         );
     }
 

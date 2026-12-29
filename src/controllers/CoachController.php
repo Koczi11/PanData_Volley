@@ -25,13 +25,16 @@ final class CoachController extends BaseClubController
 
     public function players(): void
     {
-        $this->renderRolePage(
-            template: 'shared/section',
-            pageTitle: 'PanData Volley - Club Players',
-            activeNav: 'players',
-            sectionTitle: 'Club Players',
-            sectionDescription: 'Inspect player positions, physical metrics, seasonal performance, and availability across your squad.',
-        );
+        $this->renderPlayersDirectory();
+    }
+
+    protected function playersPageMeta(): array
+    {
+        return [
+            'pageTitle' => 'PanData Volley - Coach Players',
+            'sectionTitle' => 'Squad Roster & Player Cards',
+            'sectionDescription' => 'Inspect player positions, physical metrics, seasonal performance, and per-match history across your squad.',
+        ];
     }
 
     protected function matchesPageMeta(): array

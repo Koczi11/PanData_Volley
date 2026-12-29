@@ -13,6 +13,7 @@ use App\Model\MatchEntity;
 use App\Model\User;
 use App\Repository\MatchRepositoryInterface;
 use App\Repository\MatchVideoRepositoryInterface;
+use App\Repository\PlayerDirectoryRepositoryInterface;
 use App\Security\AccessGuard;
 use App\Security\CsrfTokenManager;
 use App\Security\SessionManager;
@@ -31,6 +32,23 @@ use App\Service\YouTubeService;
 abstract class BaseClubController extends BaseRoleController
 {
     private const ALLOWED_MATCH_STATUSES = ['all', 'scheduled', 'live', 'finished', 'cancelled'];
+    private const ALLOWED_PLAYER_POSITIONS = ['all', 'setter', 'outside_hitter', 'opposite', 'middle_blocker', 'libero'];
+    private const ALLOWED_PLAYER_STATUSES = ['all', 'active', 'injured', 'inactive', 'suspended'];
+
+    private const PLAYER_POSITION_LABELS = [
+        'setter' => 'Setter',
+        'outside_hitter' => 'Outside Hitter',
+        'opposite' => 'Opposite',
+        'middle_blocker' => 'Middle Blocker',
+        'libero' => 'Libero',
+    ];
+
+    private const PLAYER_STATUS_LABELS = [
+        'active' => 'Active',
+        'injured' => 'Injured',
+        'inactive' => 'Inactive',
+        'suspended' => 'Suspended',
+    ];
 
     public function __construct(
         AccessGuard $guard,
@@ -47,6 +65,7 @@ abstract class BaseClubController extends BaseRoleController
         protected readonly MatchManagementService $matchManagementService,
         protected readonly ScheduleService $scheduleService,
         protected readonly ClubDashboardService $clubDashboardService,
+        protected readonly PlayerDirectoryRepositoryInterface $playerDirectory,
     ) {
         parent::__construct($guard, $csrf, $session, $request, $accountProfileService);
     }
@@ -530,6 +549,104 @@ abstract class BaseClubController extends BaseRoleController
             'sectionTitle' => 'Club Matches & Video Library',
             'sectionDescription' => 'Browse club fixtures, filter by season or status, and watch linked YouTube Unlisted recordings.',
         ];
+    }
+
+    /**
+     * @return array{pageTitle: string, sectionTitle: string, sectionDescription: string}
+     */
+    protected function playersPageMeta(): array
+    {
+        return [
+            'pageTitle' => 'PanData Volley - Club Players',
+            'sectionTitle' => 'Squad Roster & Player Cards',
+            'sectionDescription' => 'Browse club players, filter by position or status, and inspect season and per-match performance.',
+        ];
+    }
+
+    protected function renderPlayersDirectory(): void
+    {
+        $user = $this->requireClubUser();
+        if (!in_array($user->role, [UserRole::Coach, UserRole::Analyst], true)) {
+            throw new ForbiddenException('Only coaches and analysts can access the players directory.');
+        }
+
+        assert($user->clubId !== null);
+
+        $search = trim((string) ($this->request->queryString('q', '') ?? ''));
+        $position = strtolower(trim((string) ($this->request->queryString('position', 'all') ?? 'all')));
+        if ($position === '') {
+            $position = 'all';
+        }
+        if (!in_array($position, self::ALLOWED_PLAYER_POSITIONS, true)) {
+            throw new BadRequestException('Query parameter "position" must be all, setter, outside_hitter, opposite, middle_blocker, or libero.');
+        }
+
+        $status = strtolower(trim((string) ($this->request->queryString('status', 'all') ?? 'all')));
+        if ($status === '') {
+            $status = 'all';
+        }
+        if (!in_array($status, self::ALLOWED_PLAYER_STATUSES, true)) {
+            throw new BadRequestException('Query parameter "status" must be all, active, injured, inactive, or suspended.');
+        }
+
+        $requestedPlayerId = $this->request->queryInt('player', null, 1);
+
+        $totalClubPlayers = $this->playerDirectory->countClubPlayers($user->clubId);
+        $players = $this->playerDirectory->findClubSquadFiltered(
+            clubId: $user->clubId,
+            search: $search !== '' ? $search : null,
+            position: $position !== 'all' ? $position : null,
+            status: $status !== 'all' ? $status : null,
+        );
+
+        $selectedPlayer = null;
+        if ($requestedPlayerId !== null) {
+            foreach ($players as $candidate) {
+                if ($candidate->userId === $requestedPlayerId) {
+                    $selectedPlayer = $candidate;
+                    break;
+                }
+            }
+
+            if ($selectedPlayer === null) {
+                $selectedPlayer = $this->playerDirectory->findClubPlayerById($user->clubId, $requestedPlayerId);
+            }
+
+            if ($selectedPlayer === null) {
+                throw new NotFoundException('Player not found.');
+            }
+        } elseif ($players !== []) {
+            $selectedPlayer = $players[0];
+        }
+
+        $matchHistory = $selectedPlayer !== null
+            ? $this->playerDirectory->findMatchHistoryForClubPlayer($user->clubId, $selectedPlayer->userId)
+            : [];
+
+        $meta = $this->playersPageMeta();
+
+        $this->renderClubPage(
+            user: $user,
+            template: 'shared/players-directory',
+            pageTitle: $meta['pageTitle'],
+            activeNav: 'players',
+            sectionTitle: $meta['sectionTitle'],
+            sectionDescription: $meta['sectionDescription'],
+            extraVariables: [
+                'stylesheets' => ['/css/app-shell.css', '/css/players.css'],
+                'scripts' => ['/js/app-nav.js', '/js/players.js'],
+                'routePrefix' => $this->routePrefix(),
+                'players' => $players,
+                'totalClubPlayers' => $totalClubPlayers,
+                'selectedPlayer' => $selectedPlayer,
+                'matchHistory' => $matchHistory,
+                'filterQuery' => $search,
+                'filterPosition' => $position,
+                'filterStatus' => $status,
+                'positionLabels' => self::PLAYER_POSITION_LABELS,
+                'statusLabels' => self::PLAYER_STATUS_LABELS,
+            ],
+        );
     }
 
     /**
