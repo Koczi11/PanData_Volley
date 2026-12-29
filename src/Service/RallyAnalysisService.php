@@ -224,12 +224,57 @@ final class RallyAnalysisService
             $existingHistory = $existingSession->lineup['_history'];
         }
 
+        $isStartingNewSession = $existingSession === null || $existingSession->status !== 'in_progress';
+        if ($isStartingNewSession) {
+            $existingSetBefore = $this->analysis->findSetByNumber($match->id, $currentSet);
+            $baselineSetScore = [
+                'set_number' => $currentSet,
+                'existed' => $existingSetBefore !== null,
+                'club_points' => $existingSetBefore?->clubPoints ?? 0,
+                'opponent_points' => $existingSetBefore?->opponentPoints ?? 0,
+            ];
+            $previousCompleted = ($existingSession !== null && $existingSession->status === 'completed')
+                ? [
+                    'current_set' => $existingSession->currentSet,
+                    'current_rotation' => $existingSession->currentRotation,
+                    'current_server' => $existingSession->currentServer,
+                    'starting_server' => $existingSession->startingServer,
+                    'match_video_id' => $existingSession->matchVideoId,
+                ]
+                : null;
+            $unsavedEventIds = [];
+        } else {
+            $unsavedEventIds = $this->extractIntIdList($existingSession->lineup['_unsaved_event_ids'] ?? null);
+            $previousCompleted = is_array($existingSession->lineup['_previous_completed'] ?? null)
+                ? $existingSession->lineup['_previous_completed']
+                : null;
+            $baselineSetScore = is_array($existingSession->lineup['_baseline_set_score'] ?? null)
+                ? $existingSession->lineup['_baseline_set_score']
+                : null;
+
+            if (
+                $baselineSetScore === null
+                || ($unsavedEventIds === [] && (int) ($baselineSetScore['set_number'] ?? 0) !== $currentSet)
+            ) {
+                $existingSetBefore = $this->analysis->findSetByNumber($match->id, $currentSet);
+                $baselineSetScore = [
+                    'set_number' => $currentSet,
+                    'existed' => $existingSetBefore !== null,
+                    'club_points' => $existingSetBefore?->clubPoints ?? 0,
+                    'opponent_points' => $existingSetBefore?->opponentPoints ?? 0,
+                ];
+            }
+        }
+
         $lineupPayload = array_merge($zoneAssignments, [
             'setter_user_id' => $setterUserId,
             'libero_user_id' => $liberoUserId,
             'bench_user_ids' => $benchUserIds,
             'base_rotation' => $currentRotation,
             '_history' => $existingHistory,
+            '_unsaved_event_ids' => $unsavedEventIds,
+            '_baseline_set_score' => $baselineSetScore,
+            '_previous_completed' => $previousCompleted,
         ]);
 
         $this->pdo->beginTransaction();
@@ -503,6 +548,30 @@ final class RallyAnalysisService
             }
 
             $lineup = $session->lineup;
+            $unsavedEventIds = $this->extractIntIdList($lineup['_unsaved_event_ids'] ?? null);
+            foreach ($insertedEvents as $insertedEvent) {
+                $unsavedEventIds[] = $insertedEvent->id;
+            }
+            $lineup['_unsaved_event_ids'] = array_values(array_unique($unsavedEventIds));
+
+            if ($session->status !== 'in_progress') {
+                $lineup['_baseline_set_score'] = [
+                    'set_number' => $setNumber,
+                    'existed' => $existingSet !== null,
+                    'club_points' => $existingSet?->clubPoints ?? 0,
+                    'opponent_points' => $existingSet?->opponentPoints ?? 0,
+                ];
+                $lineup['_previous_completed'] = $session->status === 'completed'
+                    ? [
+                        'current_set' => $session->currentSet,
+                        'current_rotation' => $session->currentRotation,
+                        'current_server' => $session->currentServer,
+                        'starting_server' => $session->startingServer,
+                        'match_video_id' => $session->matchVideoId,
+                    ]
+                    : null;
+            }
+
             $history = is_array($lineup['_history'] ?? null) ? $lineup['_history'] : [];
             $history[] = [
                 'set_number' => $setNumber,
@@ -523,7 +592,7 @@ final class RallyAnalysisService
                 'current_rotation' => $nextRotation,
                 'current_server' => $nextServer,
                 'lineup' => $lineup,
-                'status' => $session->status === 'completed' ? 'in_progress' : $session->status,
+                'status' => 'in_progress',
                 'updated_by' => $actor->id,
             ]);
 
@@ -617,6 +686,17 @@ final class RallyAnalysisService
                 $history = is_array($lineup['_history'] ?? null) ? $lineup['_history'] : [];
                 $nextServer = $session->currentServer;
                 $nextRotation = $session->currentRotation;
+                $sessionDirty = false;
+
+                $deletedIds = array_map(static fn (MatchEvent $ev): int => $ev->id, $eventsToDelete);
+                if (array_key_exists('_unsaved_event_ids', $lineup)) {
+                    $existingUnsaved = $this->extractIntIdList($lineup['_unsaved_event_ids']);
+                    $filteredUnsaved = array_values(array_diff($existingUnsaved, $deletedIds));
+                    if ($filteredUnsaved !== $existingUnsaved) {
+                        $lineup['_unsaved_event_ids'] = $filteredUnsaved;
+                        $sessionDirty = true;
+                    }
+                }
 
                 $lastEntry = $history !== [] ? $history[count($history) - 1] : null;
                 if (
@@ -633,7 +713,10 @@ final class RallyAnalysisService
                         $nextRotation = $prevRot;
                     }
                     $lineup['_history'] = $history;
+                    $sessionDirty = true;
+                }
 
+                if ($sessionDirty) {
                     $this->analysis->upsertSession($match->id, [
                         'match_video_id' => $session->matchVideoId,
                         'starting_server' => $session->startingServer,
@@ -641,7 +724,7 @@ final class RallyAnalysisService
                         'current_rotation' => $nextRotation,
                         'current_server' => $nextServer,
                         'lineup' => $lineup,
-                        'status' => $session->status === 'completed' ? 'in_progress' : $session->status,
+                        'status' => $session->status,
                         'updated_by' => $actor->id,
                     ]);
                 }
@@ -704,13 +787,20 @@ final class RallyAnalysisService
         $this->pdo->beginTransaction();
 
         try {
+            $cleanLineup = $session->lineup;
+            unset(
+                $cleanLineup['_unsaved_event_ids'],
+                $cleanLineup['_baseline_set_score'],
+                $cleanLineup['_previous_completed'],
+            );
+
             $this->analysis->upsertSession($match->id, [
                 'match_video_id' => $session->matchVideoId,
                 'starting_server' => $session->startingServer,
                 'current_set' => $session->currentSet,
                 'current_rotation' => $session->currentRotation,
                 'current_server' => $session->currentServer,
-                'lineup' => $session->lineup,
+                'lineup' => $cleanLineup,
                 'status' => 'completed',
                 'updated_by' => $actor->id,
             ]);
@@ -735,9 +825,139 @@ final class RallyAnalysisService
 
         return [
             'ok' => true,
-            'message' => 'Match analysis marked as completed.',
+            'message' => 'Analysis saved. You can now start another set analysis.',
             'state' => $this->getStudioState($match->id, $actor),
         ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function discardAnalysis(int $matchId, User $actor, ?string $ipAddress = null): array
+    {
+        if (!$this->canAnalyze($actor)) {
+            throw new ForbiddenException('Only club staff can discard an unsaved analysis session.');
+        }
+
+        $match = $this->requireClubMatch($matchId, $actor);
+        assert($actor->clubId !== null);
+
+        $session = $this->analysis->findSessionByMatchId($match->id);
+        if ($session === null || $session->status !== 'in_progress') {
+            return [
+                'ok' => true,
+                'discardedCount' => 0,
+                'message' => 'No active unsaved analysis.',
+                'state' => $this->getStudioState($match->id, $actor),
+            ];
+        }
+
+        $this->pdo->beginTransaction();
+
+        try {
+            $unsavedIds = $this->extractIntIdList($session->lineup['_unsaved_event_ids'] ?? null);
+            $deletedCount = $this->analysis->deleteEventsByIds($match->id, $unsavedIds);
+
+            $baseline = is_array($session->lineup['_baseline_set_score'] ?? null)
+                ? $session->lineup['_baseline_set_score']
+                : null;
+            if ($baseline !== null) {
+                $baseSet = (int) ($baseline['set_number'] ?? $session->currentSet);
+                if (!empty($baseline['existed'])) {
+                    $this->analysis->upsertSetScore(
+                        $match->id,
+                        $baseSet,
+                        (int) ($baseline['club_points'] ?? 0),
+                        (int) ($baseline['opponent_points'] ?? 0),
+                    );
+                } else {
+                    $remainingInSet = $this->analysis->findEventsByMatchId($match->id, null, null, $baseSet);
+                    if ($remainingInSet === []) {
+                        $this->analysis->deleteSetByNumber($match->id, $baseSet);
+                    }
+                }
+            }
+
+            $this->analysis->rebuildPlayerMatchStatsFromEvents($match->id);
+
+            $prevCompleted = is_array($session->lineup['_previous_completed'] ?? null)
+                ? $session->lineup['_previous_completed']
+                : null;
+            if ($prevCompleted !== null) {
+                $cleanLineup = $session->lineup;
+                unset(
+                    $cleanLineup['_unsaved_event_ids'],
+                    $cleanLineup['_baseline_set_score'],
+                    $cleanLineup['_previous_completed'],
+                );
+
+                $this->analysis->upsertSession($match->id, [
+                    'match_video_id' => isset($prevCompleted['match_video_id']) ? (int) $prevCompleted['match_video_id'] : null,
+                    'starting_server' => in_array($prevCompleted['starting_server'] ?? '', self::ALLOWED_SIDES, true)
+                        ? (string) $prevCompleted['starting_server']
+                        : $session->startingServer,
+                    'current_set' => max(1, min(5, (int) ($prevCompleted['current_set'] ?? $session->currentSet))),
+                    'current_rotation' => max(1, min(6, (int) ($prevCompleted['current_rotation'] ?? $session->currentRotation))),
+                    'current_server' => in_array($prevCompleted['current_server'] ?? '', self::ALLOWED_SIDES, true)
+                        ? (string) $prevCompleted['current_server']
+                        : $session->currentServer,
+                    'lineup' => $cleanLineup,
+                    'status' => 'completed',
+                    'updated_by' => $actor->id,
+                ]);
+            } else {
+                $this->analysis->deleteSessionByMatchId($match->id);
+            }
+
+            $this->auditLogs->log(
+                userId: $actor->id,
+                clubId: $actor->clubId,
+                action: 'analysis_session.discarded',
+                entityType: 'matches',
+                entityId: $match->id,
+                ipAddress: $ipAddress,
+                metadata: [
+                    'match_id' => $match->id,
+                    'discarded_count' => $deletedCount,
+                ],
+            );
+
+            $this->pdo->commit();
+        } catch (\Throwable $exception) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            throw $exception;
+        }
+
+        return [
+            'ok' => true,
+            'discardedCount' => $deletedCount,
+            'message' => 'Unsaved analysis discarded.',
+            'state' => $this->getStudioState($match->id, $actor),
+        ];
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function extractIntIdList(mixed $raw): array
+    {
+        if (!is_array($raw)) {
+            return [];
+        }
+
+        $ids = [];
+        foreach ($raw as $value) {
+            if (is_int($value) || (is_string($value) && ctype_digit($value))) {
+                $id = (int) $value;
+                if ($id > 0) {
+                    $ids[] = $id;
+                }
+            }
+        }
+
+        return array_values(array_unique($ids));
     }
 
     /**

@@ -80,6 +80,15 @@ interface MatchAnalysisRepositoryInterface
 
     public function deleteRallyEvents(int $matchId, int $setNumber, int $rallyNumber): int;
 
+    /**
+     * @param list<int> $eventIds
+     */
+    public function deleteEventsByIds(int $matchId, array $eventIds): int;
+
+    public function deleteSetByNumber(int $matchId, int $setNumber): bool;
+
+    public function deleteSessionByMatchId(int $matchId): bool;
+
     public function findSetByNumber(int $matchId, int $setNumber): ?MatchSet;
 
     public function upsertSetScore(int $matchId, int $setNumber, int $clubPoints, int $opponentPoints): MatchSet;

@@ -52,6 +52,7 @@ $routing->post('/api/analytics/{matchId}/setup', AnalyticsApiController::class, 
 $routing->post('/api/analytics/{matchId}/rallies', AnalyticsApiController::class, 'recordRally');
 $routing->delete('/api/analytics/{matchId}/events/{eventId}', AnalyticsApiController::class, 'deleteEvent');
 $routing->post('/api/analytics/{matchId}/complete', AnalyticsApiController::class, 'complete');
+$routing->post('/api/analytics/{matchId}/discard', AnalyticsApiController::class, 'discard');
 $routing->get('/api/analytics/{matchId}/events', AnalyticsApiController::class, 'events');
 
 $routing->get('/admin', AdminController::class, 'index');

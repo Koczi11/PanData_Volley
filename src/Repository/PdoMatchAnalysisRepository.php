@@ -474,6 +474,57 @@ final class PdoMatchAnalysisRepository implements MatchAnalysisRepositoryInterfa
         return $statement->rowCount();
     }
 
+    public function deleteEventsByIds(int $matchId, array $eventIds): int
+    {
+        if ($eventIds === []) {
+            return 0;
+        }
+
+        $placeholders = [];
+        $uniqueIds = array_values(array_unique(array_map('intval', $eventIds)));
+        foreach ($uniqueIds as $index => $eventId) {
+            $placeholders[] = ':id' . $index;
+        }
+
+        $statement = $this->pdo->prepare(
+            'DELETE FROM match_events
+             WHERE match_id = :match_id
+               AND id IN (' . implode(', ', $placeholders) . ')'
+        );
+        $statement->bindValue(':match_id', $matchId, \PDO::PARAM_INT);
+        foreach ($uniqueIds as $index => $eventId) {
+            $statement->bindValue(':id' . $index, $eventId, \PDO::PARAM_INT);
+        }
+        $statement->execute();
+
+        return $statement->rowCount();
+    }
+
+    public function deleteSetByNumber(int $matchId, int $setNumber): bool
+    {
+        $statement = $this->pdo->prepare(
+            'DELETE FROM match_sets
+             WHERE match_id = :match_id AND set_number = :set_number'
+        );
+        $statement->bindValue(':match_id', $matchId, \PDO::PARAM_INT);
+        $statement->bindValue(':set_number', $setNumber, \PDO::PARAM_INT);
+        $statement->execute();
+
+        return $statement->rowCount() > 0;
+    }
+
+    public function deleteSessionByMatchId(int $matchId): bool
+    {
+        $statement = $this->pdo->prepare(
+            'DELETE FROM match_analysis_sessions
+             WHERE match_id = :match_id'
+        );
+        $statement->bindValue(':match_id', $matchId, \PDO::PARAM_INT);
+        $statement->execute();
+
+        return $statement->rowCount() > 0;
+    }
+
     public function findSetByNumber(int $matchId, int $setNumber): ?MatchSet
     {
         $statement = $this->pdo->prepare(

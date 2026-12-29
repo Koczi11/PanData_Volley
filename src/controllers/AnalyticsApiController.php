@@ -97,6 +97,19 @@ final class AnalyticsApiController extends AppController
         }
     }
 
+    public function discard(int $matchId): void
+    {
+        $user = $this->requireStaffUser();
+        $this->assertStudioCsrf();
+
+        try {
+            $result = $this->rallyAnalysis->discardAnalysis($matchId, $user, $this->request->clientIp);
+            $this->json($result);
+        } catch (RallyValidationException $exception) {
+            $this->respondValidationError($exception);
+        }
+    }
+
     public function events(int $matchId): void
     {
         $user = $this->guard->requireAuthenticated(false);
