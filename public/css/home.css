@@ -1,0 +1,909 @@
+/* ==========================================================================
+   Role Home Dashboards — Phase 2 Figma (Admin, Coach, Analyst, Player)
+   ========================================================================== */
+.home-page {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+/* ==========================================================================
+   Welcome Hero Card
+   ========================================================================== */
+.home-hero {
+    display: flex;
+    align-items: center;
+    gap: 1.75rem;
+    padding: 1.5rem;
+    border-radius: var(--radius-xl);
+    border: 0.0625rem solid var(--color-border);
+    background-color: var(--color-surface);
+}
+
+.home-hero__portrait {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 12.25rem;
+    height: 12.25rem;
+    flex-shrink: 0;
+    border-radius: var(--radius-lg);
+    border: 0.0625rem solid var(--color-border);
+    background-color: var(--color-control-bg);
+    overflow: hidden;
+}
+
+.home-hero__portrait-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.home-hero__initials {
+    font-family: var(--font-mono);
+    font-size: 3rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: var(--color-accent-text);
+    line-height: 1;
+    user-select: none;
+}
+
+.home-hero__body {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.875rem;
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.home-hero__badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.25rem 0.625rem;
+    border-radius: var(--radius-sm);
+    border: 0.0625rem solid var(--color-primary-border);
+    background-color: var(--color-primary-soft);
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: var(--color-accent-text);
+    line-height: 1.2;
+}
+
+.home-hero__title {
+    font-size: 1.875rem;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--color-text);
+    word-break: break-word;
+}
+
+.home-hero__title--mobile {
+    display: none;
+}
+
+.home-hero__mobile-subtitle {
+    display: none;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--color-muted);
+    line-height: 1.35;
+}
+
+.home-hero__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin: 0.25rem 0 0;
+}
+
+.home-hero__meta-tile {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 11rem;
+    padding: 0.75rem 1rem;
+    border-radius: var(--radius-md);
+    border: 0.0625rem solid var(--color-border);
+    background-color: var(--color-surface-card);
+}
+
+html[data-theme="light"] .home-hero__meta-tile {
+    background-color: var(--color-surface-muted);
+}
+
+.home-hero__meta-label {
+    font-family: var(--font-mono);
+    font-size: 0.625rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+    line-height: 1.2;
+}
+
+.home-hero__meta-value {
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--color-text);
+    line-height: 1.3;
+    word-break: break-word;
+}
+
+.home-hero__meta-value.is-accent {
+    color: var(--color-accent-text);
+}
+
+.home-hero__meta-value.is-muted {
+    color: var(--color-muted);
+    font-weight: 500;
+}
+
+.home-hero__meta-link {
+    color: inherit;
+    text-decoration: none;
+}
+
+.home-hero__meta-link:hover {
+    color: var(--color-primary);
+    text-decoration: underline;
+}
+
+.home-hero__meta-link:focus-visible {
+    outline: 0.125rem solid var(--color-primary);
+    outline-offset: 0.125rem;
+    border-radius: var(--radius-sm);
+}
+
+/* ==========================================================================
+   Admin Club Overview Card
+   ========================================================================== */
+.home-club-card {
+    display: flex;
+    align-items: center;
+    gap: 1.75rem;
+    padding: 1.5rem;
+    border-radius: var(--radius-xl);
+    border: 0.0625rem solid var(--color-border);
+    background-color: var(--color-surface);
+}
+
+.home-club-card__crest {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 12.25rem;
+    height: 12.25rem;
+    flex-shrink: 0;
+    border-radius: var(--radius-lg);
+    border: 0.0625rem solid var(--color-border);
+    background-color: var(--color-bg);
+    overflow: hidden;
+}
+
+.home-club-card__crest-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.home-club-card__emblem {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    width: 100%;
+    height: 100%;
+    color: var(--color-accent-text);
+}
+
+.home-club-card__shield {
+    display: block;
+}
+
+.home-club-card__short {
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: var(--color-text);
+}
+
+.home-club-card__body {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1rem;
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.home-club-card__name {
+    font-size: 1.75rem;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--color-text);
+    word-break: break-word;
+}
+
+.home-club-card__stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin: 0;
+}
+
+.home-club-card__stat {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    min-width: 6.25rem;
+    padding: 0.75rem 1.125rem;
+    border-radius: var(--radius-md);
+    border: 0.0625rem solid var(--color-border);
+    background-color: var(--color-surface-card);
+    text-align: center;
+}
+
+html[data-theme="light"] .home-club-card__stat {
+    background-color: var(--color-surface-muted);
+}
+
+.home-club-card__stat-label {
+    font-family: var(--font-mono);
+    font-size: 0.625rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+    line-height: 1.2;
+}
+
+.home-club-card__stat-value {
+    margin: 0;
+    font-size: 1.125rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text);
+    line-height: 1.2;
+}
+
+/* ==========================================================================
+   Weekly Team Schedule Strip (Coach / Analyst / Player)
+   ========================================================================== */
+.home-schedule-desktop {
+    display: flex;
+    flex-direction: column;
+    gap: 0.875rem;
+}
+
+.home-schedule-mobile {
+    display: none;
+}
+
+.home-schedule__header {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.home-schedule__title {
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--color-text);
+}
+
+.home-schedule__subtitle {
+    font-size: 0.75rem;
+    color: var(--color-muted);
+    line-height: 1.35;
+}
+
+.home-week-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0.625rem;
+}
+
+.home-day-col {
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+    min-height: 13.5rem;
+    min-width: 0;
+    padding: 0.875rem 0.75rem;
+    border-radius: var(--radius-lg);
+    border: 0.0625rem solid var(--color-border);
+    background-color: var(--color-surface);
+}
+
+.home-day-col.is-today {
+    border-color: var(--color-primary-border);
+}
+
+.home-day-col__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.375rem;
+    min-height: 1.25rem;
+}
+
+.home-day-col__label {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    color: var(--color-muted);
+    white-space: nowrap;
+}
+
+.home-day-col.is-today .home-day-col__label {
+    color: var(--color-accent-text);
+    font-weight: 600;
+}
+
+.home-match-tag {
+    font-family: var(--font-mono);
+    font-size: 0.625rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--color-accent-text);
+}
+
+.home-day-col__events {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.home-day-col__empty {
+    font-size: 0.75rem;
+    color: var(--color-muted);
+    opacity: 0.55;
+    padding: 0.375rem 0.125rem;
+}
+
+.home-event-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+    width: 100%;
+    padding: 0.6875rem 0.75rem;
+    border-radius: var(--radius-md);
+    border: 0.0625rem solid var(--color-border);
+    background-color: var(--color-surface-card);
+    color: var(--color-text);
+    text-align: left;
+    text-decoration: none;
+    transition: border-color var(--transition-speed) var(--transition-ease),
+                transform var(--transition-speed) var(--transition-ease);
+}
+
+.home-event-card:hover {
+    border-color: var(--color-border-hover);
+    color: var(--color-text);
+    text-decoration: none;
+    transform: translateY(-0.0625rem);
+}
+
+.home-event-card:focus-visible {
+    outline: 0.125rem solid var(--color-primary);
+    outline-offset: 0.125rem;
+}
+
+.home-event-card--match {
+    border-color: var(--color-primary-border);
+    background-color: rgba(222, 80, 53, 0.08);
+}
+
+html[data-theme="dark"] .home-event-card--match {
+    border-color: rgba(241, 172, 152, 0.55);
+}
+
+.home-event-card--match:hover {
+    border-color: var(--color-primary);
+}
+
+.home-event-card__time {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    font-weight: 500;
+    color: var(--color-muted);
+    line-height: 1.2;
+}
+
+.home-event-card--match .home-event-card__time {
+    color: var(--color-accent-text);
+}
+
+.home-event-card--gym .home-event-card__time {
+    color: var(--color-secondary);
+}
+
+html[data-theme="dark"] .home-event-card--gym .home-event-card__time {
+    color: #52B788;
+}
+
+.home-event-card__title {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--color-text);
+    word-break: break-word;
+}
+
+.home-event-card__meta {
+    font-size: 0.75rem;
+    line-height: 1.3;
+    color: var(--color-muted);
+    word-break: break-word;
+}
+
+/* ==========================================================================
+   Quick Shortcut Cards
+   ========================================================================== */
+.home-shortcuts-desktop {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.home-shortcuts-mobile {
+    display: none;
+}
+
+.home-shortcut-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 1.25rem;
+    min-height: 8.5rem;
+    padding: 1.25rem 1.375rem;
+    border-radius: var(--radius-xl);
+    border: 0.0625rem solid var(--color-border);
+    background-color: var(--color-surface);
+    color: var(--color-text);
+    text-decoration: none;
+    transition: border-color var(--transition-speed) var(--transition-ease),
+                transform var(--transition-speed) var(--transition-ease),
+                background-color var(--transition-speed) var(--transition-ease);
+}
+
+.home-shortcut-card:hover {
+    border-color: var(--color-border-hover);
+    color: var(--color-text);
+    text-decoration: none;
+    transform: translateY(-0.125rem);
+}
+
+.home-shortcut-card:focus-visible,
+.home-mobile-shortcut:focus-visible,
+.home-today-event:focus-visible {
+    outline: 0.125rem solid var(--color-primary);
+    outline-offset: 0.125rem;
+}
+
+.home-shortcut-card__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.home-shortcut-card__lead {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+}
+
+.home-shortcut-card__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.375rem;
+    height: 2.375rem;
+    border-radius: var(--radius-md);
+    border: 0.0625rem solid transparent;
+    flex-shrink: 0;
+}
+
+.home-shortcut-card__category {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    line-height: 1.2;
+}
+
+.home-shortcut-card__arrow {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    border: 0.0625rem solid var(--color-control-border);
+    background-color: var(--color-control-bg);
+    color: var(--color-muted);
+    flex-shrink: 0;
+    transition: color var(--transition-speed) var(--transition-ease),
+                border-color var(--transition-speed) var(--transition-ease);
+}
+
+.home-shortcut-card:hover .home-shortcut-card__arrow {
+    color: var(--color-accent-text);
+    border-color: var(--color-border-hover);
+}
+
+.home-shortcut-card__title {
+    font-size: 1.0625rem;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--color-text);
+}
+
+/* Tone Helpers */
+.home-tone--primary {
+    background-color: var(--color-primary-soft);
+    border-color: var(--color-primary-border);
+    color: var(--color-accent-text);
+}
+
+.home-tone--info {
+    background-color: rgba(74, 111, 165, 0.14);
+    border-color: rgba(74, 111, 165, 0.35);
+    color: #4A6FA5;
+}
+
+html[data-theme="dark"] .home-tone--info {
+    background-color: rgba(147, 180, 232, 0.14);
+    border-color: rgba(147, 180, 232, 0.32);
+    color: #93B4E8;
+}
+
+.home-tone--secondary {
+    background-color: var(--color-secondary-soft);
+    border-color: rgba(45, 106, 79, 0.42);
+    color: var(--color-secondary);
+}
+
+html[data-theme="dark"] .home-tone--secondary {
+    border-color: rgba(82, 183, 136, 0.35);
+    color: #52B788;
+}
+
+.home-tone-text--primary {
+    color: var(--color-accent-text);
+}
+
+.home-tone-text--info {
+    color: #4A6FA5;
+}
+
+html[data-theme="dark"] .home-tone-text--info {
+    color: #93B4E8;
+}
+
+.home-tone-text--secondary {
+    color: var(--color-secondary);
+}
+
+html[data-theme="dark"] .home-tone-text--secondary {
+    color: #52B788;
+}
+
+/* ==========================================================================
+   Tablet Breakpoint (48.0625rem – 64rem)
+   ========================================================================== */
+@media (max-width: 64rem) {
+    .home-hero__portrait,
+    .home-club-card__crest {
+        width: 9.5rem;
+        height: 9.5rem;
+    }
+
+    .home-week-grid {
+        grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    }
+
+    .home-shortcuts-desktop {
+        grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    }
+}
+
+/* ==========================================================================
+   Mobile Breakpoint (<= 48rem / 768px)
+   ========================================================================== */
+@media (max-width: 48rem) {
+    .home-page {
+        gap: 1.25rem;
+    }
+
+    .home-hero,
+    .home-club-card {
+        gap: 1rem;
+        padding: 1rem;
+        border-radius: var(--radius-lg);
+    }
+
+    .home-hero__portrait,
+    .home-club-card__crest {
+        width: 6.25rem;
+        height: 6.25rem;
+        border-radius: var(--radius-md);
+    }
+
+    .home-hero__initials {
+        font-size: 1.75rem;
+    }
+
+    .home-club-card__shield {
+        width: 3rem;
+        height: 3rem;
+    }
+
+    .home-club-card__short {
+        font-size: 0.6875rem;
+        letter-spacing: 0.08em;
+    }
+
+    .home-hero__body {
+        gap: 0.375rem;
+    }
+
+    .home-hero__badge {
+        padding: 0;
+        border: 0;
+        background: transparent;
+        font-size: 0.6875rem;
+        letter-spacing: 0.05em;
+    }
+
+    .home-hero__title {
+        font-size: 1.375rem;
+    }
+
+    .home-hero__title--desktop {
+        display: none;
+    }
+
+    .home-hero__title--mobile {
+        display: inline;
+    }
+
+    .home-hero__mobile-subtitle {
+        display: block;
+    }
+
+    .home-hero__meta {
+        display: none;
+    }
+
+    .home-club-card__body {
+        gap: 0.625rem;
+    }
+
+    .home-club-card__name {
+        font-size: 1.125rem;
+    }
+
+    .home-club-card__stats {
+        width: 100%;
+        flex-wrap: nowrap;
+        gap: 0.5rem;
+    }
+
+    .home-club-card__stat {
+        flex: 1 1 0;
+        min-width: 0;
+        padding: 0.5rem 0.375rem;
+    }
+
+    .home-club-card__stat-label {
+        font-size: 0.5625rem;
+        letter-spacing: 0.03em;
+    }
+
+    .home-club-card__stat-value {
+        font-size: 1rem;
+    }
+
+    /* Mobile Schedule: Today / Next Event */
+    .home-schedule-desktop {
+        display: none;
+    }
+
+    .home-schedule-mobile {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+
+    .home-schedule__title {
+        font-size: 1.5rem;
+    }
+
+    .home-today-box {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        padding: 1rem;
+        border-radius: var(--radius-lg);
+        border: 0.0625rem solid var(--color-border);
+        background-color: var(--color-surface);
+    }
+
+    .home-today-box__head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+    }
+
+    .home-today-box__date {
+        font-family: var(--font-mono);
+        font-size: 0.75rem;
+        font-weight: 500;
+        letter-spacing: 0.04em;
+        color: var(--color-muted);
+    }
+
+    .home-today-box__events {
+        display: flex;
+        flex-direction: column;
+        gap: 0.625rem;
+    }
+
+    .home-today-event {
+        display: flex;
+        flex-direction: column;
+        gap: 0.3125rem;
+        padding: 0.875rem 1rem;
+        border-radius: var(--radius-md);
+        border: 0.0625rem solid var(--color-border);
+        background-color: var(--color-surface-card);
+        color: var(--color-text);
+        text-decoration: none;
+    }
+
+    .home-today-event:hover {
+        color: var(--color-text);
+        text-decoration: none;
+        border-color: var(--color-border-hover);
+    }
+
+    .home-today-event--match {
+        border-color: var(--color-primary-border);
+        background-color: rgba(222, 80, 53, 0.08);
+    }
+
+    html[data-theme="dark"] .home-today-event--match {
+        border-color: rgba(241, 172, 152, 0.55);
+    }
+
+    .home-today-event__top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+    }
+
+    .home-today-event__time {
+        font-family: var(--font-mono);
+        font-size: 0.6875rem;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        color: var(--color-muted);
+    }
+
+    .home-today-event--match .home-today-event__time {
+        color: var(--color-accent-text);
+    }
+
+    .home-today-event--gym .home-today-event__time {
+        color: var(--color-secondary);
+    }
+
+    html[data-theme="dark"] .home-today-event--gym .home-today-event__time {
+        color: #52B788;
+    }
+
+    .home-today-event__tag {
+        font-family: var(--font-mono);
+        font-size: 0.6875rem;
+        font-weight: 500;
+        color: #93B4E8;
+        white-space: nowrap;
+    }
+
+    html[data-theme="light"] .home-today-event__tag {
+        color: #4A6FA5;
+    }
+
+    .home-today-event__title {
+        font-size: 1rem;
+        font-weight: 700;
+        line-height: 1.25;
+        color: var(--color-text);
+    }
+
+    .home-today-event__desc {
+        font-size: 0.8125rem;
+        color: var(--color-muted);
+        line-height: 1.35;
+    }
+
+    .home-today-empty {
+        padding: 0.5rem 0;
+    }
+
+    .home-today-empty__text {
+        font-size: 0.875rem;
+        color: var(--color-muted);
+    }
+
+    /* Mobile Shortcuts 2-col Grid */
+    .home-shortcuts-desktop {
+        display: none;
+    }
+
+    .home-shortcuts-mobile {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.75rem;
+    }
+
+    .home-mobile-shortcut {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: center;
+        gap: 0.375rem;
+        min-height: 6.75rem;
+        padding: 1rem;
+        border-radius: var(--radius-lg);
+        border: 0.0625rem solid var(--color-border);
+        background-color: var(--color-surface);
+        color: var(--color-text);
+        text-decoration: none;
+    }
+
+    .home-mobile-shortcut:hover {
+        border-color: var(--color-border-hover);
+        color: var(--color-text);
+        text-decoration: none;
+    }
+
+    .home-mobile-shortcut__icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 0.125rem;
+    }
+
+    .home-mobile-shortcut__title {
+        font-size: 0.9375rem;
+        font-weight: 700;
+        line-height: 1.25;
+        color: var(--color-text);
+    }
+
+    .home-mobile-shortcut__subtitle {
+        font-size: 0.75rem;
+        color: var(--color-muted);
+        line-height: 1.3;
+    }
+}
