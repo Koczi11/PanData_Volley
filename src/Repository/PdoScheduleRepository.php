@@ -78,6 +78,29 @@ final class PdoScheduleRepository implements ScheduleRepositoryInterface
         return ScheduleEvent::fromRow($row);
     }
 
+    public function findNextMatchEventForClub(int $clubId, \DateTimeImmutable $referenceTime): ?ScheduleEvent
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT ' . self::COLUMNS . '
+             FROM club_schedule_events
+             WHERE club_id = :club_id
+               AND event_type = \'match\'
+               AND starts_at >= :reference_time
+             ORDER BY starts_at ASC, id ASC
+             LIMIT 1'
+        );
+        $statement->bindValue(':club_id', $clubId, \PDO::PARAM_INT);
+        $statement->bindValue(':reference_time', $referenceTime->format(\DateTimeInterface::ATOM), \PDO::PARAM_STR);
+        $statement->execute();
+
+        $row = $statement->fetch();
+        if (!is_array($row)) {
+            return null;
+        }
+
+        return ScheduleEvent::fromRow($row);
+    }
+
     public function create(
         int $clubId,
         string $title,

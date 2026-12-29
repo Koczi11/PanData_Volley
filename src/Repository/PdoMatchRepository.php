@@ -196,6 +196,31 @@ final class PdoMatchRepository implements MatchRepositoryInterface
         return MatchEntity::fromRow($row);
     }
 
+    public function findNextUpcomingForClub(int $clubId, \DateTimeImmutable $referenceTime): ?MatchEntity
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT ' . self::MATCH_COLUMNS . '
+             FROM matches m
+             WHERE m.club_id = :club_id
+               AND (
+                   m.status = \'live\'
+                   OR (m.status = \'scheduled\' AND m.match_date >= :reference_time)
+               )
+             ORDER BY CASE WHEN m.status = \'live\' THEN 0 ELSE 1 END ASC, m.match_date ASC, m.id ASC
+             LIMIT 1'
+        );
+        $statement->bindValue(':club_id', $clubId, \PDO::PARAM_INT);
+        $statement->bindValue(':reference_time', $referenceTime->format(\DateTimeInterface::ATOM), \PDO::PARAM_STR);
+        $statement->execute();
+
+        $row = $statement->fetch();
+        if (!is_array($row)) {
+            return null;
+        }
+
+        return MatchEntity::fromRow($row);
+    }
+
     /**
      * @return list<string>
      */

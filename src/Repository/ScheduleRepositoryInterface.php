@@ -19,6 +19,8 @@ interface ScheduleRepositoryInterface
 
     public function findByIdForClub(int $eventId, int $clubId): ?ScheduleEvent;
 
+    public function findNextMatchEventForClub(int $clubId, \DateTimeImmutable $referenceTime): ?ScheduleEvent;
+
     public function create(
         int $clubId,
         string $title,

@@ -31,6 +31,8 @@ interface MatchRepositoryInterface
 
     public function findByIdForClub(int $matchId, int $clubId): ?MatchEntity;
 
+    public function findNextUpcomingForClub(int $clubId, \DateTimeImmutable $referenceTime): ?MatchEntity;
+
     /**
      * @return list<string>
      */
