@@ -50,6 +50,7 @@ final class MatchApiController extends AppController
         $seasons = $this->matches->findDistinctSeasonsByClub($user->clubId);
 
         $routePrefix = $user->role->homePath();
+        $canManageMatches = $user->role !== UserRole::Player;
         $canManageVideos = $user->role !== UserRole::Player;
         $canCreateAnalysis = $user->role !== UserRole::Player;
 
@@ -58,9 +59,12 @@ final class MatchApiController extends AppController
                 $matchId = $summary->match->id;
 
                 return array_merge($summary->toArray(), [
+                    'selectUrl' => sprintf('%s/matches?match=%d', $routePrefix, $matchId),
                     'matchUrl' => sprintf('%s/matches/%d', $routePrefix, $matchId),
                     'reportUrl' => sprintf('%s/analytics/%d/report', $routePrefix, $matchId),
                     'studioUrl' => $canCreateAnalysis ? sprintf('%s/analytics/%d/studio', $routePrefix, $matchId) : null,
+                    'matchDateInput' => $summary->match->matchDate->format('Y-m-d\TH:i'),
+                    'matchDateDay' => $summary->match->matchDate->format('Y-m-d'),
                 ]);
             },
             $summaries,
@@ -68,7 +72,9 @@ final class MatchApiController extends AppController
 
         $this->json([
             'ok' => true,
+            'clubName' => $user->clubName ?? 'Club',
             'routePrefix' => $routePrefix,
+            'canManageMatches' => $canManageMatches,
             'canManageVideos' => $canManageVideos,
             'canCreateAnalysis' => $canCreateAnalysis,
             'filters' => [

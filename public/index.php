@@ -63,6 +63,7 @@ $routing->post('/admin/club', AdminController::class, 'updateClub');
 $routing->get('/admin/matches', AdminController::class, 'matches');
 $routing->post('/admin/matches', AdminController::class, 'createMatch');
 $routing->get('/admin/matches/{id}', AdminController::class, 'matchShow');
+$routing->post('/admin/matches/{id}/edit', AdminController::class, 'editMatch');
 $routing->post('/admin/matches/{id}/delete', AdminController::class, 'deleteMatch');
 $routing->post('/admin/matches/{id}/videos', AdminController::class, 'addMatchVideo');
 $routing->post('/admin/matches/{id}/videos/{videoId}/delete', AdminController::class, 'deleteMatchVideo');
@@ -86,6 +87,7 @@ $routing->post('/coach/schedule/{id}/delete', CoachController::class, 'deleteSch
 $routing->get('/coach/matches', CoachController::class, 'matches');
 $routing->post('/coach/matches', CoachController::class, 'createMatch');
 $routing->get('/coach/matches/{id}', CoachController::class, 'matchShow');
+$routing->post('/coach/matches/{id}/edit', CoachController::class, 'editMatch');
 $routing->post('/coach/matches/{id}/delete', CoachController::class, 'deleteMatch');
 $routing->post('/coach/matches/{id}/videos', CoachController::class, 'addMatchVideo');
 $routing->post('/coach/matches/{id}/videos/{videoId}/delete', CoachController::class, 'deleteMatchVideo');
@@ -106,6 +108,7 @@ $routing->post('/analyst/schedule/{id}/delete', AnalystController::class, 'delet
 $routing->get('/analyst/matches', AnalystController::class, 'matches');
 $routing->post('/analyst/matches', AnalystController::class, 'createMatch');
 $routing->get('/analyst/matches/{id}', AnalystController::class, 'matchShow');
+$routing->post('/analyst/matches/{id}/edit', AnalystController::class, 'editMatch');
 $routing->post('/analyst/matches/{id}/delete', AnalystController::class, 'deleteMatch');
 $routing->post('/analyst/matches/{id}/videos', AnalystController::class, 'addMatchVideo');
 $routing->post('/analyst/matches/{id}/videos/{videoId}/delete', AnalystController::class, 'deleteMatchVideo');
@@ -126,6 +129,7 @@ $routing->post('/player/schedule/{id}/delete', PlayerController::class, 'deleteS
 $routing->get('/player/matches', PlayerController::class, 'matches');
 $routing->post('/player/matches', PlayerController::class, 'createMatch');
 $routing->get('/player/matches/{id}', PlayerController::class, 'matchShow');
+$routing->post('/player/matches/{id}/edit', PlayerController::class, 'editMatch');
 $routing->post('/player/matches/{id}/delete', PlayerController::class, 'deleteMatch');
 $routing->post('/player/matches/{id}/videos', PlayerController::class, 'addMatchVideo');
 $routing->post('/player/matches/{id}/videos/{videoId}/delete', PlayerController::class, 'deleteMatchVideo');
