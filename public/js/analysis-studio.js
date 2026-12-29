@@ -18,13 +18,26 @@
     const opponentName = root.getAttribute('data-opponent-name') || 'Opponent';
 
     const feedbackEl = document.querySelector('[data-studio-feedback]');
-    const statusBadgeEl = document.querySelector('[data-studio-status-badge]');
-    const toggleSetupBtn = document.querySelector('[data-toggle-setup]');
+    const openSetupModalBtns = document.querySelectorAll('[data-open-setup-modal], [data-toggle-setup]');
+    const closeSetupModalBtns = document.querySelectorAll('[data-close-setup-modal]');
     const completeBtn = document.querySelector('[data-complete-analysis]');
-    const setupPanel = document.querySelector('[data-setup-panel]');
+    const startPanel = document.querySelector('[data-start-panel]');
+    const startTitleEl = document.querySelector('[data-start-title]');
+    const startSubtitleEl = document.querySelector('[data-start-subtitle]');
+    const startBtnEl = document.querySelector('[data-start-btn]');
+    const setupModal = document.querySelector('[data-setup-modal]');
+    const setupModalErrorEl = document.querySelector('[data-setup-modal-error]');
     const setupForm = document.querySelector('[data-setup-form]');
+    const setupSubmitBtn = document.querySelector('[data-setup-submit-btn]');
+    const setupCourtRotEl = document.querySelector('[data-setup-court-rot]');
     const autofillBtn = document.querySelector('[data-autofill-lineup]');
     const rallyPanel = document.querySelector('[data-rally-panel]');
+
+    const leaveModal = document.querySelector('[data-leave-modal]');
+    const leaveModalErrorEl = document.querySelector('[data-leave-modal-error]');
+    const leaveStayBtns = document.querySelectorAll('[data-leave-stay]');
+    const leaveDiscardBtn = document.querySelector('[data-leave-discard]');
+    const leaveCompleteBtn = document.querySelector('[data-leave-complete]');
 
     const scoreClubEl = document.querySelector('[data-score-club]');
     const scoreOppEl = document.querySelector('[data-score-opponent]');
@@ -32,7 +45,10 @@
     const scoreMatchSetsEl = document.querySelector('[data-score-match-sets]');
     const scoreServerPillEl = document.querySelector('[data-score-server-pill]');
     const courtRotationNumEl = document.querySelector('[data-court-rotation-num]');
+    const courtRotationNumMobileEl = document.querySelector('[data-court-rotation-num-mobile]');
+    const mobileStudioMetaEl = document.querySelector('[data-mobile-studio-meta]');
     const courtLiberoEl = document.querySelector('[data-court-libero]');
+    const courtZoneButtons = document.querySelectorAll('[data-court-zone]');
 
     const nextRallyNumEl = document.querySelector('[data-next-rally-num]');
     const rallyContextEl = document.querySelector('[data-rally-context-label]');
@@ -52,15 +68,41 @@
     const filterPlayerEl = document.querySelector('[data-timeline-filter-player]');
 
     const videoSelectEl = document.querySelector('[data-studio-video-select]');
-    const timeBadgeEl = document.querySelector('[data-yt-time-badge]');
+    const timeBadgeEls = document.querySelectorAll('[data-yt-time-badge]');
     const seekButtons = document.querySelectorAll('[data-yt-seek]');
     const togglePlayBtn = document.querySelector('[data-yt-toggle]');
     const rateButtons = document.querySelectorAll('[data-yt-rate]');
+    const rateCycleBtn = document.querySelector('[data-yt-rate-cycle]');
+    const rateLabelEl = document.querySelector('[data-yt-rate-label]');
+
+    const playbackRates = [0.5, 0.75, 1, 1.25, 1.5];
+    let currentPlaybackRate = 1;
+
+    const evalSymbols = {
+        kill: '#',
+        perfect: '#',
+        positive: '+',
+        neutral: '!',
+        negative: '-',
+        blocked: '/',
+        error: '=',
+    };
 
     let ytPlayer = null;
     let ytReady = false;
     let timestampManuallyEdited = false;
-    let forceSetupVisible = !state.session;
+    let feedbackDismissTimer = null;
+    let allowUnload = false;
+    let pendingLeaveHref = null;
+    let pendingLeaveForm = null;
+
+    function isSessionActive() {
+        return state.session?.status === 'in_progress';
+    }
+
+    function hasUnsavedAnalysis() {
+        return isSessionActive() || rallyDraft.steps.length > 0;
+    }
 
     let rallyDraft = createEmptyDraft();
 
@@ -102,6 +144,10 @@
         if (!(feedbackEl instanceof HTMLElement)) {
             return;
         }
+        if (feedbackDismissTimer !== null) {
+            window.clearTimeout(feedbackDismissTimer);
+            feedbackDismissTimer = null;
+        }
         if (!message) {
             feedbackEl.hidden = true;
             feedbackEl.textContent = '';
@@ -111,6 +157,27 @@
         feedbackEl.hidden = false;
         feedbackEl.textContent = message;
         feedbackEl.classList.toggle('matches-feedback--error', isError);
+
+        if (!isError) {
+            feedbackDismissTimer = window.setTimeout(() => {
+                feedbackEl.hidden = true;
+                feedbackEl.textContent = '';
+                feedbackDismissTimer = null;
+            }, 3500);
+        }
+    }
+
+    function setSetupModalError(message) {
+        if (!(setupModalErrorEl instanceof HTMLElement)) {
+            return;
+        }
+        if (!message) {
+            setupModalErrorEl.hidden = true;
+            setupModalErrorEl.textContent = '';
+            return;
+        }
+        setupModalErrorEl.hidden = false;
+        setupModalErrorEl.textContent = message;
     }
 
     function getCurrentVideoTimeSec() {
@@ -124,14 +191,35 @@
         return 0;
     }
 
+    function updateTimeBadges(sec) {
+        const formatted = formatSeconds(sec);
+        timeBadgeEls.forEach((badge) => {
+            if (badge instanceof HTMLElement) {
+                badge.textContent = formatted;
+            }
+        });
+    }
+
+    function applyPlaybackRate(rate) {
+        currentPlaybackRate = rate;
+        if (ytPlayer && ytReady && typeof ytPlayer.setPlaybackRate === 'function') {
+            ytPlayer.setPlaybackRate(rate);
+        }
+        rateButtons.forEach((btn) => {
+            const btnRate = Number.parseFloat(btn.getAttribute('data-yt-rate') || '1');
+            btn.classList.toggle('is-active', btnRate === rate);
+        });
+        if (rateLabelEl instanceof HTMLElement) {
+            rateLabelEl.textContent = `${Number.isInteger(rate) ? rate.toFixed(1) : rate}x`;
+        }
+    }
+
     function syncTimestampFromPlayer(force = false) {
         if (!force && timestampManuallyEdited) {
             return;
         }
         const sec = getCurrentVideoTimeSec();
-        if (timeBadgeEl instanceof HTMLElement) {
-            timeBadgeEl.textContent = formatSeconds(sec);
-        }
+        updateTimeBadges(sec);
         if (rallyTimestampInput instanceof HTMLInputElement && (!timestampManuallyEdited || force)) {
             rallyTimestampInput.value = String(sec);
         }
@@ -145,9 +233,7 @@
                 ytPlayer.playVideo();
             }
         }
-        if (timeBadgeEl instanceof HTMLElement) {
-            timeBadgeEl.textContent = formatSeconds(target);
-        }
+        updateTimeBadges(target);
         if (rallyTimestampInput instanceof HTMLInputElement) {
             rallyTimestampInput.value = String(target);
         }
@@ -185,9 +271,7 @@
         window.setInterval(() => {
             if (ytPlayer && ytReady && typeof ytPlayer.getCurrentTime === 'function') {
                 const sec = Math.max(0, Math.floor(ytPlayer.getCurrentTime()));
-                if (timeBadgeEl instanceof HTMLElement) {
-                    timeBadgeEl.textContent = formatSeconds(sec);
-                }
+                updateTimeBadges(sec);
                 if (!timestampManuallyEdited && rallyTimestampInput instanceof HTMLInputElement) {
                     rallyTimestampInput.value = String(sec);
                 }
@@ -228,12 +312,17 @@
         rateButtons.forEach((btn) => {
             btn.addEventListener('click', () => {
                 const rate = Number.parseFloat(btn.getAttribute('data-yt-rate') || '1');
-                if (ytPlayer && ytReady && typeof ytPlayer.setPlaybackRate === 'function') {
-                    ytPlayer.setPlaybackRate(rate);
-                }
-                rateButtons.forEach((other) => other.classList.toggle('is-active', other === btn));
+                applyPlaybackRate(rate);
             });
         });
+
+        if (rateCycleBtn instanceof HTMLButtonElement) {
+            rateCycleBtn.addEventListener('click', () => {
+                const idx = playbackRates.indexOf(currentPlaybackRate);
+                const nextRate = playbackRates[(idx + 1) % playbackRates.length];
+                applyPlaybackRate(nextRate);
+            });
+        }
 
         if (videoSelectEl instanceof HTMLSelectElement) {
             videoSelectEl.addEventListener('change', () => {
@@ -323,14 +412,23 @@
         const setterEl = setupForm.querySelector('[data-setup-setter]');
         const liberoEl = setupForm.querySelector('[data-setup-libero]');
 
-        if (setEl instanceof HTMLSelectElement && session) {
-            setEl.value = String(session.currentSet || 1);
+        if (setEl instanceof HTMLInputElement || setEl instanceof HTMLSelectElement) {
+            if (session) {
+                const defaultSet = session.status === 'completed'
+                    ? Math.min(5, Number(session.currentSet || 1) + 1)
+                    : Number(session.currentSet || 1);
+                setEl.value = String(defaultSet);
+            }
         }
-        if (rotEl instanceof HTMLSelectElement && session) {
-            rotEl.value = String(session.currentRotation || 1);
+        if (rotEl instanceof HTMLInputElement || rotEl instanceof HTMLSelectElement) {
+            if (session) {
+                rotEl.value = String(session.currentRotation || 1);
+            }
         }
-        if (srvEl instanceof HTMLSelectElement && session) {
-            srvEl.value = session.startingServer || 'club';
+        if (srvEl instanceof HTMLInputElement || srvEl instanceof HTMLSelectElement) {
+            if (session) {
+                srvEl.value = session.startingServer || 'club';
+            }
         }
 
         for (let z = 1; z <= 6; z += 1) {
@@ -340,7 +438,7 @@
             }
             const currentVal = lineup[`p${z}`] ? String(lineup[`p${z}`]) : zoneSelect.value;
             zoneSelect.textContent = '';
-            zoneSelect.appendChild(el('option', '', `Select player for P${z}...`)).value = '';
+            zoneSelect.appendChild(el('option', '', `Select P${z}...`)).value = '';
             activePlayers.forEach((p) => {
                 const opt = el('option', '', `#${p.jerseyNumber ?? '?'} ${p.fullName} (${p.positionShort})`);
                 opt.value = String(p.userId);
@@ -378,6 +476,76 @@
                 liberoEl.value = currentLibero;
             }
         }
+
+        syncSetupModalVisuals();
+    }
+
+    function syncSetupModalVisuals() {
+        if (!(setupForm instanceof HTMLFormElement)) {
+            return;
+        }
+
+        const setVal = String(setupForm.querySelector('[data-setup-set]')?.value || '1');
+        const rotVal = String(setupForm.querySelector('[data-setup-rotation]')?.value || '1');
+        const srvVal = String(setupForm.querySelector('[data-setup-server]')?.value || 'club');
+        const setterId = String(setupForm.querySelector('[data-setup-setter]')?.value || '');
+
+        setupForm.querySelectorAll('[data-setup-set-pill]').forEach((btn) => {
+            btn.classList.toggle('is-active', btn.getAttribute('data-setup-set-pill') === setVal);
+        });
+        setupForm.querySelectorAll('[data-setup-rot-pill]').forEach((btn) => {
+            btn.classList.toggle('is-active', btn.getAttribute('data-setup-rot-pill') === rotVal);
+        });
+        setupForm.querySelectorAll('[data-setup-srv-pill]').forEach((btn) => {
+            btn.classList.toggle('is-active', btn.getAttribute('data-setup-srv-pill') === srvVal);
+        });
+        if (setupCourtRotEl instanceof HTMLElement) {
+            setupCourtRotEl.textContent = rotVal;
+        }
+
+        for (let z = 1; z <= 6; z += 1) {
+            const zoneTile = setupForm.querySelector(`[data-setup-court-zone="${z}"]`);
+            const zoneBadge = setupForm.querySelector(`[data-setup-court-badge="${z}"]`);
+            const zoneSelect = setupForm.querySelector(`[data-setup-zone="${z}"]`);
+            const zonePlayerId = zoneSelect instanceof HTMLSelectElement ? zoneSelect.value : '';
+
+            const isServing = z === 1 && srvVal === 'club';
+            const isSetter = setterId !== '' && zonePlayerId === setterId;
+
+            if (zoneTile instanceof HTMLElement) {
+                zoneTile.classList.toggle('is-serving', isServing);
+                zoneTile.classList.toggle('is-setter', isSetter);
+            }
+            if (zoneBadge instanceof HTMLElement) {
+                const badges = [];
+                if (isServing) badges.push('SRV');
+                if (isSetter) badges.push('SET');
+                zoneBadge.textContent = badges.join(' · ');
+            }
+        }
+    }
+
+    function openSetupModal() {
+        if (!(setupModal instanceof HTMLElement)) {
+            return;
+        }
+        setSetupModalError('');
+        populateSetupSelects();
+        setupModal.hidden = false;
+        document.body.classList.add('has-studio-modal-open');
+        const firstFocus = setupModal.querySelector('[data-setup-set-pill].is-active')
+            || setupModal.querySelector('select, button');
+        if (firstFocus instanceof HTMLElement) {
+            firstFocus.focus();
+        }
+    }
+
+    function closeSetupModal() {
+        if (!(setupModal instanceof HTMLElement)) {
+            return;
+        }
+        setupModal.hidden = true;
+        document.body.classList.remove('has-studio-modal-open');
     }
 
     function autoFillSetupLineup() {
@@ -386,14 +554,14 @@
         }
         const activePlayers = getActivePlayers();
         if (activePlayers.length < 6) {
-            showFeedback('At least 6 active club players are required to auto-fill a starting lineup.', true);
+            setSetupModalError('At least 6 active club players are required.');
             return;
         }
 
         const libero = activePlayers.find((p) => p.position === 'libero') || null;
         const courtPool = activePlayers.filter((p) => !libero || p.userId !== libero.userId);
         if (courtPool.length < 6) {
-            showFeedback('Need 6 non-libero active players for P1–P6.', true);
+            setSetupModalError('Need 6 non-libero active players for P1–P6.');
             return;
         }
 
@@ -418,7 +586,33 @@
             liberoEl.value = libero ? String(libero.userId) : '';
         }
 
-        showFeedback('Auto-filled 6 court starters and libero. Click "Save Lineup & Start Rally Coding".');
+        setSetupModalError('');
+        syncSetupModalVisuals();
+    }
+
+    function getActiveTempPlayerId() {
+        if (!state.session) {
+            return null;
+        }
+        if (rallyDraft.phase === 'our_reception') {
+            return rallyDraft.temp.receiver?.userId ?? null;
+        }
+        if (rallyDraft.phase === 'our_set_system' || rallyDraft.phase === 'our_set_oos') {
+            return rallyDraft.temp.setterPlayer?.userId ?? null;
+        }
+        if (rallyDraft.phase === 'setter_dump_outcome') {
+            return rallyDraft.temp.dumpSetter?.userId ?? null;
+        }
+        if (rallyDraft.phase === 'our_attack') {
+            return rallyDraft.temp.attacker?.userId ?? null;
+        }
+        if (rallyDraft.phase === 'opp_defense') {
+            return rallyDraft.temp.defender?.userId ?? null;
+        }
+        if (rallyDraft.phase === 'our_serve') {
+            return rallyDraft.temp.servePlayerId ?? state.currentCourtPositions?.p1?.userId ?? null;
+        }
+        return null;
     }
 
     function renderScoreboardAndCourt() {
@@ -442,50 +636,61 @@
             scoreSetLabelEl.textContent = `SET ${currentSet}`;
         }
         if (scoreMatchSetsEl instanceof HTMLElement) {
-            scoreMatchSetsEl.textContent = `Sets ${state.match?.scoreLabel || '0:0'}`;
+            scoreMatchSetsEl.textContent = `SETS ${state.match?.scoreLabel || '0:0'}`;
         }
         if (scoreServerPillEl instanceof HTMLElement) {
             scoreServerPillEl.textContent = currentServer === 'club'
                 ? `Serve: ${clubName}`
                 : `Serve: ${opponentName}`;
         }
-        if (statusBadgeEl instanceof HTMLElement) {
-            const st = session?.status || 'setup';
-            statusBadgeEl.textContent = st.replace('_', ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+        if (mobileStudioMetaEl instanceof HTMLElement) {
+            mobileStudioMetaEl.textContent = `SET ${currentSet} · ${clubPts}:${oppPts} · R${currentRotation}`;
         }
         if (courtRotationNumEl instanceof HTMLElement) {
             courtRotationNumEl.textContent = String(currentRotation);
         }
+        if (courtRotationNumMobileEl instanceof HTMLElement) {
+            courtRotationNumMobileEl.textContent = String(currentRotation);
+        }
 
         const positions = state.currentCourtPositions || {};
         const setterId = positions.setter?.userId || null;
+        const activePlayerId = getActiveTempPlayerId();
 
         for (let z = 1; z <= 6; z += 1) {
             const player = positions[`p${z}`] || null;
             const zoneCard = document.querySelector(`[data-court-zone="${z}"]`);
             const nameEl = document.querySelector(`[data-court-zone-name="${z}"]`);
-            const posEl = document.querySelector(`[data-court-zone-pos="${z}"]`);
+            const mobileLabelEl = document.querySelector(`[data-court-zone-mobile="${z}"]`);
             const badgeEl = document.querySelector(`[data-court-zone-badge="${z}"]`);
 
+            const isServer = z === 1 && currentServer === 'club';
+            const isSetter = Boolean(player && setterId && player.userId === setterId);
+            const isActive = Boolean(player && activePlayerId && player.userId === activePlayerId);
+
             if (zoneCard instanceof HTMLElement) {
-                zoneCard.classList.toggle('court-zone--server', z === 1 && currentServer === 'club');
-                zoneCard.classList.toggle('court-zone--setter', Boolean(player && setterId && player.userId === setterId));
+                zoneCard.classList.toggle('court-zone--server', isServer);
+                zoneCard.classList.toggle('court-zone--setter', isSetter);
+                zoneCard.classList.toggle('court-zone--active', isActive);
             }
             if (nameEl instanceof HTMLElement) {
                 nameEl.textContent = player ? `#${player.jerseyNumber ?? '?'} ${player.lastName}` : 'Unassigned';
             }
-            if (posEl instanceof HTMLElement) {
-                posEl.textContent = player ? player.positionLabel : '—';
+            if (mobileLabelEl instanceof HTMLElement) {
+                mobileLabelEl.textContent = player ? `Z${z} #${player.jerseyNumber ?? '?'}` : `Z${z} —`;
             }
             if (badgeEl instanceof HTMLElement) {
                 const tags = [];
-                if (z === 1 && currentServer === 'club') {
+                if (isActive) {
+                    tags.push('ACTIVE');
+                }
+                if (isServer) {
                     tags.push('SRV');
                 }
-                if (player && setterId && player.userId === setterId) {
+                if (isSetter && !isActive) {
                     tags.push('SET');
                 }
-                badgeEl.textContent = tags.join('·');
+                badgeEl.textContent = tags.join(' · ');
             }
         }
 
@@ -515,6 +720,20 @@
             rallyNoteInput.value = '';
         }
         syncTimestampFromPlayer(true);
+    }
+
+    function renderGradeButton(label, sub, gradeClass, onClick) {
+        const cls = gradeClass
+            ? `studio-action-btn studio-grade-btn studio-grade-btn--${gradeClass}`
+            : 'studio-action-btn studio-grade-btn';
+        const btn = el('button', cls);
+        btn.type = 'button';
+        btn.appendChild(el('span', '', label));
+        if (sub) {
+            btn.appendChild(el('span', 'studio-action-btn__sub', sub));
+        }
+        btn.addEventListener('click', onClick);
+        return btn;
     }
 
     function renderActionButton(label, sub, variantClass, onClick) {
@@ -552,15 +771,35 @@
     }
 
     function renderRallyMachine() {
-        if (!(setupPanel instanceof HTMLElement) || !(rallyPanel instanceof HTMLElement)) {
+        if (!(rallyPanel instanceof HTMLElement)) {
             return;
         }
 
-        const hasSession = Boolean(state.session);
-        setupPanel.hidden = !forceSetupVisible && hasSession;
-        rallyPanel.hidden = !hasSession;
+        const active = isSessionActive();
+        const completed = state.session?.status === 'completed';
+        if (startPanel instanceof HTMLElement) {
+            startPanel.hidden = active;
+        }
+        if (startTitleEl instanceof HTMLElement) {
+            startTitleEl.textContent = completed ? 'Analysis Saved' : 'Ready to Code Rallies';
+        }
+        if (startSubtitleEl instanceof HTMLElement) {
+            startSubtitleEl.textContent = completed
+                ? 'Start a new analysis session for the next set.'
+                : 'Configure starting lineup, rotation, and first server to begin.';
+        }
+        if (startBtnEl instanceof HTMLElement) {
+            startBtnEl.textContent = completed ? 'Start Next Set Analysis' : 'Start Analysis';
+        }
+        if (completeBtn instanceof HTMLButtonElement) {
+            completeBtn.disabled = !active;
+        }
+        rallyPanel.hidden = !active;
+        if (setupSubmitBtn instanceof HTMLButtonElement) {
+            setupSubmitBtn.textContent = active ? 'Save Lineup' : 'Save & Start Analysis';
+        }
 
-        if (!hasSession) {
+        if (!active) {
             return;
         }
 
@@ -568,25 +807,22 @@
             nextRallyNumEl.textContent = String(state.nextRallyNumber || 1);
         }
         if (rallyContextEl instanceof HTMLElement) {
-            const srv = state.session.currentServer === 'club' ? `${clubName} serving (P1)` : `${opponentName} serving`;
-            rallyContextEl.textContent = `Set ${state.session.currentSet} · Rotation ${state.session.currentRotation} · ${srv}`;
+            const srv = state.session.currentServer === 'club' ? `${clubName} serving` : `${opponentName} serving`;
+            rallyContextEl.textContent = `Set ${state.session.currentSet} · R${state.session.currentRotation} · ${srv}`;
         }
 
         if (rallyChainEl instanceof HTMLElement) {
             rallyChainEl.textContent = '';
-            if (rallyDraft.steps.length === 0) {
-                rallyChainEl.appendChild(el('span', 'studio-chain__item', 'New rally — choose first action below'));
-            } else {
-                rallyDraft.steps.forEach((step, idx) => {
-                    const who = step.team_side === 'opponent'
-                        ? 'OPP'
-                        : (step.player_label || 'CLUB');
-                    const detail = step.action_detail ? ` (${step.action_detail})` : '';
-                    rallyChainEl.appendChild(
-                        el('span', 'studio-chain__item', `${idx + 1}. ${who}: ${step.skill.toUpperCase()}${detail} [${step.evaluation}] @ ${formatSeconds(step.video_timestamp_sec)}`)
-                    );
-                });
-            }
+            rallyDraft.steps.forEach((step, idx) => {
+                const who = step.team_side === 'opponent'
+                    ? 'OPP'
+                    : (step.player_label || 'CLUB');
+                const detail = step.action_detail ? ` (${step.action_detail})` : '';
+                const evalSym = evalSymbols[step.evaluation] || step.evaluation;
+                rallyChainEl.appendChild(
+                    el('span', 'studio-chain__item', `${idx + 1}. ${who}: ${step.skill.toUpperCase()}${detail} [${evalSym}] @ ${formatSeconds(step.video_timestamp_sec)}`)
+                );
+            });
         }
 
         if (rallyBackBtn instanceof HTMLButtonElement) {
@@ -608,16 +844,15 @@
 
         if (rallyDraft.phase === 'rally_complete') {
             const winnerName = rallyDraft.pointWinner === 'club' ? clubName : opponentName;
-            rallyStepHostEl.appendChild(el('p', 'studio-step-prompt', `Rally Complete — Point awarded to ${winnerName}`));
-            rallyStepHostEl.appendChild(el('p', 'studio-step-hint', 'Review the action chain above and click "Save Rally" to commit to PostgreSQL and update rotation/score.'));
+            rallyStepHostEl.appendChild(el('p', 'studio-step-prompt', `Point: ${winnerName}`));
+            renderScoreboardAndCourt();
             return;
         }
 
         if (rallyDraft.phase === 'opp_serve') {
-            rallyStepHostEl.appendChild(el('p', 'studio-step-prompt', `Step 1: ${opponentName} Serve`));
-            rallyStepHostEl.appendChild(el('p', 'studio-step-hint', 'Record the outcome of the opponent serve.'));
-            const grid = el('div', 'studio-option-grid');
-            grid.appendChild(renderActionButton('Serve In Play', 'Proceed to Our Reception', '', () => {
+            rallyStepHostEl.appendChild(el('p', 'studio-step-prompt', `1. ${opponentName} Serve`));
+            const grid = el('div', 'studio-grade-grid');
+            grid.appendChild(renderGradeButton('! In Play', 'Reception', 'neu', () => {
                 pushStep({
                     team_side: 'opponent',
                     skill: 'serve',
@@ -630,7 +865,7 @@
                 rallyDraft.phase = 'our_reception';
                 renderRallyMachine();
             }));
-            grid.appendChild(renderActionButton('Opponent Ace', `Point ${opponentName}`, 'studio-action-btn--loss', () => {
+            grid.appendChild(renderGradeButton('/ Opp Ace', `Pt ${opponentName}`, 'err', () => {
                 pushStep({
                     team_side: 'opponent',
                     skill: 'serve',
@@ -644,7 +879,7 @@
                 rallyDraft.phase = 'rally_complete';
                 renderRallyMachine();
             }));
-            grid.appendChild(renderActionButton('Opponent Serve Error', `Point ${clubName}`, 'studio-action-btn--win', () => {
+            grid.appendChild(renderGradeButton('# Opp Error', `Pt ${clubName}`, 'pos', () => {
                 pushStep({
                     team_side: 'opponent',
                     skill: 'serve',
@@ -659,6 +894,7 @@
                 renderRallyMachine();
             }));
             rallyStepHostEl.appendChild(grid);
+            renderScoreboardAndCourt();
             return;
         }
 
@@ -676,9 +912,8 @@
             }
 
             rallyStepHostEl.appendChild(
-                el('p', 'studio-step-prompt', `Step 1: Our Serve (${rallyDraft.temp.servePlayerLabel || 'P1'})`)
+                el('p', 'studio-step-prompt', `1. Our Serve (${rallyDraft.temp.servePlayerLabel || 'P1'})`)
             );
-            rallyStepHostEl.appendChild(el('p', 'studio-step-hint', 'Choose serve type, target zone (1–9), and outcome.'));
 
             const typeGrid = el('div', 'studio-option-grid');
             [
@@ -694,9 +929,9 @@
             rallyStepHostEl.appendChild(typeGrid);
 
             const zoneRow = el('div', 'studio-controls__group');
-            zoneRow.appendChild(el('span', 'studio-step-hint', 'Target Zone:'));
+            zoneRow.appendChild(el('span', 'studio-section-label', 'Target Zone'));
             for (let z = 1; z <= 9; z += 1) {
-                const zBtn = el('button', `matches-btn matches-btn--ghost matches-btn--sm studio-speed-btn ${rallyDraft.temp.serveZoneTo === z ? 'is-active' : ''}`, `Z${z}`);
+                const zBtn = el('button', `studio-speed-btn ${rallyDraft.temp.serveZoneTo === z ? 'is-active' : ''}`, `Z${z}`);
                 zBtn.type = 'button';
                 zBtn.addEventListener('click', () => {
                     rallyDraft.temp.serveZoneTo = z;
@@ -706,23 +941,8 @@
             }
             rallyStepHostEl.appendChild(zoneRow);
 
-            const outGrid = el('div', 'studio-option-grid');
-            outGrid.appendChild(renderActionButton('In Play', 'Opponent Attacks -> Our Defense', '', () => {
-                pushStep({
-                    team_side: 'club',
-                    skill: 'serve',
-                    evaluation: 'neutral',
-                    player_user_id: rallyDraft.temp.servePlayerId || null,
-                    player_label: rallyDraft.temp.servePlayerLabel || 'P1',
-                    action_detail: rallyDraft.temp.serveType,
-                    zone_from: 1,
-                    zone_to: rallyDraft.temp.serveZoneTo,
-                });
-                rallyDraft.temp = {};
-                rallyDraft.phase = 'opp_defense';
-                renderRallyMachine();
-            }));
-            outGrid.appendChild(renderActionButton('Ace!', `Point ${clubName}`, 'studio-action-btn--win', () => {
+            const outGrid = el('div', 'studio-grade-grid');
+            outGrid.appendChild(renderGradeButton('# Ace', `Pt ${clubName}`, 'kill', () => {
                 pushStep({
                     team_side: 'club',
                     skill: 'serve',
@@ -738,7 +958,22 @@
                 rallyDraft.phase = 'rally_complete';
                 renderRallyMachine();
             }));
-            outGrid.appendChild(renderActionButton('Serve Error', `Point ${opponentName}`, 'studio-action-btn--loss', () => {
+            outGrid.appendChild(renderGradeButton('! In Play', 'Defense', 'neu', () => {
+                pushStep({
+                    team_side: 'club',
+                    skill: 'serve',
+                    evaluation: 'neutral',
+                    player_user_id: rallyDraft.temp.servePlayerId || null,
+                    player_label: rallyDraft.temp.servePlayerLabel || 'P1',
+                    action_detail: rallyDraft.temp.serveType,
+                    zone_from: 1,
+                    zone_to: rallyDraft.temp.serveZoneTo,
+                });
+                rallyDraft.temp = {};
+                rallyDraft.phase = 'opp_defense';
+                renderRallyMachine();
+            }));
+            outGrid.appendChild(renderGradeButton('/ Error', `Pt ${opponentName}`, 'err', () => {
                 pushStep({
                     team_side: 'club',
                     skill: 'serve',
@@ -755,6 +990,7 @@
                 renderRallyMachine();
             }));
             rallyStepHostEl.appendChild(outGrid);
+            renderScoreboardAndCourt();
             return;
         }
 
@@ -769,7 +1005,7 @@
                 rallyDraft.temp.receiver = libero || onCourt.find((p) => p.courtZone === 6) || onCourt[0] || null;
             }
 
-            rallyStepHostEl.appendChild(el('p', 'studio-step-prompt', 'Step 2: Our Reception — Select Passer & Quality'));
+            rallyStepHostEl.appendChild(el('p', 'studio-step-prompt', '2. Our Reception — Passer & Outcome Grade'));
             rallyStepHostEl.appendChild(
                 renderPlayerPickerGrid(allCourtWithLibero, backRowIds, rallyDraft.temp.receiver?.userId || null, (p) => {
                     rallyDraft.temp.receiver = p;
@@ -777,15 +1013,15 @@
                 })
             );
 
-            const evalGrid = el('div', 'studio-option-grid');
+            const evalGrid = el('div', 'studio-grade-grid');
             [
-                { eval: 'perfect', label: '# Perfect Pass', sub: 'In-system -> Setter', next: 'our_set_system', cls: 'studio-action-btn--win' },
-                { eval: 'positive', label: '+ Positive Pass', sub: 'In-system -> Setter', next: 'our_set_system', cls: '' },
-                { eval: 'neutral', label: '! Overpass / OK', sub: 'Playable -> Setter', next: 'our_set_system', cls: '' },
-                { eval: 'negative', label: '- Negative Pass', sub: 'Out-of-system / Freeball', next: 'our_set_oos', cls: '' },
-                { eval: 'error', label: '= Reception Error', sub: `Point ${opponentName}`, next: 'rally_complete', cls: 'studio-action-btn--loss' },
+                { eval: 'perfect', label: '# Perf', sub: 'In-Sys', next: 'our_set_system', grade: 'kill' },
+                { eval: 'positive', label: '+ Pos', sub: 'In-Sys', next: 'our_set_system', grade: 'pos' },
+                { eval: 'neutral', label: '! Neu', sub: 'Playable', next: 'our_set_system', grade: 'neu' },
+                { eval: 'negative', label: '- Neg', sub: 'OOS', next: 'our_set_oos', grade: 'neg' },
+                { eval: 'error', label: '= Err', sub: `Pt ${opponentName}`, next: 'rally_complete', grade: 'err' },
             ].forEach((opt) => {
-                evalGrid.appendChild(renderActionButton(opt.label, opt.sub, opt.cls, () => {
+                evalGrid.appendChild(renderGradeButton(opt.label, opt.sub, opt.grade, () => {
                     const rec = rallyDraft.temp.receiver;
                     if (!rec) {
                         showFeedback('Select the receiving player first.', true);
@@ -810,6 +1046,7 @@
                 }));
             });
             rallyStepHostEl.appendChild(evalGrid);
+            renderScoreboardAndCourt();
             return;
         }
 
@@ -820,10 +1057,7 @@
             }
 
             rallyStepHostEl.appendChild(
-                el('p', 'studio-step-prompt', isSystem ? 'Step 3: Setter Distribution' : 'Step 3: Out-of-System Set or Freeball')
-            );
-            rallyStepHostEl.appendChild(
-                el('p', 'studio-step-hint', isSystem ? 'Setter auto-selected; choose target zone or Setter Dump.' : 'Pick who sets out-of-system and target, or send a Freeball.')
+                el('p', 'studio-step-prompt', isSystem ? '3. Setter Distribution' : '3. Out-of-System Set or Freeball')
             );
 
             rallyStepHostEl.appendChild(
@@ -915,20 +1149,21 @@
             }
 
             rallyStepHostEl.appendChild(targetGrid);
+            renderScoreboardAndCourt();
             return;
         }
 
         if (rallyDraft.phase === 'setter_dump_outcome') {
             const ds = rallyDraft.temp.dumpSetter || setter || onCourt[0];
             rallyStepHostEl.appendChild(el('p', 'studio-step-prompt', `Setter Dump Outcome (#${ds?.jerseyNumber ?? '?'} ${ds?.lastName || ''})`));
-            const grid = el('div', 'studio-option-grid');
+            const grid = el('div', 'studio-grade-grid');
             [
-                { eval: 'kill', label: 'Dump Kill!', sub: `Point ${clubName}`, winner: 'club', next: 'rally_complete', cls: 'studio-action-btn--win' },
-                { eval: 'blocked', label: 'Dump Blocked', sub: `Point ${opponentName}`, winner: 'opponent', next: 'rally_complete', cls: 'studio-action-btn--loss' },
-                { eval: 'error', label: 'Dump Error', sub: `Point ${opponentName}`, winner: 'opponent', next: 'rally_complete', cls: 'studio-action-btn--loss' },
-                { eval: 'neutral', label: 'Defended / In Play', sub: 'Opponent Attacks -> Defense', winner: null, next: 'opp_defense', cls: '' },
+                { eval: 'kill', label: '# Kill', sub: `Pt ${clubName}`, winner: 'club', next: 'rally_complete', grade: 'kill' },
+                { eval: 'neutral', label: '! In Play', sub: 'Defense', winner: null, next: 'opp_defense', grade: 'neu' },
+                { eval: 'blocked', label: '/ Blocked', sub: `Pt ${opponentName}`, winner: 'opponent', next: 'rally_complete', grade: 'neg' },
+                { eval: 'error', label: '= Err', sub: `Pt ${opponentName}`, winner: 'opponent', next: 'rally_complete', grade: 'err' },
             ].forEach((opt) => {
-                grid.appendChild(renderActionButton(opt.label, opt.sub, opt.cls, () => {
+                grid.appendChild(renderGradeButton(opt.label, opt.sub, opt.grade, () => {
                     pushStep({
                         team_side: 'club',
                         skill: 'set',
@@ -946,6 +1181,7 @@
                 }));
             });
             rallyStepHostEl.appendChild(grid);
+            renderScoreboardAndCourt();
             return;
         }
 
@@ -992,14 +1228,14 @@
             });
             rallyStepHostEl.appendChild(dirGrid);
 
-            const outGrid = el('div', 'studio-option-grid');
+            const outGrid = el('div', 'studio-grade-grid');
             [
-                { eval: 'kill', label: 'Kill!', sub: `Point ${clubName}`, winner: 'club', next: 'rally_complete', cls: 'studio-action-btn--win' },
-                { eval: 'blocked', label: 'Blocked', sub: `Point ${opponentName}`, winner: 'opponent', next: 'rally_complete', cls: 'studio-action-btn--loss' },
-                { eval: 'error', label: 'Attack Error', sub: `Point ${opponentName}`, winner: 'opponent', next: 'rally_complete', cls: 'studio-action-btn--loss' },
-                { eval: 'neutral', label: 'Defended / Continues', sub: 'Opponent Attacks -> Our Defense', winner: null, next: 'opp_defense', cls: '' },
+                { eval: 'kill', label: '# Kill', sub: `Pt ${clubName}`, winner: 'club', next: 'rally_complete', grade: 'kill' },
+                { eval: 'neutral', label: '! In Play', sub: 'Defense', winner: null, next: 'opp_defense', grade: 'neu' },
+                { eval: 'blocked', label: '/ Blk', sub: `Pt ${opponentName}`, winner: 'opponent', next: 'rally_complete', grade: 'neg' },
+                { eval: 'error', label: '= Err', sub: `Pt ${opponentName}`, winner: 'opponent', next: 'rally_complete', grade: 'err' },
             ].forEach((opt) => {
-                outGrid.appendChild(renderActionButton(opt.label, opt.sub, opt.cls, () => {
+                outGrid.appendChild(renderGradeButton(opt.label, opt.sub, opt.grade, () => {
                     const att = rallyDraft.temp.attacker;
                     if (!att) {
                         return;
@@ -1021,6 +1257,7 @@
                 }));
             });
             rallyStepHostEl.appendChild(outGrid);
+            renderScoreboardAndCourt();
             return;
         }
 
@@ -1031,7 +1268,6 @@
             const frontRowIds = onCourt.filter((p) => [2, 3, 4].includes(p.courtZone)).map((p) => p.userId);
 
             rallyStepHostEl.appendChild(el('p', 'studio-step-prompt', 'Opponent Attack / Our Defense'));
-            rallyStepHostEl.appendChild(el('p', 'studio-step-hint', 'Select blocker/defender (if Club touches ball) and choose the defense outcome.'));
 
             rallyStepHostEl.appendChild(
                 renderPlayerPickerGrid(allCourtWithLibero, frontRowIds, rallyDraft.temp.defender?.userId || null, (p) => {
@@ -1040,8 +1276,8 @@
                 })
             );
 
-            const grid = el('div', 'studio-option-grid');
-            grid.appendChild(renderActionButton('Stuff Block!', `Point ${clubName}`, 'studio-action-btn--win', () => {
+            const grid = el('div', 'studio-grade-grid');
+            grid.appendChild(renderGradeButton('# Block', `Pt ${clubName}`, 'kill', () => {
                 const def = rallyDraft.temp.defender;
                 pushStep({
                     team_side: 'club',
@@ -1058,7 +1294,7 @@
                 rallyDraft.phase = 'rally_complete';
                 renderRallyMachine();
             }));
-            grid.appendChild(renderActionButton('Block Touch / Dig', 'Transition -> Our Set -> Attack', '', () => {
+            grid.appendChild(renderGradeButton('+ Dig', 'Transition', 'pos', () => {
                 const def = rallyDraft.temp.defender;
                 pushStep({
                     team_side: 'club',
@@ -1074,22 +1310,7 @@
                 rallyDraft.phase = 'our_set_system';
                 renderRallyMachine();
             }));
-            grid.appendChild(renderActionButton('Opponent Kill', `Point ${opponentName}`, 'studio-action-btn--loss', () => {
-                pushStep({
-                    team_side: 'opponent',
-                    skill: 'attack',
-                    evaluation: 'kill',
-                    player_user_id: null,
-                    action_detail: 'opp_kill',
-                    zone_from: 4,
-                    zone_to: 5,
-                });
-                rallyDraft.temp = {};
-                rallyDraft.pointWinner = 'opponent';
-                rallyDraft.phase = 'rally_complete';
-                renderRallyMachine();
-            }));
-            grid.appendChild(renderActionButton('Opponent Error', `Point ${clubName}`, 'studio-action-btn--win', () => {
+            grid.appendChild(renderGradeButton('# Opp Err', `Pt ${clubName}`, 'neu', () => {
                 pushStep({
                     team_side: 'opponent',
                     skill: 'attack',
@@ -1104,7 +1325,23 @@
                 rallyDraft.phase = 'rally_complete';
                 renderRallyMachine();
             }));
+            grid.appendChild(renderGradeButton('/ Opp Kill', `Pt ${opponentName}`, 'err', () => {
+                pushStep({
+                    team_side: 'opponent',
+                    skill: 'attack',
+                    evaluation: 'kill',
+                    player_user_id: null,
+                    action_detail: 'opp_kill',
+                    zone_from: 4,
+                    zone_to: 5,
+                });
+                rallyDraft.temp = {};
+                rallyDraft.pointWinner = 'opponent';
+                rallyDraft.phase = 'rally_complete';
+                renderRallyMachine();
+            }));
             rallyStepHostEl.appendChild(grid);
+            renderScoreboardAndCourt();
         }
     }
 
@@ -1138,7 +1375,9 @@
             undoLastBtn.disabled = !state.lastEventId;
         }
         if (timelineCountEl instanceof HTMLElement) {
-            timelineCountEl.textContent = `Showing ${filtered.length} of ${allEvents.length} event(s). Click timestamp to seek (-2s).`;
+            timelineCountEl.textContent = filtered.length === allEvents.length
+                ? `${allEvents.length} events`
+                : `${filtered.length} of ${allEvents.length} events`;
         }
 
         if (reversed.length === 0) {
@@ -1150,7 +1389,12 @@
             const li = el('li', 'timeline-item');
             const left = el('div', 'timeline-item__left');
 
-            const seekBtn = el('button', 'timeline-seek-btn', ev.formattedTimestamp || formatSeconds(ev.videoTimestampSec));
+            const isClubWinEv = ev.teamSide === 'club' && (ev.evaluation === 'kill' || ev.evaluation === 'perfect');
+            const seekBtn = el(
+                'button',
+                isClubWinEv ? 'timeline-seek-btn timeline-seek-btn--win' : 'timeline-seek-btn',
+                ev.formattedTimestamp || formatSeconds(ev.videoTimestampSec)
+            );
             seekBtn.type = 'button';
             seekBtn.addEventListener('click', () => {
                 seekVideoTo(Math.max(0, Number(ev.videoTimestampSec || 0) - 2));
@@ -1162,11 +1406,12 @@
                 ? opponentName
                 : (ev.playerName ? `#${ev.playerJerseyNumber ?? '?'} ${ev.playerName}` : clubName);
             const detail = ev.actionDetail ? ` · ${ev.actionDetail}` : '';
+            const evalSym = evalSymbols[ev.evaluation] || ev.evaluation;
             const ptBadge = ev.pointAwardedTo
-                ? ` -> PT ${ev.pointAwardedTo === 'club' ? clubName : opponentName}`
+                ? ` · PT ${ev.pointAwardedTo === 'club' ? clubName : opponentName}`
                 : '';
             body.appendChild(
-                el('strong', 'timeline-item__title', `S${ev.setNumber} R${ev.rallyNumber} · ${ev.skill.toUpperCase()} (${ev.evaluation})${detail}`)
+                el('strong', 'timeline-item__title', `S${ev.setNumber} R${ev.rallyNumber} · ${ev.skill.toUpperCase()} (${evalSym})${detail}`)
             );
             body.appendChild(
                 el('span', 'timeline-item__meta', `${who}${ev.rotation ? ` · Rot ${ev.rotation}` : ''}${ptBadge}${ev.description ? ` · ${ev.description}` : ''}`)
@@ -1174,7 +1419,7 @@
             left.appendChild(body);
             li.appendChild(left);
 
-            const delBtn = el('button', 'matches-btn matches-btn--ghost matches-btn--sm', 'Delete');
+            const delBtn = el('button', 'studio-btn studio-btn--control studio-btn--xs', 'Delete');
             delBtn.type = 'button';
             delBtn.addEventListener('click', () => handleDeleteRally(ev.id));
             li.appendChild(delBtn);
@@ -1197,7 +1442,9 @@
         }
 
         const formData = new FormData(setupForm);
-        const videoId = videoSelectEl instanceof HTMLSelectElement ? videoSelectEl.value : null;
+        const videoId = videoSelectEl instanceof HTMLSelectElement && videoSelectEl.value
+            ? Number(videoSelectEl.value)
+            : (state.session?.matchVideoId ?? state.videos?.[0]?.id ?? null);
 
         const payload = {
             current_set: Number(formData.get('current_set') || 1),
@@ -1217,15 +1464,22 @@
         };
 
         try {
-            showFeedback('Saving lineup and starting rotation...');
+            setSetupModalError('');
+            if (setupSubmitBtn instanceof HTMLButtonElement) {
+                setupSubmitBtn.disabled = true;
+            }
             const res = await apiRequest(`/api/analytics/${matchId}/setup`, 'POST', payload);
             state = res.state;
-            forceSetupVisible = false;
+            closeSetupModal();
             rallyDraft = createEmptyDraft();
             renderAll();
-            showFeedback(res.message || 'Lineup saved.');
+            showFeedback('Lineup saved.');
         } catch (error) {
-            showFeedback(error instanceof Error ? error.message : 'Unable to save setup.', true);
+            setSetupModalError(error instanceof Error ? error.message : 'Unable to save setup.');
+        } finally {
+            if (setupSubmitBtn instanceof HTMLButtonElement) {
+                setupSubmitBtn.disabled = false;
+            }
         }
     }
 
@@ -1240,7 +1494,7 @@
 
         const videoId = videoSelectEl instanceof HTMLSelectElement && videoSelectEl.value
             ? Number(videoSelectEl.value)
-            : (state.session?.matchVideoId ?? null);
+            : (state.session?.matchVideoId ?? state.videos?.[0]?.id ?? null);
 
         const payload = {
             set_number: state.session?.currentSet || 1,
@@ -1260,12 +1514,12 @@
         };
 
         try {
-            showFeedback('Saving rally telemetry to PostgreSQL...');
+            showFeedback('Saving rally...');
             const res = await apiRequest(`/api/analytics/${matchId}/rallies`, 'POST', payload);
             state = res.state;
             rallyDraft = createEmptyDraft();
             renderAll();
-            const rotNote = res.sideOutRotated ? ' Side-out rotation advanced!' : '';
+            const rotNote = res.sideOutRotated ? ' Side-out!' : '';
             showFeedback(`Rally #${res.rallyNumber} saved.${rotNote}`);
         } catch (error) {
             showFeedback(error instanceof Error ? error.message : 'Failed to save rally.', true);
@@ -1280,43 +1534,235 @@
             return;
         }
         try {
-            showFeedback('Undoing rally and recalculating stats...');
+            showFeedback('Undoing rally...');
             const res = await apiRequest(`/api/analytics/${matchId}/events/${eventId}`, 'DELETE');
             state = res.state;
             rallyDraft = createEmptyDraft();
             renderAll();
-            showFeedback(res.message || 'Rally removed.');
+            showFeedback('Rally removed.');
         } catch (error) {
             showFeedback(error instanceof Error ? error.message : 'Failed to undo rally.', true);
         }
     }
 
-    async function handleCompleteAnalysis() {
+    function setLeaveModalError(message) {
+        if (!(leaveModalErrorEl instanceof HTMLElement)) {
+            return;
+        }
+        if (!message) {
+            leaveModalErrorEl.hidden = true;
+            leaveModalErrorEl.textContent = '';
+            return;
+        }
+        leaveModalErrorEl.hidden = false;
+        leaveModalErrorEl.textContent = message;
+    }
+
+    function setLeaveModalBusy(busy) {
+        if (leaveDiscardBtn instanceof HTMLButtonElement) leaveDiscardBtn.disabled = busy;
+        if (leaveCompleteBtn instanceof HTMLButtonElement) leaveCompleteBtn.disabled = busy;
+        leaveStayBtns.forEach((btn) => {
+            if (btn instanceof HTMLButtonElement) btn.disabled = busy;
+        });
+    }
+
+    function openLeaveModal(href, form) {
+        if (!(leaveModal instanceof HTMLElement)) {
+            return;
+        }
+        pendingLeaveHref = href || null;
+        pendingLeaveForm = form || null;
+        setLeaveModalError('');
+        setLeaveModalBusy(false);
+        leaveModal.hidden = false;
+        document.body.classList.add('has-studio-modal-open');
+        if (leaveCompleteBtn instanceof HTMLElement) {
+            leaveCompleteBtn.focus();
+        }
+    }
+
+    function closeLeaveModal() {
+        if (!(leaveModal instanceof HTMLElement)) {
+            return;
+        }
+        leaveModal.hidden = true;
+        pendingLeaveHref = null;
+        pendingLeaveForm = null;
+        if (!(setupModal instanceof HTMLElement) || setupModal.hidden) {
+            document.body.classList.remove('has-studio-modal-open');
+        }
+    }
+
+    function proceedPendingLeave() {
+        const href = pendingLeaveHref;
+        const form = pendingLeaveForm;
+        allowUnload = true;
+        pendingLeaveHref = null;
+        pendingLeaveForm = null;
+        if (form instanceof HTMLFormElement) {
+            form.submit();
+        } else if (href) {
+            window.location.href = href;
+        }
+    }
+
+    async function handleLeaveWithComplete() {
         try {
-            showFeedback('Finalizing match analysis...');
+            setLeaveModalError('');
+            setLeaveModalBusy(true);
+            if (isSessionActive()) {
+                const res = await apiRequest(`/api/analytics/${matchId}/complete`, 'POST', {});
+                state = res.state;
+            }
+            rallyDraft = createEmptyDraft();
+            proceedPendingLeave();
+        } catch (error) {
+            setLeaveModalBusy(false);
+            setLeaveModalError(error instanceof Error ? error.message : 'Unable to save analysis.');
+        }
+    }
+
+    async function handleLeaveWithDiscard() {
+        try {
+            setLeaveModalError('');
+            setLeaveModalBusy(true);
+            if (isSessionActive()) {
+                const res = await apiRequest(`/api/analytics/${matchId}/discard`, 'POST', {});
+                state = res.state;
+            }
+            rallyDraft = createEmptyDraft();
+            proceedPendingLeave();
+        } catch (error) {
+            setLeaveModalBusy(false);
+            setLeaveModalError(error instanceof Error ? error.message : 'Unable to discard analysis.');
+        }
+    }
+
+    async function handleCompleteAnalysis() {
+        if (!isSessionActive()) {
+            return;
+        }
+        try {
+            if (completeBtn instanceof HTMLButtonElement) {
+                completeBtn.disabled = true;
+            }
             const res = await apiRequest(`/api/analytics/${matchId}/complete`, 'POST', {});
             state = res.state;
+            rallyDraft = createEmptyDraft();
             renderAll();
-            showFeedback(res.message || 'Analysis completed.');
+            showFeedback('Analysis saved. Ready for the next set.');
         } catch (error) {
+            if (completeBtn instanceof HTMLButtonElement) {
+                completeBtn.disabled = !isSessionActive();
+            }
             showFeedback(error instanceof Error ? error.message : 'Unable to complete analysis.', true);
         }
     }
 
     if (setupForm instanceof HTMLFormElement) {
         setupForm.addEventListener('submit', handleSetupSubmit);
+        setupForm.querySelectorAll('[data-setup-set-pill]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const input = setupForm.querySelector('[data-setup-set]');
+                if (input instanceof HTMLInputElement) {
+                    input.value = btn.getAttribute('data-setup-set-pill') || '1';
+                    syncSetupModalVisuals();
+                }
+            });
+        });
+        setupForm.querySelectorAll('[data-setup-rot-pill]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const input = setupForm.querySelector('[data-setup-rotation]');
+                if (input instanceof HTMLInputElement) {
+                    input.value = btn.getAttribute('data-setup-rot-pill') || '1';
+                    syncSetupModalVisuals();
+                }
+            });
+        });
+        setupForm.querySelectorAll('[data-setup-srv-pill]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const input = setupForm.querySelector('[data-setup-server]');
+                if (input instanceof HTMLInputElement) {
+                    input.value = btn.getAttribute('data-setup-srv-pill') || 'club';
+                    syncSetupModalVisuals();
+                }
+            });
+        });
+        setupForm.querySelectorAll('[data-setup-zone], [data-setup-setter]').forEach((selectEl) => {
+            selectEl.addEventListener('change', syncSetupModalVisuals);
+        });
     }
     if (autofillBtn instanceof HTMLButtonElement) {
         autofillBtn.addEventListener('click', autoFillSetupLineup);
     }
-    if (toggleSetupBtn instanceof HTMLButtonElement) {
-        toggleSetupBtn.addEventListener('click', () => {
-            forceSetupVisible = !forceSetupVisible;
-            if (setupPanel instanceof HTMLElement) {
-                setupPanel.hidden = !forceSetupVisible && Boolean(state.session);
+    openSetupModalBtns.forEach((btn) => {
+        btn.addEventListener('click', openSetupModal);
+    });
+    closeSetupModalBtns.forEach((btn) => {
+        btn.addEventListener('click', closeSetupModal);
+    });
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+            if (leaveModal instanceof HTMLElement && !leaveModal.hidden) {
+                closeLeaveModal();
+            } else if (setupModal instanceof HTMLElement && !setupModal.hidden) {
+                closeSetupModal();
             }
-        });
+        }
+    });
+    leaveStayBtns.forEach((btn) => {
+        btn.addEventListener('click', closeLeaveModal);
+    });
+    if (leaveDiscardBtn instanceof HTMLButtonElement) {
+        leaveDiscardBtn.addEventListener('click', handleLeaveWithDiscard);
     }
+    if (leaveCompleteBtn instanceof HTMLButtonElement) {
+        leaveCompleteBtn.addEventListener('click', handleLeaveWithComplete);
+    }
+    document.addEventListener('click', (event) => {
+        if (!hasUnsavedAnalysis()) {
+            return;
+        }
+        if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+            return;
+        }
+        const target = event.target;
+        if (!(target instanceof Element)) {
+            return;
+        }
+        const anchor = target.closest('a[href]');
+        if (!(anchor instanceof HTMLAnchorElement)) {
+            return;
+        }
+        if (anchor.hasAttribute('download') || (anchor.target && anchor.target !== '_self')) {
+            return;
+        }
+        const rawHref = anchor.getAttribute('href') || '';
+        if (rawHref === '' || rawHref.startsWith('#') || rawHref.toLowerCase().startsWith('javascript:')) {
+            return;
+        }
+        event.preventDefault();
+        openLeaveModal(anchor.href, null);
+    });
+    document.addEventListener('submit', (event) => {
+        if (!hasUnsavedAnalysis()) {
+            return;
+        }
+        const form = event.target;
+        if (!(form instanceof HTMLFormElement)) {
+            return;
+        }
+        if (form.getAttribute('action') === '/logout') {
+            event.preventDefault();
+            openLeaveModal(null, form);
+        }
+    });
+    window.addEventListener('beforeunload', (event) => {
+        if (!allowUnload && hasUnsavedAnalysis()) {
+            event.preventDefault();
+            event.returnValue = '';
+        }
+    });
     if (completeBtn instanceof HTMLButtonElement) {
         completeBtn.addEventListener('click', handleCompleteAnalysis);
     }
@@ -1351,6 +1797,32 @@
         if (selectEl instanceof HTMLSelectElement) {
             selectEl.addEventListener('change', renderTimeline);
         }
+    });
+
+    courtZoneButtons.forEach((zoneBtn) => {
+        zoneBtn.addEventListener('click', () => {
+            if (!isSessionActive()) {
+                return;
+            }
+            const zoneNum = Number.parseInt(zoneBtn.getAttribute('data-court-zone') || '0', 10);
+            const player = state.currentCourtPositions?.[`p${zoneNum}`];
+            if (!player) {
+                return;
+            }
+            const withZone = { ...player, courtZone: zoneNum };
+            if (rallyDraft.phase === 'our_reception') {
+                rallyDraft.temp.receiver = withZone;
+            } else if (rallyDraft.phase === 'our_set_system' || rallyDraft.phase === 'our_set_oos') {
+                rallyDraft.temp.setterPlayer = withZone;
+            } else if (rallyDraft.phase === 'our_attack') {
+                rallyDraft.temp.attacker = withZone;
+            } else if (rallyDraft.phase === 'opp_defense') {
+                rallyDraft.temp.defender = withZone;
+            } else {
+                return;
+            }
+            renderRallyMachine();
+        });
     });
 
     initYouTubePlayer();
