@@ -829,65 +829,6 @@ html[data-theme="dark"] .match-set-chip--win {
     color: var(--color-text);
 }
 
-/* Inline Quick YouTube URL Bar */
-.match-quick-url-form {
-    display: flex;
-    flex-direction: column;
-    gap: 0.4375rem;
-}
-
-.match-quick-url-form__label {
-    font-family: var(--font-mono);
-    font-size: 0.6875rem;
-    font-weight: 500;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--color-muted);
-}
-
-.match-quick-url-form__row {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    min-width: 0;
-}
-
-.match-quick-url-form__input {
-    flex: 1 1 auto;
-    min-width: 0;
-    height: 2.375rem;
-    padding: 0 0.75rem;
-    border-radius: var(--radius-md);
-    border: 0.0625rem solid var(--color-border);
-    background-color: var(--color-bg-input);
-    color: var(--color-text);
-    font-family: var(--font-sans);
-    font-size: 0.8125rem;
-    transition: border-color var(--transition-speed) var(--transition-ease),
-                box-shadow var(--transition-speed) var(--transition-ease);
-}
-
-.match-quick-url-form__input::placeholder {
-    color: var(--color-muted);
-}
-
-.match-quick-url-form__input:focus-visible {
-    outline: none;
-    border-color: var(--color-primary);
-    box-shadow: 0 0 0 0.1875rem var(--color-focus);
-}
-
-.match-quick-url-form__submit {
-    height: 2.375rem;
-    padding: 0 0.9375rem;
-    flex-shrink: 0;
-}
-
-.match-quick-url-form__add-mobile,
-.match-quick-url-mobile-action {
-    display: none;
-}
-
 /* Compact Filter Form in Left Controls Pane */
 .matches-filter-compact {
     display: flex;
@@ -1482,27 +1423,6 @@ body.has-match-modal-open {
         padding: 1rem;
         border-radius: var(--radius-lg);
         gap: 0.75rem;
-    }
-
-    .matches-controls-card__header {
-        display: none;
-    }
-
-    .match-quick-url-form__label {
-        display: none;
-    }
-
-    .match-quick-url-form__add-mobile {
-        display: inline-flex;
-        height: 2.375rem;
-        padding: 0 0.75rem;
-        font-size: 0.8125rem;
-        flex-shrink: 0;
-    }
-
-    .match-quick-url-mobile-action {
-        display: flex;
-        justify-content: flex-end;
     }
 
     .matches-player-pane {

@@ -41,6 +41,49 @@ final class PdoMatchVideoRepository implements MatchVideoRepositoryInterface
         );
     }
 
+    /**
+     * @param list<int> $matchIds
+     * @return array<int, MatchVideo>
+     */
+    public function findPrimaryByMatchIds(array $matchIds): array
+    {
+        if ($matchIds === []) {
+            return [];
+        }
+
+        $placeholders = [];
+        $bindings = [];
+        foreach (array_values(array_unique($matchIds)) as $index => $matchId) {
+            $param = ':m' . $index;
+            $placeholders[] = $param;
+            $bindings[$param] = (int) $matchId;
+        }
+
+        $statement = $this->pdo->prepare(
+            'SELECT DISTINCT ON (match_id) ' . self::VIDEO_COLUMNS . '
+             FROM match_videos
+             WHERE match_id IN (' . implode(', ', $placeholders) . ')
+             ORDER BY match_id ASC, created_at ASC, id ASC'
+        );
+        foreach ($bindings as $param => $matchId) {
+            $statement->bindValue($param, $matchId, \PDO::PARAM_INT);
+        }
+        $statement->execute();
+
+        $rows = $statement->fetchAll();
+        if (!is_array($rows)) {
+            return [];
+        }
+
+        $byMatchId = [];
+        foreach ($rows as $row) {
+            $video = MatchVideo::fromRow($row);
+            $byMatchId[$video->matchId] = $video;
+        }
+
+        return $byMatchId;
+    }
+
     public function findByIdForClub(int $videoId, int $clubId): ?MatchVideo
     {
         $statement = $this->pdo->prepare(
@@ -109,6 +152,63 @@ final class PdoMatchVideoRepository implements MatchVideoRepositoryInterface
         return MatchVideo::fromRow($row);
     }
 
+    public function replaceSingleForMatch(
+        int $matchId,
+        ?int $uploadedBy,
+        string $title,
+        string $youtubeUrl,
+        string $youtubeVideoId,
+    ): MatchVideo {
+        $existing = $this->findByMatchId($matchId);
+        if ($existing === []) {
+            return $this->create(
+                matchId: $matchId,
+                uploadedBy: $uploadedBy,
+                title: $title,
+                cameraAngle: 'main',
+                youtubeUrl: $youtubeUrl,
+                youtubeVideoId: $youtubeVideoId,
+                durationSeconds: null,
+            );
+        }
+
+        $keepId = $existing[0]->id;
+
+        if (count($existing) > 1) {
+            $deleteExtras = $this->pdo->prepare(
+                'DELETE FROM match_videos WHERE match_id = :match_id AND id <> :keep_id'
+            );
+            $deleteExtras->bindValue(':match_id', $matchId, \PDO::PARAM_INT);
+            $deleteExtras->bindValue(':keep_id', $keepId, \PDO::PARAM_INT);
+            $deleteExtras->execute();
+        }
+
+        $update = $this->pdo->prepare(
+            'UPDATE match_videos
+                SET title            = :title,
+                    camera_angle     = :camera_angle,
+                    youtube_url      = :youtube_url,
+                    youtube_video_id = :youtube_video_id,
+                    duration_seconds = NULL
+              WHERE id = :id AND match_id = :match_id
+             RETURNING ' . self::VIDEO_COLUMNS
+        );
+        $update->bindValue(':id', $keepId, \PDO::PARAM_INT);
+        $update->bindValue(':match_id', $matchId, \PDO::PARAM_INT);
+        $update->bindValue(':title', $title, \PDO::PARAM_STR);
+        $update->bindValue(':camera_angle', 'main', \PDO::PARAM_STR);
+        $update->bindValue(':youtube_url', $youtubeUrl, \PDO::PARAM_STR);
+        $update->bindValue(':youtube_video_id', $youtubeVideoId, \PDO::PARAM_STR);
+        $update->execute();
+
+        $row = $update->fetch();
+        if (!is_array($row)) {
+            throw new \RuntimeException('Failed to update match video.');
+        }
+
+        return MatchVideo::fromRow($row);
+    }
+
     public function delete(int $videoId, int $matchId): bool
     {
         $statement = $this->pdo->prepare(
@@ -119,5 +219,16 @@ final class PdoMatchVideoRepository implements MatchVideoRepositoryInterface
         $statement->execute();
 
         return $statement->rowCount() > 0;
+    }
+
+    public function deleteAllForMatch(int $matchId): int
+    {
+        $statement = $this->pdo->prepare(
+            'DELETE FROM match_videos WHERE match_id = :match_id'
+        );
+        $statement->bindValue(':match_id', $matchId, \PDO::PARAM_INT);
+        $statement->execute();
+
+        return $statement->rowCount();
     }
 }

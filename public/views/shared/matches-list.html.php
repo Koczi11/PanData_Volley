@@ -8,7 +8,7 @@ use App\Model\MatchVideo;
 /** @var list<string> $seasons */
 /** @var ?MatchEntity $selectedMatch */
 /** @var list<MatchSet> $selectedMatchSets */
-/** @var list<MatchVideo> $selectedMatchVideos */
+/** @var array<int, MatchVideo> $videosByMatchId */
 /** @var ?MatchVideo $activeVideo */
 /** @var ?string $activeEmbedUrl */
 /** @var string $filterQuery */
@@ -21,9 +21,7 @@ use App\Model\MatchVideo;
 /** @var string $createMatchCsrfToken */
 /** @var string $editMatchCsrfToken */
 /** @var string $deleteMatchCsrfToken */
-/** @var string $addVideoCsrfToken */
 /** @var string $deleteVideoCsrfToken */
-/** @var list<string> $cameraAngles */
 /** @var list<string> $matchStatuses */
 /** @var array<string, string> $formErrors */
 /** @var array<string, string> $formValues */
@@ -32,15 +30,13 @@ use App\Model\MatchVideo;
 /** @var ?int $editMatchId */
 /** @var array<string, string> $editFormErrors */
 /** @var array<string, string> $editFormValues */
-/** @var ?string $quickVideoError */
-/** @var string $quickVideoUrlValue */
 /** @var ?string $flashSuccess */
 /** @var ?string $flashError */
 /** @var ?string $clubName */
 
 $resolvedClubName = (string) ($clubName ?? 'Club');
 
-$encodeMatchPayload = static function (MatchEntity $match, array $sets): string {
+$encodeMatchPayload = static function (MatchEntity $match, array $sets, ?MatchVideo $video = null): string {
     $setsPayload = array_map(
         static fn (MatchSet $set): array => [
             'setNumber' => $set->setNumber,
@@ -61,6 +57,8 @@ $encodeMatchPayload = static function (MatchEntity $match, array $sets): string 
         'isHome' => $match->isHome,
         'status' => $match->status,
         'notes' => $match->notes ?? '',
+        'youtubeUrl' => $video?->youtubeUrl ?? '',
+        'videoTitle' => $video?->title ?? '',
         'sets' => $setsPayload,
     ];
 
@@ -124,7 +122,7 @@ $selectedMatchIdAttr = $selectedMatch !== null ? (string) $selectedMatch->id : '
                 <?php if ($canManageMatches): ?>
                     <button
                         type="button"
-                        class="matches-btn matches-btn--primary matches-btn--sm matches-controls-card__add-desktop"
+                        class="matches-btn matches-btn--primary matches-btn--sm"
                         data-open-create-match
                     >
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -135,52 +133,6 @@ $selectedMatchIdAttr = $selectedMatch !== null ? (string) $selectedMatch->id : '
                     </button>
                 <?php endif; ?>
             </div>
-
-            <?php if ($canManageVideos && $selectedMatch !== null): ?>
-                <form
-                    class="match-quick-url-form"
-                    method="POST"
-                    action="<?= htmlspecialchars(sprintf('%s/matches/%d/videos', $routePrefix, $selectedMatch->id), ENT_QUOTES, 'UTF-8') ?>"
-                >
-                    <input type="hidden" name="_csrf_token" value="<?= htmlspecialchars($addVideoCsrfToken, ENT_QUOTES, 'UTF-8') ?>">
-                    <input type="hidden" name="return_to" value="matches">
-                    <input type="hidden" name="quick_add" value="1">
-                    <input type="hidden" name="camera_angle" value="main">
-
-                    <label class="match-quick-url-form__label" for="quick-youtube-url">LOAD FROM YOUTUBE URL</label>
-                    <div class="match-quick-url-form__row">
-                        <input
-                            id="quick-youtube-url"
-                            class="match-quick-url-form__input"
-                            type="url"
-                            name="youtube_url"
-                            required
-                            maxlength="255"
-                            placeholder="https://youtube.com/watch?v=..."
-                            value="<?= htmlspecialchars($quickVideoUrlValue, ENT_QUOTES, 'UTF-8') ?>"
-                        >
-                        <button type="submit" class="match-control-btn match-quick-url-form__submit">Load</button>
-                        <?php if ($canManageMatches): ?>
-                            <button
-                                type="button"
-                                class="matches-btn matches-btn--primary match-quick-url-form__add-mobile"
-                                data-open-create-match
-                            >
-                                + Match
-                            </button>
-                        <?php endif; ?>
-                    </div>
-                    <?php if (!empty($quickVideoError)): ?>
-                        <span class="matches-field__error"><?= htmlspecialchars($quickVideoError, ENT_QUOTES, 'UTF-8') ?></span>
-                    <?php endif; ?>
-                </form>
-            <?php elseif ($canManageMatches): ?>
-                <div class="match-quick-url-mobile-action">
-                    <button type="button" class="matches-btn matches-btn--primary matches-btn--sm" data-open-create-match>
-                        + Add Match
-                    </button>
-                </div>
-            <?php endif; ?>
 
             <form
                 class="matches-filter-compact"
@@ -249,15 +201,15 @@ $selectedMatchIdAttr = $selectedMatch !== null ? (string) $selectedMatch->id : '
                 <?php foreach ($matchSummaries as $summary): ?>
                     <?php
                     $match = $summary->match;
+                    $matchVideo = $videosByMatchId[$match->id] ?? null;
                     $isSelected = $selectedMatch !== null && $selectedMatch->id === $match->id;
-                    $hasVideos = $summary->videosCount > 0;
+                    $hasVideos = $matchVideo !== null;
                     $eyebrowClass = $isSelected
                         ? 'match-select-card__eyebrow--selected'
                         : ($hasVideos ? 'match-select-card__eyebrow--ready' : 'match-select-card__eyebrow--muted');
                     $eyebrowText = $isSelected
                         ? ($hasVideos ? 'SELECTED · YOUTUBE FEED' : 'SELECTED · NO VIDEO')
                         : ($hasVideos ? 'YOUTUBE FEED' : 'NO VIDEO');
-                    $feedLabel = $summary->videosCount === 1 ? '1 YouTube feed' : $summary->videosCount . ' YouTube feeds';
                     ?>
                     <article class="match-select-card<?= $isSelected ? ' is-selected' : '' ?>">
                         <div class="match-select-card__top">
@@ -282,7 +234,6 @@ $selectedMatchIdAttr = $selectedMatch !== null ? (string) $selectedMatch->id : '
                             <p class="match-select-card__meta">
                                 <?= htmlspecialchars($match->competition, ENT_QUOTES, 'UTF-8') ?>
                                 · <?= htmlspecialchars($match->scoreLabel(), ENT_QUOTES, 'UTF-8') ?>
-                                · <?= htmlspecialchars($feedLabel, ENT_QUOTES, 'UTF-8') ?>
                             </p>
                         </div>
 
@@ -303,7 +254,7 @@ $selectedMatchIdAttr = $selectedMatch !== null ? (string) $selectedMatch->id : '
                                         type="button"
                                         class="match-control-btn match-control-btn--xs"
                                         data-open-edit-match
-                                        data-match-payload="<?= $encodeMatchPayload($match, $summary->sets) ?>"
+                                        data-match-payload="<?= $encodeMatchPayload($match, $summary->sets, $matchVideo) ?>"
                                     >
                                         Edit
                                     </button>
@@ -371,7 +322,7 @@ $selectedMatchIdAttr = $selectedMatch !== null ? (string) $selectedMatch->id : '
                                 type="button"
                                 class="match-control-btn"
                                 data-open-edit-match
-                                data-match-payload="<?= $encodeMatchPayload($selectedMatch, $selectedMatchSets) ?>"
+                                data-match-payload="<?= $encodeMatchPayload($selectedMatch, $selectedMatchSets, $activeVideo) ?>"
                             >
                                 Edit Match &amp; Sets
                             </button>
@@ -389,35 +340,11 @@ $selectedMatchIdAttr = $selectedMatch !== null ? (string) $selectedMatch->id : '
                         <p class="video-empty-stage__title">No YouTube video linked yet</p>
                         <p class="video-empty-stage__sub">
                             <?= $canManageVideos
-                                ? 'Paste a YouTube Unlisted URL into the Load bar to attach this match recording.'
+                                ? 'Use Edit Match & Sets to attach a YouTube video URL to this match.'
                                 : 'No recording has been attached to this fixture yet.' ?>
                         </p>
                     </div>
                 <?php else: ?>
-                    <?php if (count($selectedMatchVideos) > 1): ?>
-                        <div class="video-angle-tabs" role="tablist" aria-label="Camera angles">
-                            <?php foreach ($selectedMatchVideos as $videoItem): ?>
-                                <?php $isActiveVideo = $videoItem->id === $activeVideo->id; ?>
-                                <a
-                                    href="<?= htmlspecialchars(sprintf('%s/matches?match=%d&video=%d', $routePrefix, $selectedMatch->id, $videoItem->id), ENT_QUOTES, 'UTF-8') ?>"
-                                    class="video-angle-tab<?= $isActiveVideo ? ' is-active' : '' ?>"
-                                    role="tab"
-                                    aria-selected="<?= $isActiveVideo ? 'true' : 'false' ?>"
-                                    data-video-switch
-                                    data-video-id="<?= (int) $videoItem->id ?>"
-                                    data-embed-url="<?= htmlspecialchars($videoItem->embedUrl(), ENT_QUOTES, 'UTF-8') ?>"
-                                    data-video-title="<?= htmlspecialchars($videoItem->title, ENT_QUOTES, 'UTF-8') ?>"
-                                    data-video-angle="<?= htmlspecialchars($videoItem->cameraAngleLabel(), ENT_QUOTES, 'UTF-8') ?>"
-                                    data-youtube-url="<?= htmlspecialchars($videoItem->youtubeUrl, ENT_QUOTES, 'UTF-8') ?>"
-                                    data-delete-url="<?= htmlspecialchars(sprintf('%s/matches/%d/videos/%d/delete', $routePrefix, $selectedMatch->id, $videoItem->id), ENT_QUOTES, 'UTF-8') ?>"
-                                >
-                                    <span class="video-angle-tab__angle"><?= htmlspecialchars($videoItem->cameraAngleLabel(), ENT_QUOTES, 'UTF-8') ?></span>
-                                    <span class="video-angle-tab__title"><?= htmlspecialchars($videoItem->title, ENT_QUOTES, 'UTF-8') ?></span>
-                                </a>
-                            <?php endforeach; ?>
-                        </div>
-                    <?php endif; ?>
-
                     <div class="video-stage">
                         <iframe
                             src="<?= htmlspecialchars($activeEmbedUrl, ENT_QUOTES, 'UTF-8') ?>"
@@ -431,14 +358,9 @@ $selectedMatchIdAttr = $selectedMatch !== null ? (string) $selectedMatch->id : '
 
                     <div class="video-active-meta">
                         <div class="video-active-meta__info">
-                            <strong class="video-active-meta__title" data-active-video-title>
+                            <strong class="video-active-meta__title">
                                 <?= htmlspecialchars($activeVideo->title, ENT_QUOTES, 'UTF-8') ?>
                             </strong>
-                            <div class="video-active-meta__tags">
-                                <span class="matches-pill" data-active-video-angle>
-                                    <?= htmlspecialchars($activeVideo->cameraAngleLabel(), ENT_QUOTES, 'UTF-8') ?>
-                                </span>
-                            </div>
                         </div>
                         <div class="video-active-meta__actions">
                             <a
@@ -446,7 +368,6 @@ $selectedMatchIdAttr = $selectedMatch !== null ? (string) $selectedMatch->id : '
                                 href="<?= htmlspecialchars($activeVideo->youtubeUrl, ENT_QUOTES, 'UTF-8') ?>"
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                data-active-video-external
                             >
                                 Open on YouTube
                             </a>
@@ -456,7 +377,6 @@ $selectedMatchIdAttr = $selectedMatch !== null ? (string) $selectedMatch->id : '
                                     method="POST"
                                     action="<?= htmlspecialchars(sprintf('%s/matches/%d/videos/%d/delete', $routePrefix, $selectedMatch->id, $activeVideo->id), ENT_QUOTES, 'UTF-8') ?>"
                                     data-confirm-delete="Remove this YouTube video link from the match?"
-                                    data-active-video-delete-form
                                 >
                                     <input type="hidden" name="_csrf_token" value="<?= htmlspecialchars($deleteVideoCsrfToken, ENT_QUOTES, 'UTF-8') ?>">
                                     <input type="hidden" name="return_to" value="matches">
@@ -507,11 +427,13 @@ $selectedMatchIdAttr = $selectedMatch !== null ? (string) $selectedMatch->id : '
         $editReturnTo = 'matches';
         $editInitialMatch = $selectedMatch;
         $editInitialSets = $selectedMatchSets;
+        $editInitialVideo = $activeVideo;
         if ($editMatchId !== null && $selectedMatch !== null && $editMatchId !== $selectedMatch->id) {
             foreach ($matchSummaries as $summary) {
                 if ($summary->match->id === $editMatchId) {
                     $editInitialMatch = $summary->match;
                     $editInitialSets = $summary->sets;
+                    $editInitialVideo = $videosByMatchId[$editMatchId] ?? null;
                     break;
                 }
             }

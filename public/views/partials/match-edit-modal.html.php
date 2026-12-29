@@ -1,6 +1,7 @@
 <?php
 use App\Model\MatchEntity;
 use App\Model\MatchSet;
+use App\Model\MatchVideo;
 
 /** @var string $routePrefix */
 /** @var string $editMatchCsrfToken */
@@ -12,6 +13,7 @@ use App\Model\MatchSet;
 /** @var string $editReturnTo */
 /** @var ?MatchEntity $editInitialMatch */
 /** @var list<MatchSet> $editInitialSets */
+/** @var ?MatchVideo $editInitialVideo */
 
 $setsByNumber = [];
 foreach ($editInitialSets as $setItem) {
@@ -48,6 +50,12 @@ $valStatus = $useSubmitted
 $valNotes = $useSubmitted
     ? (string) ($editFormValues['notes'] ?? '')
     : (string) ($editInitialMatch?->notes ?? '');
+$valYoutubeUrl = $useSubmitted
+    ? (string) ($editFormValues['youtube_url'] ?? '')
+    : (string) ($editInitialVideo?->youtubeUrl ?? '');
+$valVideoTitle = $useSubmitted
+    ? (string) ($editFormValues['video_title'] ?? '')
+    : (string) ($editInitialVideo?->title ?? '');
 ?>
 
 <div
@@ -90,6 +98,7 @@ $valNotes = $useSubmitted
             <input type="hidden" name="_csrf_token" value="<?= htmlspecialchars($editMatchCsrfToken, ENT_QUOTES, 'UTF-8') ?>">
             <input type="hidden" name="return_to" value="<?= htmlspecialchars($editReturnTo, ENT_QUOTES, 'UTF-8') ?>">
             <input type="hidden" name="sets_submitted" value="1">
+            <input type="hidden" name="video_submitted" value="1">
             <input type="hidden" name="status" value="<?= htmlspecialchars($valStatus, ENT_QUOTES, 'UTF-8') ?>">
             <input type="hidden" name="notes" value="<?= htmlspecialchars($valNotes, ENT_QUOTES, 'UTF-8') ?>">
 
@@ -178,6 +187,44 @@ $valNotes = $useSubmitted
                     <?php endif; ?>
                 </div>
             </div>
+
+            <fieldset class="match-modal__section">
+                <legend class="match-modal__legend">YouTube Video (optional)</legend>
+                <p class="match-modal__hint">
+                    Leave the URL blank to remove the linked video from this match.
+                </p>
+                <div class="match-modal__grid">
+                    <div class="matches-field match-modal__field--full">
+                        <label for="edit-youtube-url">YouTube Unlisted URL</label>
+                        <input
+                            id="edit-youtube-url"
+                            type="url"
+                            name="youtube_url"
+                            maxlength="255"
+                            placeholder="https://www.youtube.com/watch?v=..."
+                            value="<?= htmlspecialchars($valYoutubeUrl, ENT_QUOTES, 'UTF-8') ?>"
+                        >
+                        <?php if (!empty($editFormErrors['youtube_url'])): ?>
+                            <span class="matches-field__error"><?= htmlspecialchars($editFormErrors['youtube_url'], ENT_QUOTES, 'UTF-8') ?></span>
+                        <?php endif; ?>
+                    </div>
+
+                    <div class="matches-field match-modal__field--full">
+                        <label for="edit-video-title">Video Title (optional)</label>
+                        <input
+                            id="edit-video-title"
+                            type="text"
+                            name="video_title"
+                            maxlength="200"
+                            placeholder="e.g. Full Match Recording"
+                            value="<?= htmlspecialchars($valVideoTitle, ENT_QUOTES, 'UTF-8') ?>"
+                        >
+                        <?php if (!empty($editFormErrors['video_title'])): ?>
+                            <span class="matches-field__error"><?= htmlspecialchars($editFormErrors['video_title'], ENT_QUOTES, 'UTF-8') ?></span>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            </fieldset>
 
             <fieldset class="match-modal__section">
                 <legend class="match-modal__legend">Set Scores (Sets 1–5)</legend>

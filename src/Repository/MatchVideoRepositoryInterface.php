@@ -13,6 +13,12 @@ interface MatchVideoRepositoryInterface
      */
     public function findByMatchId(int $matchId): array;
 
+    /**
+     * @param list<int> $matchIds
+     * @return array<int, MatchVideo>
+     */
+    public function findPrimaryByMatchIds(array $matchIds): array;
+
     public function findByIdForClub(int $videoId, int $clubId): ?MatchVideo;
 
     public function create(
@@ -25,5 +31,15 @@ interface MatchVideoRepositoryInterface
         ?int $durationSeconds = null,
     ): MatchVideo;
 
+    public function replaceSingleForMatch(
+        int $matchId,
+        ?int $uploadedBy,
+        string $title,
+        string $youtubeUrl,
+        string $youtubeVideoId,
+    ): MatchVideo;
+
     public function delete(int $videoId, int $matchId): bool;
+
+    public function deleteAllForMatch(int $matchId): int;
 }

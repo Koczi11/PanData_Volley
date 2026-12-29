@@ -65,24 +65,14 @@ final class MatchVideoService
         $errors = [];
 
         $title = trim((string) ($input['title'] ?? ''));
-        $isQuickAdd = !empty($input['quick_add']);
-        if ($title === '' && $isQuickAdd) {
-            $title = mb_substr(sprintf('vs %s — YouTube Feed', $match->opponentName), 0, 200);
+        if ($title === '') {
+            $title = mb_substr(sprintf('vs %s — Match Recording', $match->opponentName), 0, 200);
         }
 
-        $cameraAngle = strtolower(trim((string) ($input['camera_angle'] ?? 'main')));
-        if ($cameraAngle === '') {
-            $cameraAngle = 'main';
-        }
         $rawUrl = trim((string) ($input['youtube_url'] ?? ''));
-        $rawDuration = trim((string) ($input['duration_seconds'] ?? ''));
 
         if (mb_strlen($title) < 2 || mb_strlen($title) > 200) {
             $errors['title'] = 'Video title must be between 2 and 200 characters.';
-        }
-
-        if (!in_array($cameraAngle, self::ALLOWED_CAMERA_ANGLES, true)) {
-            $errors['camera_angle'] = 'Select a valid camera angle.';
         }
 
         $videoId = '';
@@ -90,18 +80,6 @@ final class MatchVideoService
             $videoId = $this->youtube->extractVideoId($rawUrl);
         } catch (InvalidYouTubeUrlException $exception) {
             $errors['youtube_url'] = $exception->getMessage();
-        }
-
-        $durationSeconds = null;
-        if ($rawDuration !== '') {
-            $parsedDuration = filter_var($rawDuration, FILTER_VALIDATE_INT, [
-                'options' => ['min_range' => 1, 'max_range' => 43200],
-            ]);
-            if ($parsedDuration === false) {
-                $errors['duration_seconds'] = 'Duration must be between 1 and 43200 seconds.';
-            } else {
-                $durationSeconds = $parsedDuration;
-            }
         }
 
         if ($errors !== []) {
@@ -113,14 +91,12 @@ final class MatchVideoService
         $this->pdo->beginTransaction();
 
         try {
-            $video = $this->videos->create(
+            $video = $this->videos->replaceSingleForMatch(
                 matchId: $match->id,
                 uploadedBy: $actor->id,
                 title: $title,
-                cameraAngle: $cameraAngle,
                 youtubeUrl: $canonicalUrl,
                 youtubeVideoId: $videoId,
-                durationSeconds: $durationSeconds,
             );
 
             $this->auditLogs->log(
@@ -133,7 +109,6 @@ final class MatchVideoService
                 metadata: [
                     'match_id' => $match->id,
                     'youtube_video_id' => $video->youtubeVideoId,
-                    'camera_angle' => $video->cameraAngle,
                     'title' => $video->title,
                 ],
             );
@@ -141,19 +116,6 @@ final class MatchVideoService
             $this->pdo->commit();
 
             return $video;
-        } catch (\PDOException $exception) {
-            if ($this->pdo->inTransaction()) {
-                $this->pdo->rollBack();
-            }
-
-            if ((string) $exception->getCode() === '23505') {
-                throw new MatchVideoValidationException(
-                    'This YouTube video is already linked to this match.',
-                    ['youtube_url' => 'This YouTube video is already linked to this match.']
-                );
-            }
-
-            throw $exception;
         } catch (\Throwable $exception) {
             if ($this->pdo->inTransaction()) {
                 $this->pdo->rollBack();

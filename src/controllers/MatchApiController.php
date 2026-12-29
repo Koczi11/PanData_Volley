@@ -10,6 +10,7 @@ use App\Http\ForbiddenException;
 use App\Http\Request;
 use App\Model\MatchSummary;
 use App\Repository\MatchRepositoryInterface;
+use App\Repository\MatchVideoRepositoryInterface;
 use App\Security\AccessGuard;
 
 final class MatchApiController extends AppController
@@ -20,6 +21,7 @@ final class MatchApiController extends AppController
         private readonly AccessGuard $guard,
         private readonly Request $request,
         private readonly MatchRepositoryInterface $matches,
+        private readonly MatchVideoRepositoryInterface $matchVideos,
     ) {
     }
 
@@ -54,9 +56,16 @@ final class MatchApiController extends AppController
         $canManageVideos = $user->role !== UserRole::Player;
         $canCreateAnalysis = $user->role !== UserRole::Player;
 
+        $matchIds = array_map(
+            static fn (MatchSummary $summary): int => $summary->match->id,
+            $summaries,
+        );
+        $primaryVideos = $this->matchVideos->findPrimaryByMatchIds($matchIds);
+
         $serializedMatches = array_map(
-            static function (MatchSummary $summary) use ($routePrefix, $canCreateAnalysis): array {
+            static function (MatchSummary $summary) use ($routePrefix, $canCreateAnalysis, $primaryVideos): array {
                 $matchId = $summary->match->id;
+                $primaryVideo = $primaryVideos[$matchId] ?? null;
 
                 return array_merge($summary->toArray(), [
                     'selectUrl' => sprintf('%s/matches?match=%d', $routePrefix, $matchId),
@@ -65,6 +74,8 @@ final class MatchApiController extends AppController
                     'studioUrl' => $canCreateAnalysis ? sprintf('%s/analytics/%d/studio', $routePrefix, $matchId) : null,
                     'matchDateInput' => $summary->match->matchDate->format('Y-m-d\TH:i'),
                     'matchDateDay' => $summary->match->matchDate->format('Y-m-d'),
+                    'youtubeUrl' => $primaryVideo?->youtubeUrl ?? '',
+                    'videoTitle' => $primaryVideo?->title ?? '',
                 ]);
             },
             $summaries,

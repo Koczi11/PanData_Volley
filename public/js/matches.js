@@ -99,6 +99,8 @@
             isHome: Boolean(matchItem.isHome),
             status: matchItem.status ?? 'scheduled',
             notes: matchItem.notes ?? '',
+            youtubeUrl: matchItem.youtubeUrl ?? '',
+            videoTitle: matchItem.videoTitle ?? '',
             sets,
         });
     }
@@ -208,9 +210,8 @@
         title.appendChild(titleLink);
         body.appendChild(title);
 
-        const feedLabel = videosCount === 1 ? '1 YouTube feed' : `${videosCount} YouTube feeds`;
         const metaP = createEl('p', 'match-select-card__meta');
-        metaP.textContent = `${matchItem.competition} · ${matchItem.scoreLabel ?? '0:0'} · ${feedLabel}`;
+        metaP.textContent = `${matchItem.competition} · ${matchItem.scoreLabel ?? '0:0'}`;
         body.appendChild(metaP);
         article.appendChild(body);
 
@@ -450,57 +451,6 @@
         }
     }
 
-    function initVideoSwitcher() {
-        const tabs = Array.from(document.querySelectorAll('[data-video-switch]'));
-        const iframe = document.querySelector('[data-video-iframe]');
-        if (tabs.length === 0 || !(iframe instanceof HTMLIFrameElement)) {
-            return;
-        }
-
-        const titleEl = document.querySelector('[data-active-video-title]');
-        const angleEl = document.querySelector('[data-active-video-angle]');
-        const externalEl = document.querySelector('[data-active-video-external]');
-        const deleteFormEl = document.querySelector('[data-active-video-delete-form]');
-
-        tabs.forEach((tab) => {
-            tab.addEventListener('click', (event) => {
-                const embedUrl = tab.getAttribute('data-embed-url') ?? '';
-                if (!embedUrl.startsWith('https://www.youtube-nocookie.com/embed/')) {
-                    return;
-                }
-
-                event.preventDefault();
-                iframe.src = embedUrl;
-                iframe.title = tab.getAttribute('data-video-title') ?? 'Match recording';
-
-                if (titleEl instanceof HTMLElement) {
-                    titleEl.textContent = tab.getAttribute('data-video-title') ?? '';
-                }
-                if (angleEl instanceof HTMLElement) {
-                    angleEl.textContent = tab.getAttribute('data-video-angle') ?? '';
-                }
-                if (externalEl instanceof HTMLAnchorElement) {
-                    externalEl.href = tab.getAttribute('data-youtube-url') ?? '#';
-                }
-                const deleteUrl = tab.getAttribute('data-delete-url');
-                if (deleteFormEl instanceof HTMLFormElement && deleteUrl) {
-                    deleteFormEl.action = deleteUrl;
-                }
-
-                tabs.forEach((other) => {
-                    const active = other === tab;
-                    other.classList.toggle('is-active', active);
-                    other.setAttribute('aria-selected', active ? 'true' : 'false');
-                });
-
-                const href = tab.getAttribute('href');
-                if (href) {
-                    window.history.replaceState(null, '', href);
-                }
-            });
-        });
-    }
-
     function syncModalBodyScroll() {
         const anyOpen = Array.from(document.querySelectorAll('.match-modal')).some((m) => !m.hidden);
         document.body.classList.toggle('has-match-modal-open', anyOpen);
@@ -596,6 +546,8 @@
             setFieldValue('is_home', data.isHome ? 'home' : 'away');
             setFieldValue('status', data.status ?? 'scheduled');
             setFieldValue('notes', data.notes ?? '');
+            setFieldValue('youtube_url', data.youtubeUrl ?? '');
+            setFieldValue('video_title', data.videoTitle ?? '');
 
             for (let n = 1; n <= 5; n += 1) {
                 setFieldValue(`set_${n}_club_points`, '');
@@ -680,6 +632,5 @@
     initCreateMatchModal();
     initEditMatchModal();
     initMatchesFilter();
-    initVideoSwitcher();
     initDeleteConfirmation();
 })();

@@ -296,6 +296,7 @@ final class ContainerFactory
                 guard: $c->get(AccessGuard::class),
                 request: $c->get(Request::class),
                 matches: $c->get(MatchRepositoryInterface::class),
+                matchVideos: $c->get(MatchVideoRepositoryInterface::class),
             )
         );
 

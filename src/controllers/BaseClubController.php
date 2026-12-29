@@ -280,6 +280,9 @@ abstract class BaseClubController extends BaseRoleController
             'status' => $this->request->postString('status', 'scheduled'),
             'notes' => $this->request->postString('notes'),
             'sets_submitted' => $this->request->postBool('sets_submitted') ? '1' : '0',
+            'video_submitted' => $this->request->postBool('video_submitted') ? '1' : '0',
+            'youtube_url' => $this->request->postString('youtube_url'),
+            'video_title' => $this->request->postString('video_title'),
         ];
 
         for ($n = 1; $n <= 5; $n++) {
@@ -359,14 +362,9 @@ abstract class BaseClubController extends BaseRoleController
         $submittedToken = $this->request->header('x-csrf-token') ?? $this->request->postString('_csrf_token');
         $this->csrf->assertValid($submittedToken, 'match_video_add');
 
-        $quickAdd = $this->request->postBool('quick_add');
-
         $input = [
             'title' => $this->request->postString('title'),
-            'camera_angle' => $this->request->postString('camera_angle', 'main'),
             'youtube_url' => $this->request->postString('youtube_url'),
-            'duration_seconds' => $this->request->postString('duration_seconds'),
-            'quick_add' => $quickAdd,
         ];
 
         try {
@@ -384,15 +382,9 @@ abstract class BaseClubController extends BaseRoleController
                 return;
             }
 
-            $quickError = $exception->errors['youtube_url']
-                ?? $exception->errors['title']
-                ?? $exception->getMessage();
-
             $this->renderMatchesListPage(
                 user: $user,
                 selectedMatchId: $id,
-                quickVideoError: $quickError,
-                quickVideoUrlValue: $input['youtube_url'],
                 errorMessage: $exception->getMessage(),
                 statusCode: 422,
             );
@@ -403,7 +395,7 @@ abstract class BaseClubController extends BaseRoleController
             'club_matches_flash_success',
             sprintf('YouTube recording "%s" was linked to the match.', $video->title)
         );
-        $this->redirect(sprintf('%s/matches?match=%d&video=%d', $this->routePrefix(), $id, $video->id), 303);
+        $this->redirect(sprintf('%s/matches?match=%d', $this->routePrefix(), $id), 303);
     }
 
     public function deleteMatchVideo(int $id, int $videoId): void
@@ -849,8 +841,6 @@ abstract class BaseClubController extends BaseRoleController
         array $editFormErrors = [],
         array $editFormValues = [],
         bool $openEditModal = false,
-        ?string $quickVideoError = null,
-        string $quickVideoUrlValue = '',
         int $statusCode = 200,
     ): void {
         assert($user->clubId !== null);
@@ -892,19 +882,15 @@ abstract class BaseClubController extends BaseRoleController
             $selectedMatchSets = $matchSummaries[0]->sets;
         }
 
-        $selectedMatchVideos = $selectedMatch !== null
-            ? $this->matchVideos->findByMatchId($selectedMatch->id)
-            : [];
-        $selectedVideoId = $this->request->queryInt('video', null, 1);
-        $activeVideo = $selectedMatchVideos[0] ?? null;
-        if ($selectedVideoId !== null) {
-            foreach ($selectedMatchVideos as $candidate) {
-                if ($candidate->id === $selectedVideoId) {
-                    $activeVideo = $candidate;
-                    break;
-                }
-            }
+        $videoMatchIds = array_map(
+            static fn ($summary): int => $summary->match->id,
+            $matchSummaries,
+        );
+        if ($selectedMatch !== null && !in_array($selectedMatch->id, $videoMatchIds, true)) {
+            $videoMatchIds[] = $selectedMatch->id;
         }
+        $videosByMatchId = $this->matchVideos->findPrimaryByMatchIds($videoMatchIds);
+        $activeVideo = $selectedMatch !== null ? ($videosByMatchId[$selectedMatch->id] ?? null) : null;
 
         $activeEmbedUrl = $activeVideo !== null
             ? $this->youtubeService->buildEmbedUrl($activeVideo->youtubeVideoId)
@@ -925,7 +911,7 @@ abstract class BaseClubController extends BaseRoleController
                 'seasons' => $seasons,
                 'selectedMatch' => $selectedMatch,
                 'selectedMatchSets' => $selectedMatchSets,
-                'selectedMatchVideos' => $selectedMatchVideos,
+                'videosByMatchId' => $videosByMatchId,
                 'activeVideo' => $activeVideo,
                 'activeEmbedUrl' => $activeEmbedUrl,
                 'filterQuery' => $filters['search'],
@@ -938,9 +924,7 @@ abstract class BaseClubController extends BaseRoleController
                 'createMatchCsrfToken' => $canManageMatches ? $this->csrf->getToken('match_create') : '',
                 'editMatchCsrfToken' => $canManageMatches ? $this->csrf->getToken('match_edit') : '',
                 'deleteMatchCsrfToken' => $canManageMatches ? $this->csrf->getToken('match_delete') : '',
-                'addVideoCsrfToken' => $canManageVideos ? $this->csrf->getToken('match_video_add') : '',
                 'deleteVideoCsrfToken' => $canManageVideos ? $this->csrf->getToken('match_video_delete') : '',
-                'cameraAngles' => MatchVideoService::ALLOWED_CAMERA_ANGLES,
                 'matchStatuses' => MatchManagementService::ALLOWED_STATUSES,
                 'formErrors' => $formErrors,
                 'formValues' => $formValues,
@@ -949,8 +933,6 @@ abstract class BaseClubController extends BaseRoleController
                 'editMatchId' => $editMatchId ?? $selectedMatch?->id,
                 'editFormErrors' => $editFormErrors,
                 'editFormValues' => $editFormValues,
-                'quickVideoError' => $quickVideoError,
-                'quickVideoUrlValue' => $quickVideoUrlValue,
                 'flashSuccess' => is_string($flashSuccess) ? $flashSuccess : null,
                 'flashError' => is_string($flashError) ? $flashError : null,
             ],

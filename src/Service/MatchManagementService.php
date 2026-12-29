@@ -55,21 +55,12 @@ final class MatchManagementService
         $rawYoutubeUrl = trim((string) ($input['youtube_url'] ?? ''));
         $videoId = null;
         $videoTitle = null;
-        $cameraAngle = 'main';
 
         if ($rawYoutubeUrl !== '') {
             try {
                 $videoId = $this->youtube->extractVideoId($rawYoutubeUrl);
             } catch (InvalidYouTubeUrlException $exception) {
                 $errors['youtube_url'] = $exception->getMessage();
-            }
-
-            $cameraAngle = strtolower(trim((string) ($input['camera_angle'] ?? 'main')));
-            if ($cameraAngle === '') {
-                $cameraAngle = 'main';
-            }
-            if (!in_array($cameraAngle, MatchVideoService::ALLOWED_CAMERA_ANGLES, true)) {
-                $errors['camera_angle'] = 'Select a valid camera angle.';
             }
 
             $rawVideoTitle = trim((string) ($input['video_title'] ?? ''));
@@ -125,7 +116,7 @@ final class MatchManagementService
                     matchId: $match->id,
                     uploadedBy: $actor->id,
                     title: $videoTitle,
-                    cameraAngle: $cameraAngle,
+                    cameraAngle: 'main',
                     youtubeUrl: $this->youtube->normalizeWatchUrl($videoId),
                     youtubeVideoId: $videoId,
                     durationSeconds: null,
@@ -141,7 +132,6 @@ final class MatchManagementService
                     metadata: [
                         'match_id' => $match->id,
                         'youtube_video_id' => $video->youtubeVideoId,
-                        'camera_angle' => $video->cameraAngle,
                         'title' => $video->title,
                     ],
                 );
@@ -201,6 +191,29 @@ final class MatchManagementService
             $validatedSets = $this->validateSetsInput($input, $errors);
         }
 
+        $syncVideo = !empty($input['video_submitted']) || array_key_exists('youtube_url', $input);
+        $rawYoutubeUrl = trim((string) ($input['youtube_url'] ?? ''));
+        $videoId = null;
+        $videoTitle = null;
+
+        if ($syncVideo && $rawYoutubeUrl !== '') {
+            try {
+                $videoId = $this->youtube->extractVideoId($rawYoutubeUrl);
+            } catch (InvalidYouTubeUrlException $exception) {
+                $errors['youtube_url'] = $exception->getMessage();
+            }
+
+            $rawVideoTitle = trim((string) ($input['video_title'] ?? ''));
+            if ($rawVideoTitle === '') {
+                $defaultTitle = sprintf('vs %s — Match Recording', $fixture['opponent_name'] !== '' ? $fixture['opponent_name'] : 'Opponent');
+                $videoTitle = mb_substr($defaultTitle, 0, 200);
+            } elseif (mb_strlen($rawVideoTitle) < 2 || mb_strlen($rawVideoTitle) > 200) {
+                $errors['video_title'] = 'Video title must be between 2 and 200 characters.';
+            } else {
+                $videoTitle = $rawVideoTitle;
+            }
+        }
+
         if ($errors !== []) {
             throw new MatchValidationException('Please correct the highlighted fields.', $errors);
         }
@@ -229,6 +242,20 @@ final class MatchManagementService
 
             if ($syncSets) {
                 $this->matches->replaceSetsForMatch($existing->id, $validatedSets);
+            }
+
+            if ($syncVideo) {
+                if ($videoId !== null && $videoTitle !== null) {
+                    $this->videos->replaceSingleForMatch(
+                        matchId: $existing->id,
+                        uploadedBy: $actor->id,
+                        title: $videoTitle,
+                        youtubeUrl: $this->youtube->normalizeWatchUrl($videoId),
+                        youtubeVideoId: $videoId,
+                    );
+                } elseif (!empty($input['video_submitted'])) {
+                    $this->videos->deleteAllForMatch($existing->id);
+                }
             }
 
             $updated = $this->matches->findByIdForClub($existing->id, $actor->clubId) ?? $updatedRow;

@@ -1,23 +1,12 @@
 <?php
 /** @var string $routePrefix */
 /** @var string $createMatchCsrfToken */
-/** @var list<string> $cameraAngles */
 /** @var list<string> $matchStatuses */
 /** @var array<string, string> $formErrors */
 /** @var array<string, string> $formValues */
 /** @var bool $openCreateForm */
 
-$createAngleLabels = [
-    'main' => 'Main Court',
-    'behind_court' => 'Behind Court',
-    'sideline' => 'Sideline',
-    'tactical' => 'Tactical',
-    'broadcast' => 'Broadcast',
-    'other' => 'Other',
-];
-
 $selectedCreateHome = (string) ($formValues['is_home'] ?? 'home');
-$selectedCreateAngle = (string) ($formValues['camera_angle'] ?? 'main');
 ?>
 
 <div
@@ -148,7 +137,7 @@ $selectedCreateAngle = (string) ($formValues['camera_angle'] ?? 'main');
             </div>
 
             <fieldset class="match-modal__section">
-                <legend class="match-modal__legend">Initial YouTube Unlisted Video (optional)</legend>
+                <legend class="match-modal__legend">YouTube Video (optional)</legend>
                 <div class="match-modal__grid">
                     <div class="matches-field match-modal__field--full">
                         <label for="create-youtube-url">YouTube Unlisted URL</label>
@@ -165,32 +154,18 @@ $selectedCreateAngle = (string) ($formValues['camera_angle'] ?? 'main');
                         <?php endif; ?>
                     </div>
 
-                    <div class="matches-field">
+                    <div class="matches-field match-modal__field--full">
                         <label for="create-video-title">Video Title (optional)</label>
                         <input
                             id="create-video-title"
                             type="text"
                             name="video_title"
                             maxlength="200"
-                            placeholder="e.g. Full Match Broadcast"
+                            placeholder="e.g. Full Match Recording"
                             value="<?= htmlspecialchars((string) ($formValues['video_title'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"
                         >
                         <?php if (!empty($formErrors['video_title'])): ?>
                             <span class="matches-field__error"><?= htmlspecialchars($formErrors['video_title'], ENT_QUOTES, 'UTF-8') ?></span>
-                        <?php endif; ?>
-                    </div>
-
-                    <div class="matches-field">
-                        <label for="create-camera-angle">Camera Angle</label>
-                        <select id="create-camera-angle" name="camera_angle">
-                            <?php foreach ($cameraAngles as $angle): ?>
-                                <option value="<?= htmlspecialchars($angle, ENT_QUOTES, 'UTF-8') ?>" <?= $selectedCreateAngle === $angle ? 'selected' : '' ?>>
-                                    <?= htmlspecialchars($createAngleLabels[$angle] ?? ucfirst($angle), ENT_QUOTES, 'UTF-8') ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
-                        <?php if (!empty($formErrors['camera_angle'])): ?>
-                            <span class="matches-field__error"><?= htmlspecialchars($formErrors['camera_angle'], ENT_QUOTES, 'UTF-8') ?></span>
                         <?php endif; ?>
                     </div>
                 </div>
