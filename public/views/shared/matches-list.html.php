@@ -90,7 +90,7 @@ $buildSelectHref = static function (int $matchId) use ($routePrefix, $filterQuer
     return $routePrefix . '/matches?' . http_build_query($params);
 };
 
-$hasActiveFilters = $filterQuery !== '' || $filterSeason !== '' || $filterStatus !== 'all';
+$hasActiveFilters = $filterQuery !== '' || $filterSeason !== '';
 $selectedMatchIdAttr = $selectedMatch !== null ? (string) $selectedMatch->id : '';
 ?>
 
@@ -195,19 +195,19 @@ $selectedMatchIdAttr = $selectedMatch !== null ? (string) $selectedMatch->id : '
                 data-can-manage-matches="<?= $canManageMatches ? 'true' : 'false' ?>"
                 data-delete-csrf-token="<?= htmlspecialchars($deleteMatchCsrfToken, ENT_QUOTES, 'UTF-8') ?>"
             >
-                <div class="matches-field">
-                    <label class="sr-only" for="matches-filter-q">Search opponent, competition or venue</label>
-                    <input
-                        id="matches-filter-q"
-                        type="search"
-                        name="q"
-                        placeholder="Search opponent, league, or venue..."
-                        value="<?= htmlspecialchars($filterQuery, ENT_QUOTES, 'UTF-8') ?>"
-                        data-matches-q
-                    >
-                </div>
-
                 <div class="matches-filter-compact__row">
+                    <div class="matches-field">
+                        <label class="sr-only" for="matches-filter-q">Search opponent, competition or venue</label>
+                        <input
+                            id="matches-filter-q"
+                            type="search"
+                            name="q"
+                            placeholder="Search opponent, league, or venue..."
+                            value="<?= htmlspecialchars($filterQuery, ENT_QUOTES, 'UTF-8') ?>"
+                            data-matches-q
+                        >
+                    </div>
+
                     <div class="matches-field">
                         <label class="sr-only" for="matches-filter-season">Season</label>
                         <select id="matches-filter-season" name="season" data-matches-season>
@@ -217,17 +217,6 @@ $selectedMatchIdAttr = $selectedMatch !== null ? (string) $selectedMatch->id : '
                                     <?= htmlspecialchars($seasonOption, ENT_QUOTES, 'UTF-8') ?>
                                 </option>
                             <?php endforeach; ?>
-                        </select>
-                    </div>
-
-                    <div class="matches-field">
-                        <label class="sr-only" for="matches-filter-status">Status</label>
-                        <select id="matches-filter-status" name="status" data-matches-status>
-                            <option value="all" <?= $filterStatus === 'all' ? 'selected' : '' ?>>All statuses</option>
-                            <option value="scheduled" <?= $filterStatus === 'scheduled' ? 'selected' : '' ?>>Scheduled</option>
-                            <option value="live" <?= $filterStatus === 'live' ? 'selected' : '' ?>>Live</option>
-                            <option value="finished" <?= $filterStatus === 'finished' ? 'selected' : '' ?>>Finished</option>
-                            <option value="cancelled" <?= $filterStatus === 'cancelled' ? 'selected' : '' ?>>Cancelled</option>
                         </select>
                     </div>
                 </div>
@@ -421,6 +410,7 @@ $selectedMatchIdAttr = $selectedMatch !== null ? (string) $selectedMatch->id : '
                                     data-video-angle="<?= htmlspecialchars($videoItem->cameraAngleLabel(), ENT_QUOTES, 'UTF-8') ?>"
                                     data-video-duration="<?= htmlspecialchars((string) ($videoItem->formattedDuration() ?? '—'), ENT_QUOTES, 'UTF-8') ?>"
                                     data-youtube-url="<?= htmlspecialchars($videoItem->youtubeUrl, ENT_QUOTES, 'UTF-8') ?>"
+                                    data-delete-url="<?= htmlspecialchars(sprintf('%s/matches/%d/videos/%d/delete', $routePrefix, $selectedMatch->id, $videoItem->id), ENT_QUOTES, 'UTF-8') ?>"
                                 >
                                     <span class="video-angle-tab__angle"><?= htmlspecialchars($videoItem->cameraAngleLabel(), ENT_QUOTES, 'UTF-8') ?></span>
                                     <span class="video-angle-tab__title"><?= htmlspecialchars($videoItem->title, ENT_QUOTES, 'UTF-8') ?></span>
@@ -449,60 +439,35 @@ $selectedMatchIdAttr = $selectedMatch !== null ? (string) $selectedMatch->id : '
                                 <span class="matches-pill" data-active-video-angle>
                                     <?= htmlspecialchars($activeVideo->cameraAngleLabel(), ENT_QUOTES, 'UTF-8') ?>
                                 </span>
-                                <span class="matches-mono-tag">ID: <?= htmlspecialchars($activeVideo->youtubeVideoId, ENT_QUOTES, 'UTF-8') ?></span>
                                 <span class="matches-mono-tag" data-active-video-duration>
                                     Duration: <?= htmlspecialchars((string) ($activeVideo->formattedDuration() ?? '—'), ENT_QUOTES, 'UTF-8') ?>
                                 </span>
                             </div>
                         </div>
-                        <a
-                            class="match-control-btn"
-                            href="<?= htmlspecialchars($activeVideo->youtubeUrl, ENT_QUOTES, 'UTF-8') ?>"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            data-active-video-external
-                        >
-                            Open on YouTube
-                        </a>
-                    </div>
-                <?php endif; ?>
-
-                <!-- Linked feeds list inside player pane -->
-                <?php if ($selectedMatchVideos !== []): ?>
-                    <div class="video-list-block">
-                        <h3 class="video-list-block__heading">Linked Recordings (<?= count($selectedMatchVideos) ?>)</h3>
-                        <ul class="video-list">
-                            <?php foreach ($selectedMatchVideos as $videoItem): ?>
-                                <li class="video-list__item">
-                                    <div class="video-list__info">
-                                        <a
-                                            class="video-list__title"
-                                            href="<?= htmlspecialchars(sprintf('%s/matches?match=%d&video=%d', $routePrefix, $selectedMatch->id, $videoItem->id), ENT_QUOTES, 'UTF-8') ?>"
-                                        >
-                                            <?= htmlspecialchars($videoItem->title, ENT_QUOTES, 'UTF-8') ?>
-                                        </a>
-                                        <div class="video-list__meta">
-                                            <span class="matches-pill"><?= htmlspecialchars($videoItem->cameraAngleLabel(), ENT_QUOTES, 'UTF-8') ?></span>
-                                            <span class="matches-mono-tag"><?= htmlspecialchars($videoItem->youtubeVideoId, ENT_QUOTES, 'UTF-8') ?></span>
-                                            <?php if ($videoItem->formattedDuration() !== null): ?>
-                                                <span class="matches-mono-tag"><?= htmlspecialchars($videoItem->formattedDuration(), ENT_QUOTES, 'UTF-8') ?></span>
-                                            <?php endif; ?>
-                                        </div>
-                                    </div>
-                                    <?php if ($canManageVideos): ?>
-                                        <form
-                                            method="POST"
-                                            action="<?= htmlspecialchars(sprintf('%s/matches/%d/videos/%d/delete', $routePrefix, $selectedMatch->id, $videoItem->id), ENT_QUOTES, 'UTF-8') ?>"
-                                            data-confirm-delete="Remove this YouTube video link from the match?"
-                                        >
-                                            <input type="hidden" name="_csrf_token" value="<?= htmlspecialchars($deleteVideoCsrfToken, ENT_QUOTES, 'UTF-8') ?>">
-                                            <input type="hidden" name="return_to" value="matches">
-                                            <button type="submit" class="match-delete-btn">Remove</button>
-                                        </form>
-                                    <?php endif; ?>
-                                </li>
-                            <?php endforeach; ?>
-                        </ul>
+                        <div class="video-active-meta__actions">
+                            <a
+                                class="match-control-btn"
+                                href="<?= htmlspecialchars($activeVideo->youtubeUrl, ENT_QUOTES, 'UTF-8') ?>"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                data-active-video-external
+                            >
+                                Open on YouTube
+                            </a>
+                            <?php if ($canManageVideos): ?>
+                                <form
+                                    class="video-active-meta__delete-form"
+                                    method="POST"
+                                    action="<?= htmlspecialchars(sprintf('%s/matches/%d/videos/%d/delete', $routePrefix, $selectedMatch->id, $activeVideo->id), ENT_QUOTES, 'UTF-8') ?>"
+                                    data-confirm-delete="Remove this YouTube video link from the match?"
+                                    data-active-video-delete-form
+                                >
+                                    <input type="hidden" name="_csrf_token" value="<?= htmlspecialchars($deleteVideoCsrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                                    <input type="hidden" name="return_to" value="matches">
+                                    <button type="submit" class="match-delete-btn">Remove</button>
+                                </form>
+                            <?php endif; ?>
+                        </div>
                     </div>
                 <?php endif; ?>
 
@@ -534,10 +499,6 @@ $selectedMatchIdAttr = $selectedMatch !== null ? (string) $selectedMatch->id : '
                                 </div>
                             <?php endforeach; ?>
                         </div>
-                    <?php endif; ?>
-
-                    <?php if ($selectedMatch->notes !== null && $selectedMatch->notes !== ''): ?>
-                        <p class="match-notes"><?= htmlspecialchars($selectedMatch->notes, ENT_QUOTES, 'UTF-8') ?></p>
                     <?php endif; ?>
                 </div>
             <?php endif; ?>

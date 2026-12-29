@@ -461,6 +461,7 @@
         const angleEl = document.querySelector('[data-active-video-angle]');
         const durationEl = document.querySelector('[data-active-video-duration]');
         const externalEl = document.querySelector('[data-active-video-external]');
+        const deleteFormEl = document.querySelector('[data-active-video-delete-form]');
 
         tabs.forEach((tab) => {
             tab.addEventListener('click', (event) => {
@@ -484,6 +485,10 @@
                 }
                 if (externalEl instanceof HTMLAnchorElement) {
                     externalEl.href = tab.getAttribute('data-youtube-url') ?? '#';
+                }
+                const deleteUrl = tab.getAttribute('data-delete-url');
+                if (deleteFormEl instanceof HTMLFormElement && deleteUrl) {
+                    deleteFormEl.action = deleteUrl;
                 }
 
                 tabs.forEach((other) => {

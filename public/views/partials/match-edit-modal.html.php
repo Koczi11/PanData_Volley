@@ -13,13 +13,6 @@ use App\Model\MatchSet;
 /** @var ?MatchEntity $editInitialMatch */
 /** @var list<MatchSet> $editInitialSets */
 
-$editStatusLabels = [
-    'scheduled' => 'Scheduled',
-    'live' => 'Live',
-    'finished' => 'Finished',
-    'cancelled' => 'Cancelled',
-];
-
 $setsByNumber = [];
 foreach ($editInitialSets as $setItem) {
     $setsByNumber[$setItem->setNumber] = $setItem;
@@ -74,9 +67,6 @@ $valNotes = $useSubmitted
                 <h2 id="match-edit-modal-title" class="match-modal__title" data-edit-modal-title>
                     Edit Match &amp; Sets
                 </h2>
-                <p class="match-modal__subtitle">
-                    Update fixture details and set scores. Overall set score is recalculated automatically in PostgreSQL.
-                </p>
             </div>
             <button
                 type="button"
@@ -100,6 +90,8 @@ $valNotes = $useSubmitted
             <input type="hidden" name="_csrf_token" value="<?= htmlspecialchars($editMatchCsrfToken, ENT_QUOTES, 'UTF-8') ?>">
             <input type="hidden" name="return_to" value="<?= htmlspecialchars($editReturnTo, ENT_QUOTES, 'UTF-8') ?>">
             <input type="hidden" name="sets_submitted" value="1">
+            <input type="hidden" name="status" value="<?= htmlspecialchars($valStatus, ENT_QUOTES, 'UTF-8') ?>">
+            <input type="hidden" name="notes" value="<?= htmlspecialchars($valNotes, ENT_QUOTES, 'UTF-8') ?>">
 
             <div class="match-modal__grid">
                 <div class="matches-field">
@@ -183,33 +175,6 @@ $valNotes = $useSubmitted
                     </select>
                     <?php if (!empty($editFormErrors['is_home'])): ?>
                         <span class="matches-field__error"><?= htmlspecialchars($editFormErrors['is_home'], ENT_QUOTES, 'UTF-8') ?></span>
-                    <?php endif; ?>
-                </div>
-
-                <div class="matches-field">
-                    <label for="edit-status">Match Status</label>
-                    <select id="edit-status" name="status">
-                        <?php foreach ($matchStatuses as $st): ?>
-                            <option value="<?= htmlspecialchars($st, ENT_QUOTES, 'UTF-8') ?>" <?= $valStatus === $st ? 'selected' : '' ?>>
-                                <?= htmlspecialchars($editStatusLabels[$st] ?? ucfirst($st), ENT_QUOTES, 'UTF-8') ?>
-                            </option>
-                        <?php endforeach; ?>
-                    </select>
-                    <?php if (!empty($editFormErrors['status'])): ?>
-                        <span class="matches-field__error"><?= htmlspecialchars($editFormErrors['status'], ENT_QUOTES, 'UTF-8') ?></span>
-                    <?php endif; ?>
-                </div>
-
-                <div class="matches-field match-modal__field--full">
-                    <label for="edit-notes">Notes (optional)</label>
-                    <textarea
-                        id="edit-notes"
-                        name="notes"
-                        rows="2"
-                        maxlength="2000"
-                    ><?= htmlspecialchars($valNotes, ENT_QUOTES, 'UTF-8') ?></textarea>
-                    <?php if (!empty($editFormErrors['notes'])): ?>
-                        <span class="matches-field__error"><?= htmlspecialchars($editFormErrors['notes'], ENT_QUOTES, 'UTF-8') ?></span>
                     <?php endif; ?>
                 </div>
             </div>

@@ -7,13 +7,6 @@
 /** @var array<string, string> $formValues */
 /** @var bool $openCreateForm */
 
-$createStatusLabels = [
-    'scheduled' => 'Scheduled',
-    'live' => 'Live',
-    'finished' => 'Finished',
-    'cancelled' => 'Cancelled',
-];
-
 $createAngleLabels = [
     'main' => 'Main Court',
     'behind_court' => 'Behind Court',
@@ -24,7 +17,6 @@ $createAngleLabels = [
 ];
 
 $selectedCreateHome = (string) ($formValues['is_home'] ?? 'home');
-$selectedCreateStatus = (string) ($formValues['status'] ?? 'scheduled');
 $selectedCreateAngle = (string) ($formValues['camera_angle'] ?? 'main');
 ?>
 
@@ -63,6 +55,7 @@ $selectedCreateAngle = (string) ($formValues['camera_angle'] ?? 'main');
             action="<?= htmlspecialchars($routePrefix . '/matches', ENT_QUOTES, 'UTF-8') ?>"
         >
             <input type="hidden" name="_csrf_token" value="<?= htmlspecialchars($createMatchCsrfToken, ENT_QUOTES, 'UTF-8') ?>">
+            <input type="hidden" name="status" value="scheduled">
 
             <div class="match-modal__grid">
                 <div class="matches-field">
@@ -150,34 +143,6 @@ $selectedCreateAngle = (string) ($formValues['camera_angle'] ?? 'main');
                     </select>
                     <?php if (!empty($formErrors['is_home'])): ?>
                         <span class="matches-field__error"><?= htmlspecialchars($formErrors['is_home'], ENT_QUOTES, 'UTF-8') ?></span>
-                    <?php endif; ?>
-                </div>
-
-                <div class="matches-field">
-                    <label for="create-status">Match Status</label>
-                    <select id="create-status" name="status">
-                        <?php foreach ($matchStatuses as $st): ?>
-                            <option value="<?= htmlspecialchars($st, ENT_QUOTES, 'UTF-8') ?>" <?= $selectedCreateStatus === $st ? 'selected' : '' ?>>
-                                <?= htmlspecialchars($createStatusLabels[$st] ?? ucfirst($st), ENT_QUOTES, 'UTF-8') ?>
-                            </option>
-                        <?php endforeach; ?>
-                    </select>
-                    <?php if (!empty($formErrors['status'])): ?>
-                        <span class="matches-field__error"><?= htmlspecialchars($formErrors['status'], ENT_QUOTES, 'UTF-8') ?></span>
-                    <?php endif; ?>
-                </div>
-
-                <div class="matches-field match-modal__field--full">
-                    <label for="create-notes">Notes (optional)</label>
-                    <textarea
-                        id="create-notes"
-                        name="notes"
-                        rows="2"
-                        maxlength="2000"
-                        placeholder="Scouting notes or match context..."
-                    ><?= htmlspecialchars((string) ($formValues['notes'] ?? ''), ENT_QUOTES, 'UTF-8') ?></textarea>
-                    <?php if (!empty($formErrors['notes'])): ?>
-                        <span class="matches-field__error"><?= htmlspecialchars($formErrors['notes'], ENT_QUOTES, 'UTF-8') ?></span>
                     <?php endif; ?>
                 </div>
             </div>
