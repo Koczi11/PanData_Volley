@@ -25,6 +25,8 @@ $assetUrl = static function (string $path) use ($publicDir): string {
     <title>
         <?= htmlspecialchars($pageTitle ?? 'Aplikacja', ENT_QUOTES, 'UTF-8') ?>
     </title>
+    <link rel="icon" type="image/svg+xml" href="<?= htmlspecialchars($assetUrl('/favicon.svg'), ENT_QUOTES, 'UTF-8') ?>">
+    <link rel="alternate icon" href="<?= htmlspecialchars($assetUrl('/favicon.ico'), ENT_QUOTES, 'UTF-8') ?>">
 
     <script>
         (function () {
