@@ -39,6 +39,7 @@ use App\Security\AuthService;
 use App\Security\CsrfTokenManager;
 use App\Security\SessionManager;
 use App\Service\AccountProfileService;
+use App\Service\ClubDashboardService;
 use App\Service\FileUploadService;
 use App\Service\MatchManagementService;
 use App\Service\MatchVideoService;
@@ -115,6 +116,18 @@ final class ContainerFactory
                 scheduleEvents: $c->get(ScheduleRepositoryInterface::class),
                 matches: $c->get(MatchRepositoryInterface::class),
                 auditLogs: $c->get(AuditLogRepositoryInterface::class),
+            )
+        );
+
+        $container->singleton(
+            ClubDashboardService::class,
+            static fn (Container $c): ClubDashboardService => new ClubDashboardService(
+                clubs: $c->get(ClubRepositoryInterface::class),
+                users: $c->get(UserRepositoryInterface::class),
+                matches: $c->get(MatchRepositoryInterface::class),
+                scheduleEvents: $c->get(ScheduleRepositoryInterface::class),
+                matchAnalysis: $c->get(MatchAnalysisRepositoryInterface::class),
+                scheduleService: $c->get(ScheduleService::class),
             )
         );
 
@@ -290,6 +303,7 @@ final class ContainerFactory
                     pdfReportService: $c->get(PdfReportService::class),
                     matchManagementService: $c->get(MatchManagementService::class),
                     scheduleService: $c->get(ScheduleService::class),
+                    clubDashboardService: $c->get(ClubDashboardService::class),
                 )
             );
         }

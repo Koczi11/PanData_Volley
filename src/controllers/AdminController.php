@@ -10,12 +10,16 @@ final class AdminController extends BaseClubController
 {
     public function index(): void
     {
-        $this->renderRolePage(
+        $user = $this->requireClubUser();
+        $dashboard = $this->clubDashboardService->buildAdminDashboard($user);
+
+        $this->renderClubHome(
+            user: $user,
             template: 'admin/home',
             pageTitle: 'PanData Volley - Club Admin Home',
-            activeNav: 'home',
             sectionTitle: 'Club Administration',
             sectionDescription: 'Manage club operations, staff and player accounts, match schedules, and club analytics.',
+            dashboard: $dashboard,
         );
     }
 

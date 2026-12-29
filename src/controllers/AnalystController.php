@@ -10,12 +10,16 @@ final class AnalystController extends BaseClubController
 {
     public function index(): void
     {
-        $this->renderRolePage(
+        $user = $this->requireClubUser();
+        $dashboard = $this->clubDashboardService->buildAnalystDashboard($user);
+
+        $this->renderClubHome(
+            user: $user,
             template: 'analyst/home',
             pageTitle: 'PanData Volley - Analyst Workspace',
-            activeNav: 'home',
             sectionTitle: 'Analyst Workspace',
             sectionDescription: 'Code volleyball rallies, synchronize match video timestamps, and publish telemetry reports.',
+            dashboard: $dashboard,
         );
     }
 

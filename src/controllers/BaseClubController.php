@@ -17,6 +17,7 @@ use App\Security\AccessGuard;
 use App\Security\CsrfTokenManager;
 use App\Security\SessionManager;
 use App\Service\AccountProfileService;
+use App\Service\ClubDashboardService;
 use App\Service\MatchManagementService;
 use App\Service\MatchValidationException;
 use App\Service\MatchVideoService;
@@ -45,6 +46,7 @@ abstract class BaseClubController extends BaseRoleController
         protected readonly PdfReportService $pdfReportService,
         protected readonly MatchManagementService $matchManagementService,
         protected readonly ScheduleService $scheduleService,
+        protected readonly ClubDashboardService $clubDashboardService,
     ) {
         parent::__construct($guard, $csrf, $session, $request, $accountProfileService);
     }
@@ -773,6 +775,31 @@ abstract class BaseClubController extends BaseRoleController
                 'flashError' => is_string($flashError) ? $flashError : null,
             ],
             statusCode: $statusCode,
+        );
+    }
+
+    /**
+     * @param array<string, mixed> $dashboard
+     */
+    protected function renderClubHome(
+        User $user,
+        string $template,
+        string $pageTitle,
+        string $sectionTitle,
+        string $sectionDescription,
+        array $dashboard,
+    ): void {
+        $this->render(
+            $template,
+            array_merge(
+                $this->buildShellVariables($user, $pageTitle, 'home', $sectionTitle, $sectionDescription),
+                [
+                    'stylesheets' => ['/css/app-shell.css', '/css/home.css'],
+                    'scripts' => ['/js/app-nav.js'],
+                    'dashboard' => $dashboard,
+                    'routePrefix' => $this->routePrefix(),
+                ],
+            ),
         );
     }
 

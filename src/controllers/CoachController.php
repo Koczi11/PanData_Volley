@@ -10,12 +10,16 @@ final class CoachController extends BaseClubController
 {
     public function index(): void
     {
-        $this->renderRolePage(
+        $user = $this->requireClubUser();
+        $dashboard = $this->clubDashboardService->buildCoachDashboard($user);
+
+        $this->renderClubHome(
+            user: $user,
             template: 'coach/home',
             pageTitle: 'PanData Volley - Coach Workspace',
-            activeNav: 'home',
             sectionTitle: 'Coach Workspace',
             sectionDescription: 'Prepare match lineups, review squad readiness, and study tactical performance.',
+            dashboard: $dashboard,
         );
     }
 
