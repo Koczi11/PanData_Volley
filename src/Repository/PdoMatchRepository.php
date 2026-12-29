@@ -330,6 +330,127 @@ final class PdoMatchRepository implements MatchRepositoryInterface
         return MatchEntity::fromRow($row);
     }
 
+    public function updateForClub(
+        int $matchId,
+        int $clubId,
+        string $opponentName,
+        string $competition,
+        string $season,
+        \DateTimeImmutable $matchDate,
+        ?string $location,
+        bool $isHome,
+        string $status,
+        ?string $notes,
+    ): ?MatchEntity {
+        $statement = $this->pdo->prepare(
+            'UPDATE matches
+                SET opponent_name = :opponent_name,
+                    competition   = :competition,
+                    season        = :season,
+                    match_date    = :match_date,
+                    location      = :location,
+                    is_home       = :is_home,
+                    status        = :status,
+                    notes         = :notes
+              WHERE id = :id AND club_id = :club_id
+             RETURNING id, club_id, opponent_name, competition, season, match_date,
+                       location, is_home, status, club_sets_won, opponent_sets_won,
+                       notes, created_by, created_at, updated_at'
+        );
+
+        $statement->bindValue(':id', $matchId, \PDO::PARAM_INT);
+        $statement->bindValue(':club_id', $clubId, \PDO::PARAM_INT);
+        $statement->bindValue(':opponent_name', $opponentName, \PDO::PARAM_STR);
+        $statement->bindValue(':competition', $competition, \PDO::PARAM_STR);
+        $statement->bindValue(':season', $season, \PDO::PARAM_STR);
+        $statement->bindValue(':match_date', $matchDate->format(\DateTimeInterface::ATOM), \PDO::PARAM_STR);
+
+        if ($location === null) {
+            $statement->bindValue(':location', null, \PDO::PARAM_NULL);
+        } else {
+            $statement->bindValue(':location', $location, \PDO::PARAM_STR);
+        }
+
+        $statement->bindValue(':is_home', $isHome, \PDO::PARAM_BOOL);
+        $statement->bindValue(':status', $status, \PDO::PARAM_STR);
+
+        if ($notes === null) {
+            $statement->bindValue(':notes', null, \PDO::PARAM_NULL);
+        } else {
+            $statement->bindValue(':notes', $notes, \PDO::PARAM_STR);
+        }
+
+        $statement->execute();
+
+        $row = $statement->fetch();
+        if (!is_array($row)) {
+            return null;
+        }
+
+        return MatchEntity::fromRow($row);
+    }
+
+    /**
+     * @param list<array{set_number: int, club_points: int, opponent_points: int, duration_minutes: ?int}> $sets
+     * @return list<MatchSet>
+     */
+    public function replaceSetsForMatch(int $matchId, array $sets): array
+    {
+        if ($sets === []) {
+            $deleteAll = $this->pdo->prepare(
+                'DELETE FROM match_sets WHERE match_id = :match_id'
+            );
+            $deleteAll->bindValue(':match_id', $matchId, \PDO::PARAM_INT);
+            $deleteAll->execute();
+
+            return [];
+        }
+
+        $placeholders = [];
+        $keepNumbers = [];
+        foreach (array_values($sets) as $index => $setData) {
+            $param = ':s' . $index;
+            $placeholders[] = $param;
+            $keepNumbers[$param] = (int) $setData['set_number'];
+        }
+
+        $deleteRemoved = $this->pdo->prepare(
+            'DELETE FROM match_sets
+              WHERE match_id = :match_id
+                AND set_number NOT IN (' . implode(', ', $placeholders) . ')'
+        );
+        $deleteRemoved->bindValue(':match_id', $matchId, \PDO::PARAM_INT);
+        foreach ($keepNumbers as $param => $setNumber) {
+            $deleteRemoved->bindValue($param, $setNumber, \PDO::PARAM_INT);
+        }
+        $deleteRemoved->execute();
+
+        $upsert = $this->pdo->prepare(
+            'INSERT INTO match_sets (match_id, set_number, club_points, opponent_points, duration_minutes)
+             VALUES (:match_id, :set_number, :club_points, :opponent_points, :duration_minutes)
+             ON CONFLICT (match_id, set_number)
+             DO UPDATE SET
+                 club_points = EXCLUDED.club_points,
+                 opponent_points = EXCLUDED.opponent_points,
+                 duration_minutes = EXCLUDED.duration_minutes'
+        );
+
+        foreach ($sets as $setData) {
+            $upsert->bindValue(':match_id', $matchId, \PDO::PARAM_INT);
+            $upsert->bindValue(':set_number', (int) $setData['set_number'], \PDO::PARAM_INT);
+            $upsert->bindValue(':club_points', (int) $setData['club_points'], \PDO::PARAM_INT);
+            $upsert->bindValue(':opponent_points', (int) $setData['opponent_points'], \PDO::PARAM_INT);
+            if ($setData['duration_minutes'] === null) {
+                $upsert->bindValue(':duration_minutes', null, \PDO::PARAM_NULL);
+            } else {
+                $upsert->bindValue(':duration_minutes', (int) $setData['duration_minutes'], \PDO::PARAM_INT);
+            }
+            $upsert->execute();
+        }
+
+        return $this->findSetsByMatchId($matchId);
+    }
+
     public function deleteForClub(int $matchId, int $clubId): bool
     {
         $statement = $this->pdo->prepare(

@@ -56,5 +56,24 @@ interface MatchRepositoryInterface
         ?int $createdBy,
     ): MatchEntity;
 
+    public function updateForClub(
+        int $matchId,
+        int $clubId,
+        string $opponentName,
+        string $competition,
+        string $season,
+        \DateTimeImmutable $matchDate,
+        ?string $location,
+        bool $isHome,
+        string $status,
+        ?string $notes,
+    ): ?MatchEntity;
+
+    /**
+     * @param list<array{set_number: int, club_points: int, opponent_points: int, duration_minutes: ?int}> $sets
+     * @return list<MatchSet>
+     */
+    public function replaceSetsForMatch(int $matchId, array $sets): array;
+
     public function deleteForClub(int $matchId, int $clubId): bool;
 }

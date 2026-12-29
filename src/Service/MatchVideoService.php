@@ -65,6 +65,11 @@ final class MatchVideoService
         $errors = [];
 
         $title = trim((string) ($input['title'] ?? ''));
+        $isQuickAdd = !empty($input['quick_add']);
+        if ($title === '' && $isQuickAdd) {
+            $title = mb_substr(sprintf('vs %s — YouTube Feed', $match->opponentName), 0, 200);
+        }
+
         $cameraAngle = strtolower(trim((string) ($input['camera_angle'] ?? 'main')));
         if ($cameraAngle === '') {
             $cameraAngle = 'main';
