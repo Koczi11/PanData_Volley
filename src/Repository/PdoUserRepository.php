@@ -160,14 +160,15 @@ final class PdoUserRepository implements UserRepositoryInterface
         string $lastName,
         string $preferredLocale,
         ?int $createdBy,
+        ?string $avatarPath = null,
     ): User {
         $statement = $this->pdo->prepare(
             <<<'SQL'
             INSERT INTO users (
-                role_id, club_id, email, password_hash, first_name, last_name, preferred_locale, is_active, created_by
+                role_id, club_id, email, password_hash, first_name, last_name, avatar_path, preferred_locale, is_active, created_by
             )
             VALUES (
-                :role_id, :club_id, :email, :password_hash, :first_name, :last_name, :preferred_locale, TRUE, :created_by
+                :role_id, :club_id, :email, :password_hash, :first_name, :last_name, :avatar_path, :preferred_locale, TRUE, :created_by
             )
             RETURNING id
             SQL
@@ -178,6 +179,7 @@ final class PdoUserRepository implements UserRepositoryInterface
         $statement->bindValue(':password_hash', $passwordHash, \PDO::PARAM_STR);
         $statement->bindValue(':first_name', trim($firstName), \PDO::PARAM_STR);
         $statement->bindValue(':last_name', trim($lastName), \PDO::PARAM_STR);
+        $statement->bindValue(':avatar_path', $avatarPath, $avatarPath === null ? \PDO::PARAM_NULL : \PDO::PARAM_STR);
         $statement->bindValue(':preferred_locale', trim($preferredLocale), \PDO::PARAM_STR);
         $statement->bindValue(':created_by', $createdBy, $createdBy === null ? \PDO::PARAM_NULL : \PDO::PARAM_INT);
         $statement->execute();
@@ -189,6 +191,66 @@ final class PdoUserRepository implements UserRepositoryInterface
         }
 
         return $created;
+    }
+
+    public function updateClubMember(
+        int $userId,
+        int $clubId,
+        int $roleId,
+        string $email,
+        string $firstName,
+        string $lastName,
+        string $preferredLocale,
+        ?string $avatarPath = null,
+        bool $updateAvatar = false,
+    ): ?User {
+        if ($updateAvatar) {
+            $statement = $this->pdo->prepare(
+                <<<'SQL'
+                UPDATE users
+                SET
+                    role_id = :role_id,
+                    email = :email,
+                    first_name = :first_name,
+                    last_name = :last_name,
+                    preferred_locale = :preferred_locale,
+                    avatar_path = :avatar_path
+                WHERE id = :id AND club_id = :club_id
+                RETURNING id
+                SQL
+            );
+            $statement->bindValue(':avatar_path', $avatarPath, $avatarPath === null ? \PDO::PARAM_NULL : \PDO::PARAM_STR);
+        } else {
+            $statement = $this->pdo->prepare(
+                <<<'SQL'
+                UPDATE users
+                SET
+                    role_id = :role_id,
+                    email = :email,
+                    first_name = :first_name,
+                    last_name = :last_name,
+                    preferred_locale = :preferred_locale
+                WHERE id = :id AND club_id = :club_id
+                RETURNING id
+                SQL
+            );
+        }
+
+        $statement->bindValue(':role_id', $roleId, \PDO::PARAM_INT);
+        $statement->bindValue(':email', mb_strtolower(trim($email)), \PDO::PARAM_STR);
+        $statement->bindValue(':first_name', trim($firstName), \PDO::PARAM_STR);
+        $statement->bindValue(':last_name', trim($lastName), \PDO::PARAM_STR);
+        $statement->bindValue(':preferred_locale', trim($preferredLocale), \PDO::PARAM_STR);
+        $statement->bindValue(':id', $userId, \PDO::PARAM_INT);
+        $statement->bindValue(':club_id', $clubId, \PDO::PARAM_INT);
+        $statement->execute();
+
+        $updatedId = $statement->fetchColumn();
+        if ($updatedId === false) {
+            return null;
+        }
+
+        return $this->findById((int) $updatedId);
     }
 
     /**

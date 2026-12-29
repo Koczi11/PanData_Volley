@@ -37,7 +37,20 @@ interface UserRepositoryInterface
         string $lastName,
         string $preferredLocale,
         ?int $createdBy,
+        ?string $avatarPath = null,
     ): User;
+
+    public function updateClubMember(
+        int $userId,
+        int $clubId,
+        int $roleId,
+        string $email,
+        string $firstName,
+        string $lastName,
+        string $preferredLocale,
+        ?string $avatarPath = null,
+        bool $updateAvatar = false,
+    ): ?User;
 
     /**
      * @return list<User>
