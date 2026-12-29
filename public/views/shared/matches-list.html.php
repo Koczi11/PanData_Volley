@@ -349,7 +349,7 @@ $selectedMatchIdAttr = $selectedMatch !== null ? (string) $selectedMatch->id : '
                         <iframe
                             src="<?= htmlspecialchars($activeEmbedUrl, ENT_QUOTES, 'UTF-8') ?>"
                             title="<?= htmlspecialchars($activeVideo->title, ENT_QUOTES, 'UTF-8') ?>"
-                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
                             referrerpolicy="strict-origin-when-cross-origin"
                             allowfullscreen
                             data-video-iframe

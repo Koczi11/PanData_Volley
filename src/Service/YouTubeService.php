@@ -99,7 +99,7 @@ final class YouTubeService
             throw new InvalidYouTubeUrlException('Invalid YouTube video identifier.');
         }
 
-        return 'https://www.youtube-nocookie.com/embed/' . $videoId . '?enablejsapi=1&rel=0';
+        return 'https://www.youtube-nocookie.com/embed/' . $videoId . '?enablejsapi=1&rel=0&playsinline=1';
     }
 
     /**

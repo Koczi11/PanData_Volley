@@ -39,7 +39,7 @@ final readonly class MatchVideo
 
     public function embedUrl(): string
     {
-        return sprintf('https://www.youtube-nocookie.com/embed/%s?enablejsapi=1&rel=0', rawurlencode($this->youtubeVideoId));
+        return sprintf('https://www.youtube-nocookie.com/embed/%s?enablejsapi=1&rel=0&playsinline=1', rawurlencode($this->youtubeVideoId));
     }
 
     public function cameraAngleLabel(): string
