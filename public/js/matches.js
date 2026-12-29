@@ -459,7 +459,6 @@
 
         const titleEl = document.querySelector('[data-active-video-title]');
         const angleEl = document.querySelector('[data-active-video-angle]');
-        const durationEl = document.querySelector('[data-active-video-duration]');
         const externalEl = document.querySelector('[data-active-video-external]');
         const deleteFormEl = document.querySelector('[data-active-video-delete-form]');
 
@@ -479,9 +478,6 @@
                 }
                 if (angleEl instanceof HTMLElement) {
                     angleEl.textContent = tab.getAttribute('data-video-angle') ?? '';
-                }
-                if (durationEl instanceof HTMLElement) {
-                    durationEl.textContent = `Duration: ${tab.getAttribute('data-video-duration') ?? '—'}`;
                 }
                 if (externalEl instanceof HTMLAnchorElement) {
                     externalEl.href = tab.getAttribute('data-youtube-url') ?? '#';

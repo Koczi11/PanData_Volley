@@ -408,7 +408,6 @@ $selectedMatchIdAttr = $selectedMatch !== null ? (string) $selectedMatch->id : '
                                     data-embed-url="<?= htmlspecialchars($videoItem->embedUrl(), ENT_QUOTES, 'UTF-8') ?>"
                                     data-video-title="<?= htmlspecialchars($videoItem->title, ENT_QUOTES, 'UTF-8') ?>"
                                     data-video-angle="<?= htmlspecialchars($videoItem->cameraAngleLabel(), ENT_QUOTES, 'UTF-8') ?>"
-                                    data-video-duration="<?= htmlspecialchars((string) ($videoItem->formattedDuration() ?? '—'), ENT_QUOTES, 'UTF-8') ?>"
                                     data-youtube-url="<?= htmlspecialchars($videoItem->youtubeUrl, ENT_QUOTES, 'UTF-8') ?>"
                                     data-delete-url="<?= htmlspecialchars(sprintf('%s/matches/%d/videos/%d/delete', $routePrefix, $selectedMatch->id, $videoItem->id), ENT_QUOTES, 'UTF-8') ?>"
                                 >
@@ -438,9 +437,6 @@ $selectedMatchIdAttr = $selectedMatch !== null ? (string) $selectedMatch->id : '
                             <div class="video-active-meta__tags">
                                 <span class="matches-pill" data-active-video-angle>
                                     <?= htmlspecialchars($activeVideo->cameraAngleLabel(), ENT_QUOTES, 'UTF-8') ?>
-                                </span>
-                                <span class="matches-mono-tag" data-active-video-duration>
-                                    Duration: <?= htmlspecialchars((string) ($activeVideo->formattedDuration() ?? '—'), ENT_QUOTES, 'UTF-8') ?>
                                 </span>
                             </div>
                         </div>
