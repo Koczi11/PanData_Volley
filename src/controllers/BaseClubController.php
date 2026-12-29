@@ -529,6 +529,7 @@ abstract class BaseClubController extends BaseRoleController
                 'scripts' => ['/js/app-nav.js', '/js/analysis-report.js'],
                 'headerBackHref' => $this->routePrefix() . '/analytics',
                 'headerBackLabel' => 'Back to Analytics',
+                'headerBackTitle' => $isPlayerView ? 'Player Card' : 'Match Report',
                 'hideMobileBottomNav' => true,
                 'routePrefix' => $this->routePrefix(),
                 'canCreateAnalysis' => $this->canCreateAnalysis(),

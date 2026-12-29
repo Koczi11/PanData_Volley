@@ -28,6 +28,7 @@ $backHref = isset($headerBackHref) && is_string($headerBackHref) && $headerBackH
     ? $headerBackHref
     : null;
 $backLabel = (string) ($headerBackLabel ?? 'Back');
+$backTitle = isset($headerBackTitle) && is_string($headerBackTitle) ? trim($headerBackTitle) : '';
 
 $mobileBackUrl = isset($mobileBackHref) && is_string($mobileBackHref) && $mobileBackHref !== ''
     ? $mobileBackHref
@@ -122,17 +123,22 @@ if ($hasBrandPngs) {
         </div>
 
         <?php if ($backHref !== null): ?>
-            <a
-                class="app-navbar__back"
-                href="<?= htmlspecialchars($backHref, ENT_QUOTES, 'UTF-8') ?>"
-                aria-label="<?= htmlspecialchars($backLabel, ENT_QUOTES, 'UTF-8') ?>"
-                title="<?= htmlspecialchars($backLabel, ENT_QUOTES, 'UTF-8') ?>"
-            >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M19 12H5"/>
-                    <path d="M12 19l-7-7 7-7"/>
-                </svg>
-            </a>
+            <div class="app-navbar__subview-back">
+                <a
+                    class="app-navbar__back"
+                    href="<?= htmlspecialchars($backHref, ENT_QUOTES, 'UTF-8') ?>"
+                    aria-label="<?= htmlspecialchars($backLabel, ENT_QUOTES, 'UTF-8') ?>"
+                    title="<?= htmlspecialchars($backLabel, ENT_QUOTES, 'UTF-8') ?>"
+                >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M19 12H5"/>
+                        <path d="M12 19l-7-7 7-7"/>
+                    </svg>
+                </a>
+                <?php if ($backTitle !== ''): ?>
+                    <span class="app-navbar__back-title"><?= htmlspecialchars($backTitle, ENT_QUOTES, 'UTF-8') ?></span>
+                <?php endif; ?>
+            </div>
         <?php else: ?>
             <nav
                 class="app-navbar__nav"

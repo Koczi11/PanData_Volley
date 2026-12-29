@@ -120,6 +120,17 @@ html[data-theme="dark"] .app-navbar__logo-img--dark {
     outline-offset: 0.125rem;
 }
 
+.app-navbar__subview-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-width: 0;
+}
+
+.app-navbar__back-title {
+    display: none;
+}
+
 .app-navbar__nav {
     display: flex;
     align-items: center;
@@ -455,6 +466,17 @@ html[data-theme="dark"] .app-navbar__logo-img--dark {
         width: 2rem;
         height: 2rem;
         border-radius: var(--radius-md);
+    }
+
+    .app-navbar__back-title {
+        display: inline;
+        font-size: 0.9375rem;
+        font-weight: 700;
+        line-height: 1.2;
+        color: var(--color-text);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 
     .app-navbar__nav {
