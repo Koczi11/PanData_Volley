@@ -335,7 +335,6 @@
             abortController = new AbortController();
 
             updateResetVisibility();
-            setFeedback('Loading club matches...', false);
 
             const queryString = params.toString();
             const requestUrl = queryString !== '' ? `${apiUrl}?${queryString}` : apiUrl;
