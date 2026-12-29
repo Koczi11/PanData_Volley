@@ -257,7 +257,7 @@ abstract class BaseClubController extends BaseRoleController
             'club_matches_flash_success',
             sprintf('Match vs %s was created.', $match->opponentName)
         );
-        $this->redirect(sprintf('%s/matches/%d', $this->routePrefix(), $match->id), 303);
+        $this->redirect(sprintf('%s/matches?match=%d', $this->routePrefix(), $match->id), 303);
     }
 
     public function editMatch(int $id): void
@@ -269,10 +269,6 @@ abstract class BaseClubController extends BaseRoleController
 
         $submittedToken = $this->request->header('x-csrf-token') ?? $this->request->postString('_csrf_token');
         $this->csrf->assertValid($submittedToken, 'match_edit');
-
-        $returnTo = strtolower(trim($this->request->postString('return_to', 'detail'))) === 'matches'
-            ? 'matches'
-            : 'detail';
 
         $input = [
             'opponent_name' => $this->request->postString('opponent_name'),
@@ -307,23 +303,10 @@ abstract class BaseClubController extends BaseRoleController
                 return;
             }
 
-            if ($returnTo === 'matches') {
-                $this->renderMatchesListPage(
-                    user: $user,
-                    selectedMatchId: $id,
-                    editMatchId: $id,
-                    editFormErrors: $exception->errors,
-                    editFormValues: $input,
-                    openEditModal: true,
-                    errorMessage: $exception->getMessage(),
-                    statusCode: 422,
-                );
-                return;
-            }
-
-            $this->renderMatchDetailPage(
+            $this->renderMatchesListPage(
                 user: $user,
-                matchId: $id,
+                selectedMatchId: $id,
+                editMatchId: $id,
                 editFormErrors: $exception->errors,
                 editFormValues: $input,
                 openEditModal: true,
@@ -338,10 +321,7 @@ abstract class BaseClubController extends BaseRoleController
             sprintf('Match vs %s (%s) was updated.', $updated->opponentName, $updated->scoreLabel())
         );
 
-        $redirectUrl = $returnTo === 'matches'
-            ? sprintf('%s/matches?match=%d', $this->routePrefix(), $updated->id)
-            : sprintf('%s/matches/%d', $this->routePrefix(), $updated->id);
-        $this->redirect($redirectUrl, 303);
+        $this->redirect(sprintf('%s/matches?match=%d', $this->routePrefix(), $updated->id), 303);
     }
 
     public function deleteMatch(int $id): void
@@ -366,7 +346,7 @@ abstract class BaseClubController extends BaseRoleController
     public function matchShow(int $id): void
     {
         $user = $this->requireClubUser();
-        $this->renderMatchDetailPage($user, $id);
+        $this->renderMatchesListPage(user: $user, selectedMatchId: $id);
     }
 
     public function addMatchVideo(int $id): void
@@ -379,9 +359,6 @@ abstract class BaseClubController extends BaseRoleController
         $submittedToken = $this->request->header('x-csrf-token') ?? $this->request->postString('_csrf_token');
         $this->csrf->assertValid($submittedToken, 'match_video_add');
 
-        $returnTo = strtolower(trim($this->request->postString('return_to', 'detail'))) === 'matches'
-            ? 'matches'
-            : 'detail';
         $quickAdd = $this->request->postBool('quick_add');
 
         $input = [
@@ -407,27 +384,15 @@ abstract class BaseClubController extends BaseRoleController
                 return;
             }
 
-            if ($returnTo === 'matches') {
-                $quickError = $exception->errors['youtube_url']
-                    ?? $exception->errors['title']
-                    ?? $exception->getMessage();
+            $quickError = $exception->errors['youtube_url']
+                ?? $exception->errors['title']
+                ?? $exception->getMessage();
 
-                $this->renderMatchesListPage(
-                    user: $user,
-                    selectedMatchId: $id,
-                    quickVideoError: $quickError,
-                    quickVideoUrlValue: $input['youtube_url'],
-                    errorMessage: $exception->getMessage(),
-                    statusCode: 422,
-                );
-                return;
-            }
-
-            $this->renderMatchDetailPage(
+            $this->renderMatchesListPage(
                 user: $user,
-                matchId: $id,
-                formErrors: $exception->errors,
-                formValues: $input,
+                selectedMatchId: $id,
+                quickVideoError: $quickError,
+                quickVideoUrlValue: $input['youtube_url'],
                 errorMessage: $exception->getMessage(),
                 statusCode: 422,
             );
@@ -438,10 +403,7 @@ abstract class BaseClubController extends BaseRoleController
             'club_matches_flash_success',
             sprintf('YouTube recording "%s" was linked to the match.', $video->title)
         );
-        $redirectUrl = $returnTo === 'matches'
-            ? sprintf('%s/matches?match=%d&video=%d', $this->routePrefix(), $id, $video->id)
-            : sprintf('%s/matches/%d?video=%d', $this->routePrefix(), $id, $video->id);
-        $this->redirect($redirectUrl, 303);
+        $this->redirect(sprintf('%s/matches?match=%d&video=%d', $this->routePrefix(), $id, $video->id), 303);
     }
 
     public function deleteMatchVideo(int $id, int $videoId): void
@@ -454,20 +416,13 @@ abstract class BaseClubController extends BaseRoleController
         $submittedToken = $this->request->header('x-csrf-token') ?? $this->request->postString('_csrf_token');
         $this->csrf->assertValid($submittedToken, 'match_video_delete');
 
-        $returnTo = strtolower(trim($this->request->postString('return_to', 'detail'))) === 'matches'
-            ? 'matches'
-            : 'detail';
-
         $removed = $this->matchVideoService->removeVideo($id, $videoId, $user, $this->request->clientIp);
 
         $this->session->flash(
             'club_matches_flash_success',
             sprintf('YouTube recording "%s" was removed from the match.', $removed->title)
         );
-        $redirectUrl = $returnTo === 'matches'
-            ? sprintf('%s/matches?match=%d', $this->routePrefix(), $id)
-            : sprintf('%s/matches/%d', $this->routePrefix(), $id);
-        $this->redirect($redirectUrl, 303);
+        $this->redirect(sprintf('%s/matches?match=%d', $this->routePrefix(), $id), 303);
     }
 
     public function analytics(): void
@@ -875,94 +830,6 @@ abstract class BaseClubController extends BaseRoleController
     {
         $normalized = strtolower(trim($rawView));
         return in_array($normalized, ScheduleService::ALLOWED_VIEWS, true) ? $normalized : 'week';
-    }
-
-    /**
-     * @param array<string, string> $formErrors
-     * @param array<string, string> $formValues
-     * @param array<string, string> $editFormErrors
-     * @param array<string, string> $editFormValues
-     */
-    private function renderMatchDetailPage(
-        User $user,
-        int $matchId,
-        array $formErrors = [],
-        array $formValues = [],
-        array $editFormErrors = [],
-        array $editFormValues = [],
-        bool $openEditModal = false,
-        ?string $errorMessage = null,
-        int $statusCode = 200,
-    ): void {
-        assert($user->clubId !== null);
-
-        $match = $this->matches->findByIdForClub($matchId, $user->clubId);
-        if ($match === null) {
-            throw new NotFoundException('Match not found.');
-        }
-
-        $sets = $this->matches->findSetsByMatchId($match->id);
-        $videos = $this->matchVideos->findByMatchId($match->id);
-        $selectedVideoId = $this->request->queryInt('video', null, 1);
-
-        $activeVideo = $videos[0] ?? null;
-        if ($selectedVideoId !== null) {
-            foreach ($videos as $candidate) {
-                if ($candidate->id === $selectedVideoId) {
-                    $activeVideo = $candidate;
-                    break;
-                }
-            }
-        }
-
-        $activeEmbedUrl = $activeVideo !== null
-            ? $this->youtubeService->buildEmbedUrl($activeVideo->youtubeVideoId)
-            : null;
-
-        $canManageMatches = $this->canManageMatches();
-        $canManageVideos = $this->canManageVideos();
-        $flashSuccess = $this->session->consumeFlash('club_matches_flash_success');
-        $flashError = $errorMessage ?? $this->session->consumeFlash('club_matches_flash_error');
-
-        $this->renderClubPage(
-            user: $user,
-            template: 'shared/match-video',
-            pageTitle: sprintf('PanData Volley - vs %s', $match->opponentName),
-            activeNav: 'matches',
-            sectionTitle: sprintf('vs %s', $match->opponentName),
-            sectionDescription: sprintf(
-                '%s · %s · %s',
-                $match->competition,
-                $match->season,
-                $match->matchDate->format('Y-m-d H:i')
-            ),
-            extraVariables: [
-                'match' => $match,
-                'sets' => $sets,
-                'videos' => $videos,
-                'activeVideo' => $activeVideo,
-                'activeEmbedUrl' => $activeEmbedUrl,
-                'routePrefix' => $this->routePrefix(),
-                'canManageMatches' => $canManageMatches,
-                'canManageVideos' => $canManageVideos,
-                'canCreateAnalysis' => $this->canCreateAnalysis(),
-                'cameraAngles' => MatchVideoService::ALLOWED_CAMERA_ANGLES,
-                'matchStatuses' => MatchManagementService::ALLOWED_STATUSES,
-                'formErrors' => $formErrors,
-                'formValues' => $formValues,
-                'openEditModal' => $openEditModal,
-                'editMatchId' => $match->id,
-                'editFormErrors' => $editFormErrors,
-                'editFormValues' => $editFormValues,
-                'flashSuccess' => is_string($flashSuccess) ? $flashSuccess : null,
-                'flashError' => is_string($flashError) ? $flashError : null,
-                'addVideoCsrfToken' => $canManageVideos ? $this->csrf->getToken('match_video_add') : '',
-                'deleteVideoCsrfToken' => $canManageVideos ? $this->csrf->getToken('match_video_delete') : '',
-                'editMatchCsrfToken' => $canManageMatches ? $this->csrf->getToken('match_edit') : '',
-                'deleteMatchCsrfToken' => $canManageMatches ? $this->csrf->getToken('match_delete') : '',
-            ],
-            statusCode: $statusCode,
-        );
     }
 
     /**

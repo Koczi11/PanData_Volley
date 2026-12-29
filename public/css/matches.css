@@ -1126,20 +1126,6 @@ html[data-theme="dark"] .match-select-card__eyebrow--ready {
     line-height: 1.35;
 }
 
-.match-select-card__status {
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    font-weight: 600;
-}
-
-.match-select-card__status--live {
-    color: var(--color-accent-text);
-}
-
-.match-select-card__status--cancelled {
-    color: var(--color-danger-text);
-}
-
 .match-select-card__sets {
     display: flex;
     flex-wrap: wrap;
@@ -1150,40 +1136,9 @@ html[data-theme="dark"] .match-select-card__eyebrow--ready {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-end;
     gap: 0.625rem;
     padding-top: 0.375rem;
-}
-
-.match-select-card__links {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.875rem;
-}
-
-.match-select-card__action-link {
-    font-size: 0.8125rem;
-    font-weight: 600;
-    color: var(--color-accent-text);
-    text-decoration: none;
-}
-
-.match-select-card__action-link:hover {
-    color: var(--color-primary);
-    text-decoration: underline;
-}
-
-.match-select-card__detail-link {
-    font-size: 0.8125rem;
-    font-weight: 500;
-    color: var(--color-muted);
-    text-decoration: none;
-}
-
-.match-select-card__detail-link:hover {
-    color: var(--color-text);
-    text-decoration: underline;
 }
 
 .match-select-card__staff-actions {
@@ -1322,46 +1277,6 @@ html[data-theme="dark"] .match-select-card__eyebrow--ready {
 .matches-player-sets__empty {
     font-size: 0.875rem;
     color: var(--color-muted);
-}
-
-/* Phase 2 Detail Page Header */
-.matches-detail-header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 1.25rem;
-    padding: 1.5rem;
-    border-radius: var(--radius-xl);
-    border: 0.0625rem solid var(--color-border);
-    background-color: var(--color-surface);
-}
-
-.matches-detail-header__body {
-    display: flex;
-    flex-direction: column;
-    gap: 0.375rem;
-    min-width: 0;
-}
-
-.matches-detail-header__title {
-    font-size: 1.5rem;
-    font-weight: 700;
-    line-height: 1.25;
-    color: var(--color-text);
-    word-break: break-word;
-}
-
-.matches-detail-header__side {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 0.75rem;
-}
-
-.matches-card--p2 {
-    border-radius: var(--radius-xl);
-    box-shadow: none;
 }
 
 /* Modals (Create Match & Edit Match + Sets) */
@@ -1537,10 +1452,6 @@ body.has-match-modal-open {
         grid-template-columns: minmax(17rem, 23rem) minmax(0, 1fr);
         gap: 1rem;
     }
-
-    .matches-detail-header__side {
-        align-items: flex-start;
-    }
 }
 
 /* Mobile Video-First Stacked Layout (<= 48rem / 768px — matches Figma 390px) */
@@ -1599,15 +1510,6 @@ body.has-match-modal-open {
 
     .match-select-card {
         padding: 0.9375rem 1rem;
-    }
-
-    .matches-detail-header {
-        padding: 1.125rem 1rem;
-        border-radius: var(--radius-lg);
-    }
-
-    .matches-detail-header__title {
-        font-size: 1.25rem;
     }
 
     .match-modal__dialog {

@@ -40,13 +40,6 @@ use App\Model\MatchVideo;
 
 $resolvedClubName = (string) ($clubName ?? 'Club');
 
-$statusLabelMap = [
-    'scheduled' => 'Scheduled',
-    'live' => 'Live',
-    'finished' => 'Finished',
-    'cancelled' => 'Cancelled',
-];
-
 $encodeMatchPayload = static function (MatchEntity $match, array $sets): string {
     $setsPayload = array_map(
         static fn (MatchSet $set): array => [
@@ -276,7 +269,6 @@ $selectedMatchIdAttr = $selectedMatch !== null ? (string) $selectedMatch->id : '
                         ? ($hasVideos ? 'SELECTED · YOUTUBE FEED' : 'SELECTED · NO VIDEO')
                         : ($hasVideos ? 'YOUTUBE FEED' : 'NO VIDEO');
                     $feedLabel = $summary->videosCount === 1 ? '1 YouTube feed' : $summary->videosCount . ' YouTube feeds';
-                    $statusLabel = $statusLabelMap[$match->status] ?? ucfirst($match->status);
                     ?>
                     <article class="match-select-card<?= $isSelected ? ' is-selected' : '' ?>">
                         <div class="match-select-card__top">
@@ -302,9 +294,6 @@ $selectedMatchIdAttr = $selectedMatch !== null ? (string) $selectedMatch->id : '
                                 <?= htmlspecialchars($match->competition, ENT_QUOTES, 'UTF-8') ?>
                                 · <?= htmlspecialchars($match->scoreLabel(), ENT_QUOTES, 'UTF-8') ?>
                                 · <?= htmlspecialchars($feedLabel, ENT_QUOTES, 'UTF-8') ?>
-                                <?php if ($match->status === 'live' || $match->status === 'cancelled'): ?>
-                                    · <span class="match-select-card__status match-select-card__status--<?= htmlspecialchars($match->status, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($statusLabel, ENT_QUOTES, 'UTF-8') ?></span>
-                                <?php endif; ?>
                             </p>
                         </div>
 
@@ -318,23 +307,8 @@ $selectedMatchIdAttr = $selectedMatch !== null ? (string) $selectedMatch->id : '
                             </div>
                         <?php endif; ?>
 
-                        <div class="match-select-card__footer">
-                            <div class="match-select-card__links">
-                                <?php if ($canCreateAnalysis): ?>
-                                    <a class="match-select-card__action-link" href="<?= htmlspecialchars(sprintf('%s/analytics/%d/studio', $routePrefix, $match->id), ENT_QUOTES, 'UTF-8') ?>">
-                                        Open in Studio
-                                    </a>
-                                <?php else: ?>
-                                    <a class="match-select-card__action-link" href="<?= htmlspecialchars(sprintf('%s/analytics/%d/report', $routePrefix, $match->id), ENT_QUOTES, 'UTF-8') ?>">
-                                        View Analysis
-                                    </a>
-                                <?php endif; ?>
-                                <a class="match-select-card__detail-link" href="<?= htmlspecialchars(sprintf('%s/matches/%d', $routePrefix, $match->id), ENT_QUOTES, 'UTF-8') ?>">
-                                    Details
-                                </a>
-                            </div>
-
-                            <?php if ($canManageMatches): ?>
+                        <?php if ($canManageMatches): ?>
+                            <div class="match-select-card__footer">
                                 <div class="match-select-card__staff-actions">
                                     <button
                                         type="button"
@@ -361,8 +335,8 @@ $selectedMatchIdAttr = $selectedMatch !== null ? (string) $selectedMatch->id : '
                                         </button>
                                     </form>
                                 </div>
-                            <?php endif; ?>
-                        </div>
+                            </div>
+                        <?php endif; ?>
                     </article>
                 <?php endforeach; ?>
             <?php endif; ?>
@@ -385,15 +359,6 @@ $selectedMatchIdAttr = $selectedMatch !== null ? (string) $selectedMatch->id : '
                     </div>
                 </div>
             <?php else: ?>
-                <?php
-                $selectedStatusLabel = $statusLabelMap[$selectedMatch->status] ?? ucfirst($selectedMatch->status);
-                $selectedStatusBadgeClass = match ($selectedMatch->status) {
-                    'finished' => 'matches-badge--success',
-                    'live' => 'matches-badge--action',
-                    'cancelled' => 'matches-badge--danger',
-                    default => 'matches-badge--muted',
-                };
-                ?>
                 <header class="matches-player-pane__header">
                     <div class="matches-player-pane__heading-group">
                         <span class="matches-player-pane__eyebrow">YOUTUBE MATCH PLAYER</span>
@@ -401,9 +366,6 @@ $selectedMatchIdAttr = $selectedMatch !== null ? (string) $selectedMatch->id : '
                             <?= htmlspecialchars($resolvedClubName, ENT_QUOTES, 'UTF-8') ?> vs <?= htmlspecialchars($selectedMatch->opponentName, ENT_QUOTES, 'UTF-8') ?>
                         </h2>
                         <div class="matches-player-pane__meta">
-                            <span class="matches-badge <?= htmlspecialchars($selectedStatusBadgeClass, ENT_QUOTES, 'UTF-8') ?>">
-                                <?= htmlspecialchars($selectedStatusLabel, ENT_QUOTES, 'UTF-8') ?>
-                            </span>
                             <span class="matches-pill"><?= $selectedMatch->isHome ? 'HOME' : 'AWAY' ?></span>
                             <span class="matches-mono-tag"><?= htmlspecialchars($selectedMatch->competition, ENT_QUOTES, 'UTF-8') ?></span>
                             <span class="matches-mono-tag"><?= htmlspecialchars($selectedMatch->season, ENT_QUOTES, 'UTF-8') ?></span>
@@ -414,8 +376,8 @@ $selectedMatchIdAttr = $selectedMatch !== null ? (string) $selectedMatch->id : '
                         </div>
                     </div>
 
-                    <div class="matches-player-pane__actions">
-                        <?php if ($canManageMatches): ?>
+                    <?php if ($canManageMatches): ?>
+                        <div class="matches-player-pane__actions">
                             <button
                                 type="button"
                                 class="match-control-btn"
@@ -424,19 +386,8 @@ $selectedMatchIdAttr = $selectedMatch !== null ? (string) $selectedMatch->id : '
                             >
                                 Edit Match &amp; Sets
                             </button>
-                        <?php endif; ?>
-                        <?php if ($canCreateAnalysis): ?>
-                            <a class="matches-btn matches-btn--primary matches-btn--sm" href="<?= htmlspecialchars(sprintf('%s/analytics/%d/studio', $routePrefix, $selectedMatch->id), ENT_QUOTES, 'UTF-8') ?>">
-                                Open in Studio
-                            </a>
-                        <?php endif; ?>
-                        <a class="match-control-btn" href="<?= htmlspecialchars(sprintf('%s/analytics/%d/report', $routePrefix, $selectedMatch->id), ENT_QUOTES, 'UTF-8') ?>">
-                            View Analysis
-                        </a>
-                        <a class="match-control-btn" href="<?= htmlspecialchars(sprintf('%s/matches/%d', $routePrefix, $selectedMatch->id), ENT_QUOTES, 'UTF-8') ?>">
-                            Full Page
-                        </a>
-                    </div>
+                        </div>
+                    <?php endif; ?>
                 </header>
 
                 <?php if ($activeVideo === null || $activeEmbedUrl === null): ?>

@@ -211,16 +211,6 @@
         const feedLabel = videosCount === 1 ? '1 YouTube feed' : `${videosCount} YouTube feeds`;
         const metaP = createEl('p', 'match-select-card__meta');
         metaP.textContent = `${matchItem.competition} · ${matchItem.scoreLabel ?? '0:0'} · ${feedLabel}`;
-        if (matchItem.status === 'live' || matchItem.status === 'cancelled') {
-            metaP.appendChild(document.createTextNode(' · '));
-            metaP.appendChild(
-                createEl(
-                    'span',
-                    `match-select-card__status match-select-card__status--${matchItem.status}`,
-                    statusLabels[matchItem.status] ?? matchItem.status
-                )
-            );
-        }
         body.appendChild(metaP);
         article.appendChild(body);
 
@@ -229,24 +219,8 @@
             article.appendChild(setChips);
         }
 
-        const footer = createEl('div', 'match-select-card__footer');
-        const links = createEl('div', 'match-select-card__links');
-        if (ctx.canCreateAnalysis && matchItem.studioUrl) {
-            const studioLink = createEl('a', 'match-select-card__action-link', 'Open in Studio');
-            studioLink.href = matchItem.studioUrl;
-            links.appendChild(studioLink);
-        } else {
-            const reportLink = createEl('a', 'match-select-card__action-link', 'View Analysis');
-            reportLink.href = matchItem.reportUrl;
-            links.appendChild(reportLink);
-        }
-
-        const detailLink = createEl('a', 'match-select-card__detail-link', 'Details');
-        detailLink.href = matchItem.matchUrl;
-        links.appendChild(detailLink);
-        footer.appendChild(links);
-
         if (ctx.canManageMatches) {
+            const footer = createEl('div', 'match-select-card__footer');
             const staffActions = createEl('div', 'match-select-card__staff-actions');
 
             const editBtn = createEl('button', 'match-control-btn match-control-btn--xs', 'Edit');
@@ -280,9 +254,9 @@
             }
 
             footer.appendChild(staffActions);
+            article.appendChild(footer);
         }
 
-        article.appendChild(footer);
         return article;
     }
 
