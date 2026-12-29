@@ -388,6 +388,10 @@ html[data-theme="dark"] .app-navbar__logo-img--dark {
     }
 }
 
+.app-navbar__mobile-context {
+    display: none;
+}
+
 /* ==========================================================================
    Mobile Breakpoint (<= 48rem / 768px)
    ========================================================================== */
@@ -395,6 +399,39 @@ html[data-theme="dark"] .app-navbar__logo-img--dark {
     .app-navbar__inner {
         height: var(--header-height-mobile);
         padding: 0 var(--container-padding-x);
+    }
+
+    .app-navbar__mobile-context {
+        display: flex;
+        align-items: center;
+        gap: 0.625rem;
+        min-width: 0;
+    }
+
+    .app-navbar__mobile-meta {
+        display: flex;
+        flex-direction: column;
+        gap: 0.0625rem;
+        min-width: 0;
+    }
+
+    .app-navbar__mobile-title {
+        font-size: 0.8125rem;
+        font-weight: 700;
+        line-height: 1.2;
+        color: var(--color-text);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .app-navbar__mobile-sub {
+        font-family: var(--font-mono);
+        font-size: 0.6875rem;
+        font-weight: 600;
+        line-height: 1.2;
+        color: var(--color-accent-text);
+        white-space: nowrap;
     }
 
     .app-navbar--subview .app-navbar__inner {

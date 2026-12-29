@@ -464,6 +464,19 @@ abstract class BaseClubController extends BaseRoleController
         $matchArr = $studioState['match'];
         $opponentName = (string) ($matchArr['opponentName'] ?? 'Opponent');
 
+        $sessionArr = is_array($studioState['session'] ?? null) ? $studioState['session'] : null;
+        $currentSet = (int) ($sessionArr['currentSet'] ?? 1);
+        $currentRotation = (int) ($sessionArr['currentRotation'] ?? 1);
+        $clubPts = 0;
+        $oppPts = 0;
+        foreach ($studioState['sets'] ?? [] as $setRow) {
+            if (is_array($setRow) && (int) ($setRow['setNumber'] ?? 0) === $currentSet) {
+                $clubPts = (int) ($setRow['clubPoints'] ?? 0);
+                $oppPts = (int) ($setRow['opponentPoints'] ?? 0);
+                break;
+            }
+        }
+
         $this->renderClubPage(
             user: $user,
             template: 'shared/analysis-studio',
@@ -474,9 +487,11 @@ abstract class BaseClubController extends BaseRoleController
             extraVariables: [
                 'stylesheets' => ['/css/app-shell.css', '/css/matches.css', '/css/analysis-studio.css'],
                 'scripts' => ['/js/app-nav.js', '/js/analysis-studio.js'],
-                'headerBackHref' => $this->routePrefix() . '/analytics',
-                'headerBackLabel' => 'Back to Analytics',
-                'hideMobileBottomNav' => true,
+                'mobileBackHref' => $this->routePrefix() . '/analytics',
+                'mobileBackLabel' => 'Back to Analytics',
+                'mobileHeaderTitle' => 'vs ' . $opponentName,
+                'mobileHeaderMeta' => sprintf('SET %d · %d:%d · R%d', $currentSet, $clubPts, $oppPts, $currentRotation),
+                'hideMobileBottomNav' => false,
                 'routePrefix' => $this->routePrefix(),
                 'studioState' => $studioState,
                 'studioCsrfToken' => $this->csrf->getToken('analysis_studio'),

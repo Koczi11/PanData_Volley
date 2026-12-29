@@ -29,6 +29,13 @@ $backHref = isset($headerBackHref) && is_string($headerBackHref) && $headerBackH
     : null;
 $backLabel = (string) ($headerBackLabel ?? 'Back');
 
+$mobileBackUrl = isset($mobileBackHref) && is_string($mobileBackHref) && $mobileBackHref !== ''
+    ? $mobileBackHref
+    : null;
+$mobileBackText = (string) ($mobileBackLabel ?? 'Back');
+$mobileTitleText = isset($mobileHeaderTitle) && is_string($mobileHeaderTitle) ? $mobileHeaderTitle : '';
+$mobileMetaText = isset($mobileHeaderMeta) && is_string($mobileHeaderMeta) ? $mobileHeaderMeta : '';
+
 $lightLogoFile = $publicRoot . '/assets/brand/pandata-logo-light.png';
 $darkLogoFile = $publicRoot . '/assets/brand/pandata-logo-dark.png';
 $hasBrandPngs = is_file($lightLogoFile) && is_file($darkLogoFile);
@@ -50,7 +57,7 @@ if ($hasBrandPngs) {
     <div class="app-navbar__inner">
         <div class="app-navbar__start">
             <a
-                class="app-navbar__brand<?= $backHref !== null ? ' app-navbar__brand--hide-mobile' : '' ?>"
+                class="app-navbar__brand<?= ($backHref !== null || $mobileBackUrl !== null) ? ' app-navbar__brand--hide-mobile' : '' ?>"
                 href="<?= htmlspecialchars($brandTarget, ENT_QUOTES, 'UTF-8') ?>"
                 aria-label="<?= htmlspecialchars('PanData Volley — ' . $consoleTag, ENT_QUOTES, 'UTF-8') ?>"
             >
@@ -87,6 +94,31 @@ if ($hasBrandPngs) {
                     </svg>
                 <?php endif; ?>
             </a>
+            <?php if ($backHref === null && $mobileBackUrl !== null): ?>
+                <div class="app-navbar__mobile-context">
+                    <a
+                        class="app-navbar__back"
+                        href="<?= htmlspecialchars($mobileBackUrl, ENT_QUOTES, 'UTF-8') ?>"
+                        aria-label="<?= htmlspecialchars($mobileBackText, ENT_QUOTES, 'UTF-8') ?>"
+                        title="<?= htmlspecialchars($mobileBackText, ENT_QUOTES, 'UTF-8') ?>"
+                    >
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M19 12H5"/>
+                            <path d="M12 19l-7-7 7-7"/>
+                        </svg>
+                    </a>
+                    <?php if ($mobileTitleText !== '' || $mobileMetaText !== ''): ?>
+                        <div class="app-navbar__mobile-meta">
+                            <?php if ($mobileTitleText !== ''): ?>
+                                <span class="app-navbar__mobile-title"><?= htmlspecialchars($mobileTitleText, ENT_QUOTES, 'UTF-8') ?></span>
+                            <?php endif; ?>
+                            <?php if ($mobileMetaText !== ''): ?>
+                                <span class="app-navbar__mobile-sub" data-mobile-studio-meta><?= htmlspecialchars($mobileMetaText, ENT_QUOTES, 'UTF-8') ?></span>
+                            <?php endif; ?>
+                        </div>
+                    <?php endif; ?>
+                </div>
+            <?php endif; ?>
         </div>
 
         <?php if ($backHref !== null): ?>
