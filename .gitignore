@@ -11,3 +11,6 @@ public/uploads/avatars/*
 !public/uploads/avatars/.gitkeep
 public/uploads/clubs/*
 !public/uploads/clubs/.gitkeep
+storage/logs/*.log
+!storage/logs/.gitkeep
+.phpunit.cache/
