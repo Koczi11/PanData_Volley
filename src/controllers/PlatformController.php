@@ -99,9 +99,9 @@ final class PlatformController extends BaseRoleController
                 search: '',
                 statusParam: 'all',
                 isActive: null,
-                formErrors: $exception->errors,
+                formErrors: array_map(fn (string $m): string => $this->transMsg($m), $exception->errors),
                 formValues: $input,
-                errorMessage: $exception->getMessage(),
+                errorMessage: $this->transMsg($exception->getMessage()),
                 statusCode: 422,
             );
             return;
@@ -109,7 +109,7 @@ final class PlatformController extends BaseRoleController
 
         $this->flashProvisionedResult(
             $result,
-            sprintf('Club "%s" and its initial Club Admin account were created.', $result->club->name)
+            $this->trans('flash.platform_club_created', ['name' => $result->club->name])
         );
         $this->redirect('/platform/clubs/' . $result->club->id, 303);
     }
@@ -151,9 +151,9 @@ final class PlatformController extends BaseRoleController
         } catch (PlatformValidationException $exception) {
             $this->renderClubDetailPage(
                 clubId: $id,
-                clubFormErrors: $exception->errors,
+                clubFormErrors: array_map(fn (string $m): string => $this->transMsg($m), $exception->errors),
                 clubFormValues: $input,
-                errorMessage: $exception->getMessage(),
+                errorMessage: $this->transMsg($exception->getMessage()),
                 statusCode: 422,
             );
             return;
@@ -161,7 +161,7 @@ final class PlatformController extends BaseRoleController
 
         $this->session->flash(
             'platform_flash_success',
-            sprintf('Club "%s" metadata was updated.', $updatedClub->name)
+            $this->trans('flash.platform_club_updated', ['name' => $updatedClub->name])
         );
         $this->redirect('/platform/clubs/' . $id, 303);
     }
@@ -205,12 +205,14 @@ final class PlatformController extends BaseRoleController
         try {
             $result = $this->platformService->createClubAdmin($input, $actor, $this->request->clientIp);
         } catch (PlatformValidationException $exception) {
+            $translatedErrors = array_map(fn (string $m): string => $this->transMsg($m), $exception->errors);
+            $translatedMessage = $this->transMsg($exception->getMessage());
             if ($redirectTarget !== null) {
                 $this->renderClubDetailPage(
                     clubId: $redirectTarget['clubId'],
-                    adminFormErrors: $exception->errors,
+                    adminFormErrors: $translatedErrors,
                     adminFormValues: $input,
-                    errorMessage: $exception->getMessage(),
+                    errorMessage: $translatedMessage,
                     statusCode: 422,
                 );
                 return;
@@ -222,9 +224,9 @@ final class PlatformController extends BaseRoleController
                 clubId: null,
                 statusParam: 'all',
                 isActive: null,
-                formErrors: $exception->errors,
+                formErrors: $translatedErrors,
                 formValues: $input,
-                errorMessage: $exception->getMessage(),
+                errorMessage: $translatedMessage,
                 statusCode: 422,
             );
             return;
@@ -232,7 +234,10 @@ final class PlatformController extends BaseRoleController
 
         $this->flashProvisionedResult(
             $result,
-            sprintf('Club Admin "%s" was provisioned for "%s".', $result->adminUser->email, $result->club->name)
+            $this->trans('flash.platform_admin_created', [
+                'email' => $result->adminUser->email,
+                'club' => $result->club->name,
+            ])
         );
         $this->redirect($redirectTarget !== null ? $redirectTarget['path'] : '/platform/admins', 303);
     }
@@ -582,6 +587,8 @@ final class PlatformController extends BaseRoleController
             'temporaryPassword' => $result->temporaryPassword,
             'inviteToken' => $result->inviteToken,
             'inviteExpiresAt' => $result->inviteExpiresAt->format('Y-m-d H:i T'),
+            'inviteEmailSent' => $result->inviteEmailSent,
+            'inviteUrl' => $result->inviteUrl,
         ]);
     }
 

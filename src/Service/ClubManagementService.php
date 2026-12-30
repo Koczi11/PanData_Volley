@@ -7,6 +7,7 @@ namespace App\Service;
 use App\Enum\UserRole;
 use App\Http\ForbiddenException;
 use App\Http\NotFoundException;
+use App\I18n\Translator;
 use App\Model\Club;
 use App\Model\ClubOverview;
 use App\Model\PlayerProfile;
@@ -65,6 +66,8 @@ final class ClubManagementService
         private readonly TokenRepositoryInterface $tokens,
         private readonly AuditLogRepositoryInterface $auditLogs,
         private readonly FileUploadService $fileUpload,
+        private readonly ?MailerInterface $mailer = null,
+        private readonly ?Translator $translator = null,
     ) {
     }
 
@@ -387,6 +390,19 @@ final class ClubManagementService
                 );
             }
 
+            $inviteSelector = bin2hex(random_bytes(16));
+            $inviteValidator = bin2hex(random_bytes(32));
+            $inviteTokenHash = hash('sha256', $inviteValidator);
+            $inviteExpiresAt = (new \DateTimeImmutable())->modify('+7 days');
+
+            $this->tokens->create(
+                userId: $created->id,
+                tokenType: PasswordResetService::INVITE_TOKEN_TYPE,
+                selector: $inviteSelector,
+                tokenHash: $inviteTokenHash,
+                expiresAt: $inviteExpiresAt,
+            );
+
             $this->auditLogs->log(
                 userId: $actor->id,
                 clubId: $clubId,
@@ -402,6 +418,28 @@ final class ClubManagementService
             );
 
             $this->pdo->commit();
+
+            if ($this->mailer !== null) {
+                $club = $this->clubs->findById($clubId);
+                $inviteUrl = $this->mailer->buildAppUrl(
+                    '/reset-password?selector=' . $inviteSelector . '&token=' . $inviteValidator
+                );
+                $roleLabel = $this->translator !== null
+                    ? $this->translator->withLocale($created->preferredLocale)->roleLabel($created->role)
+                    : $created->role->label();
+                $sent = $this->mailer->sendInviteEmail(
+                    recipientEmail: $created->email,
+                    recipientName: $created->fullName() !== '' ? $created->fullName() : $created->email,
+                    clubName: $club?->name ?? 'PanData Volley',
+                    roleLabel: $roleLabel,
+                    resetUrl: $inviteUrl,
+                    expiresAt: $inviteExpiresAt,
+                    locale: $created->preferredLocale,
+                );
+                if (!$sent) {
+                    error_log(sprintf('ClubManagementService failed to send invite email to user_id=%d', $created->id));
+                }
+            }
 
             return $created;
         } catch (\PDOException $exception) {

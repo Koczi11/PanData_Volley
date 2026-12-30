@@ -15,6 +15,8 @@ final readonly class ProvisionedAdminResult
         public string $temporaryPassword,
         public string $inviteToken,
         public \DateTimeImmutable $inviteExpiresAt,
+        public bool $inviteEmailSent = false,
+        public string $inviteUrl = '',
     ) {
     }
 }

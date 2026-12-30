@@ -7,6 +7,7 @@ namespace App\Service;
 use App\Enum\UserRole;
 use App\Http\BadRequestException;
 use App\Http\NotFoundException;
+use App\I18n\Translator;
 use App\Model\Club;
 use App\Model\User;
 use App\Repository\AuditLogRepositoryInterface;
@@ -26,6 +27,8 @@ final class PlatformManagementService
         private readonly UserRepositoryInterface $users,
         private readonly TokenRepositoryInterface $tokens,
         private readonly AuditLogRepositoryInterface $auditLogs,
+        private readonly ?MailerInterface $mailer = null,
+        private readonly ?Translator $translator = null,
     ) {
     }
 
@@ -139,12 +142,34 @@ final class PlatformManagementService
 
             $this->pdo->commit();
 
+            $inviteUrl = '';
+            $inviteEmailSent = false;
+            if ($this->mailer !== null) {
+                $inviteUrl = $this->mailer->buildAppUrl(
+                    '/reset-password?selector=' . $selector . '&token=' . $validator
+                );
+                $roleLabel = $this->translator !== null
+                    ? $this->translator->withLocale($adminLocale)->roleLabel(UserRole::ClubAdmin)
+                    : UserRole::ClubAdmin->label();
+                $inviteEmailSent = $this->mailer->sendInviteEmail(
+                    recipientEmail: $adminUser->email,
+                    recipientName: $adminUser->fullName() !== '' ? $adminUser->fullName() : $adminUser->email,
+                    clubName: $club->name,
+                    roleLabel: $roleLabel,
+                    resetUrl: $inviteUrl,
+                    expiresAt: $inviteExpiresAt,
+                    locale: $adminLocale,
+                );
+            }
+
             return new ProvisionedAdminResult(
                 club: $club,
                 adminUser: $adminUser,
                 temporaryPassword: $temporaryPassword,
                 inviteToken: $selector . ':' . $validator,
                 inviteExpiresAt: $inviteExpiresAt,
+                inviteEmailSent: $inviteEmailSent,
+                inviteUrl: $inviteUrl,
             );
         } catch (\PDOException $exception) {
             if ($this->pdo->inTransaction()) {
@@ -392,12 +417,34 @@ final class PlatformManagementService
 
             $this->pdo->commit();
 
+            $inviteUrl = '';
+            $inviteEmailSent = false;
+            if ($this->mailer !== null) {
+                $inviteUrl = $this->mailer->buildAppUrl(
+                    '/reset-password?selector=' . $selector . '&token=' . $validator
+                );
+                $roleLabel = $this->translator !== null
+                    ? $this->translator->withLocale($preferredLocale)->roleLabel(UserRole::ClubAdmin)
+                    : UserRole::ClubAdmin->label();
+                $inviteEmailSent = $this->mailer->sendInviteEmail(
+                    recipientEmail: $adminUser->email,
+                    recipientName: $adminUser->fullName() !== '' ? $adminUser->fullName() : $adminUser->email,
+                    clubName: $club->name,
+                    roleLabel: $roleLabel,
+                    resetUrl: $inviteUrl,
+                    expiresAt: $inviteExpiresAt,
+                    locale: $preferredLocale,
+                );
+            }
+
             return new ProvisionedAdminResult(
                 club: $club,
                 adminUser: $adminUser,
                 temporaryPassword: $temporaryPassword,
                 inviteToken: $selector . ':' . $validator,
                 inviteExpiresAt: $inviteExpiresAt,
+                inviteEmailSent: $inviteEmailSent,
+                inviteUrl: $inviteUrl,
             );
         } catch (\PDOException $exception) {
             if ($this->pdo->inTransaction()) {

@@ -4,20 +4,24 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Http\BadRequestException;
 use App\Http\Request;
 use App\Security\AccessGuard;
 use App\Security\AuthService;
 use App\Security\CsrfTokenManager;
-use App\Security\SessionManager;
+use App\Security\SessionInterface;
+use App\Service\PasswordResetService;
+use App\Service\PasswordResetValidationException;
 
 final class SecurityController extends AppController
 {
     public function __construct(
         private readonly AuthService $auth,
         private readonly CsrfTokenManager $csrf,
-        private readonly SessionManager $session,
+        private readonly SessionInterface $session,
         private readonly AccessGuard $guard,
         private readonly Request $request,
+        private readonly ?PasswordResetService $passwordReset = null,
     ) {
     }
 
@@ -34,7 +38,10 @@ final class SecurityController extends AppController
             $this->redirect($user->role->homePath());
         }
 
-        $this->renderLogin();
+        $flashSuccess = $this->session->consumeFlash('auth_flash_success');
+        $this->renderLogin(
+            flashSuccess: is_string($flashSuccess) ? $flashSuccess : null,
+        );
     }
 
     public function authenticate(): void
@@ -58,7 +65,7 @@ final class SecurityController extends AppController
 
         if (!$result->success || $result->user === null) {
             $this->renderLogin(
-                errorMessage: $result->errorMessage ?? 'Authentication failed.',
+                errorMessage: $this->transMsg($result->errorMessage ?? 'Authentication failed.'),
                 selectedRole: $role,
                 enteredEmail: $email,
                 rememberSession: $rememberSession,
@@ -83,6 +90,166 @@ final class SecurityController extends AppController
         $this->redirect('/', 303);
     }
 
+    public function forgotPassword(): void
+    {
+        $this->session->sendNoCacheHeaders();
+        $flashSuccess = $this->session->consumeFlash('forgot_password_flash_success');
+
+        $this->render('forgot-password', [
+            'pageTitle' => $this->trans('auth.forgot_title'),
+            'pageLang' => $this->currentLocale(),
+            'csrfToken' => $this->csrf->getToken('forgot_password'),
+            'enteredEmail' => '',
+            'formErrors' => [],
+            'errorMessage' => null,
+            'flashSuccess' => is_string($flashSuccess) ? $flashSuccess : null,
+            'hideDefaultThemeToggle' => true,
+            'bodyClass' => 'is-auth-page',
+        ]);
+    }
+
+    public function sendPasswordReset(): void
+    {
+        $this->session->sendNoCacheHeaders();
+        $this->csrf->assertValid($this->request->postString('_csrf_token'), 'forgot_password');
+
+        if ($this->passwordReset === null) {
+            throw new \RuntimeException('Password reset service is not configured.');
+        }
+
+        $email = trim($this->request->postString('email'));
+
+        try {
+            $this->passwordReset->requestReset(
+                email: $email,
+                ipAddress: $this->request->clientIp,
+                preferredLocale: $this->currentLocale(),
+            );
+        } catch (PasswordResetValidationException $exception) {
+            $this->render('forgot-password', [
+                'pageTitle' => $this->trans('auth.forgot_title'),
+                'pageLang' => $this->currentLocale(),
+                'csrfToken' => $this->csrf->getToken('forgot_password'),
+                'enteredEmail' => $email,
+                'formErrors' => array_map(fn (string $m): string => $this->transMsg($m), $exception->errors),
+                'errorMessage' => $this->transMsg($exception->getMessage()),
+                'flashSuccess' => null,
+                'hideDefaultThemeToggle' => true,
+                'bodyClass' => 'is-auth-page',
+            ], 422);
+            return;
+        }
+
+        $this->session->flash(
+            'forgot_password_flash_success',
+            $this->trans('auth.forgot_sent_message')
+        );
+        $this->redirect('/forgot-password', 303);
+    }
+
+    public function resetPassword(): void
+    {
+        $this->session->sendNoCacheHeaders();
+        if ($this->passwordReset === null) {
+            throw new \RuntimeException('Password reset service is not configured.');
+        }
+
+        $selector = trim((string) ($this->request->queryString('selector', '') ?? ''));
+        $token = trim((string) ($this->request->queryString('token', '') ?? ''));
+        $verified = $this->passwordReset->verifyToken($selector, $token);
+
+        $this->render('reset-password', [
+            'pageTitle' => $this->trans('auth.reset_title'),
+            'pageLang' => $this->currentLocale(),
+            'csrfToken' => $this->csrf->getToken('reset_password'),
+            'tokenValid' => $verified !== null,
+            'selector' => $selector,
+            'token' => $token,
+            'accountEmail' => $verified !== null ? $verified['user']->email : '',
+            'formErrors' => [],
+            'errorMessage' => null,
+            'hideDefaultThemeToggle' => true,
+            'bodyClass' => 'is-auth-page',
+        ], $verified !== null ? 200 : 400);
+    }
+
+    public function processPasswordReset(): void
+    {
+        $this->session->sendNoCacheHeaders();
+        $this->csrf->assertValid($this->request->postString('_csrf_token'), 'reset_password');
+
+        if ($this->passwordReset === null) {
+            throw new \RuntimeException('Password reset service is not configured.');
+        }
+
+        $selector = trim($this->request->postString('selector'));
+        $token = trim($this->request->postString('token'));
+        $newPassword = $this->request->postString('password');
+        $confirmPassword = $this->request->postString('password_confirmation');
+
+        $verified = $this->passwordReset->verifyToken($selector, $token);
+        if ($verified === null) {
+            $this->render('reset-password', [
+                'pageTitle' => $this->trans('auth.reset_title'),
+                'pageLang' => $this->currentLocale(),
+                'csrfToken' => $this->csrf->getToken('reset_password'),
+                'tokenValid' => false,
+                'selector' => '',
+                'token' => '',
+                'accountEmail' => '',
+                'formErrors' => [],
+                'errorMessage' => $this->trans('auth.reset_invalid_message'),
+                'hideDefaultThemeToggle' => true,
+                'bodyClass' => 'is-auth-page',
+            ], 400);
+            return;
+        }
+
+        try {
+            $this->passwordReset->completeReset(
+                selector: $selector,
+                validator: $token,
+                newPassword: $newPassword,
+                confirmPassword: $confirmPassword,
+                ipAddress: $this->request->clientIp,
+            );
+        } catch (PasswordResetValidationException $exception) {
+            $this->render('reset-password', [
+                'pageTitle' => $this->trans('auth.reset_title'),
+                'pageLang' => $this->currentLocale(),
+                'csrfToken' => $this->csrf->getToken('reset_password'),
+                'tokenValid' => true,
+                'selector' => $selector,
+                'token' => $token,
+                'accountEmail' => $verified['user']->email,
+                'formErrors' => array_map(fn (string $m): string => $this->transMsg($m), $exception->errors),
+                'errorMessage' => $this->transMsg($exception->getMessage()),
+                'hideDefaultThemeToggle' => true,
+                'bodyClass' => 'is-auth-page',
+            ], 422);
+            return;
+        } catch (BadRequestException) {
+            $this->render('reset-password', [
+                'pageTitle' => $this->trans('auth.reset_title'),
+                'pageLang' => $this->currentLocale(),
+                'csrfToken' => $this->csrf->getToken('reset_password'),
+                'tokenValid' => false,
+                'selector' => '',
+                'token' => '',
+                'accountEmail' => '',
+                'formErrors' => [],
+                'errorMessage' => $this->trans('auth.reset_invalid_message'),
+                'hideDefaultThemeToggle' => true,
+                'bodyClass' => 'is-auth-page',
+            ], 400);
+            return;
+        }
+
+        $this->csrf->regenerateToken('reset_password');
+        $this->session->flash('auth_flash_success', $this->trans('auth.reset_success'));
+        $this->redirect('/login', 303);
+    }
+
     public function me(): void
     {
         $user = $this->guard->requireAuthenticated(redirectBrowser: false);
@@ -94,16 +261,18 @@ final class SecurityController extends AppController
 
     private function renderLogin(
         ?string $errorMessage = null,
+        ?string $flashSuccess = null,
         string $selectedRole = '',
         string $enteredEmail = '',
         bool $rememberSession = false,
         int $statusCode = 200,
     ): void {
         $this->render('login', [
-            'pageTitle' => 'PanData Volley - Sign In',
-            'pageLang' => 'en',
-            'heroTitle' => 'Professional Analysis System',
+            'pageTitle' => $this->trans('auth.title'),
+            'pageLang' => $this->currentLocale(),
+            'heroTitle' => $this->trans('auth.hero_title'),
             'errorMessage' => $errorMessage,
+            'flashSuccess' => $flashSuccess,
             'selectedRole' => $selectedRole,
             'enteredEmail' => $enteredEmail,
             'rememberSession' => $rememberSession,
