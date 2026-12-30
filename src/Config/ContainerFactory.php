@@ -11,12 +11,14 @@ use App\Controller\AnalyticsApiController;
 use App\Controller\AppController;
 use App\Controller\BaseClubController;
 use App\Controller\CoachController;
+use App\Controller\LocaleController;
 use App\Controller\MatchApiController;
 use App\Controller\PlatformController;
 use App\Controller\PlayerController;
 use App\Controller\SecurityController;
 use App\Http\ErrorResponder;
 use App\Http\Request;
+use App\I18n\Translator;
 use App\Repository\AuditLogRepositoryInterface;
 use App\Repository\ClubRepositoryInterface;
 use App\Repository\MatchAnalysisRepositoryInterface;
@@ -41,13 +43,18 @@ use App\Routing;
 use App\Security\AccessGuard;
 use App\Security\AuthService;
 use App\Security\CsrfTokenManager;
+use App\Security\SessionInterface;
 use App\Security\SessionManager;
 use App\Service\AccountProfileService;
 use App\Service\ClubDashboardService;
 use App\Service\ClubManagementService;
+use App\Service\CronCleanupService;
 use App\Service\FileUploadService;
+use App\Service\MailerInterface;
+use App\Service\MailerService;
 use App\Service\MatchManagementService;
 use App\Service\MatchVideoService;
+use App\Service\PasswordResetService;
 use App\Service\PdfReportService;
 use App\Service\PlatformManagementService;
 use App\Service\RallyAnalysisService;
@@ -70,8 +77,78 @@ final class ContainerFactory
         $container->singleton(Request::class, static fn (): Request => $request ?? Request::fromGlobals());
 
         $container->singleton(
+            SessionManager::class,
+            static function (Container $c): SessionManager {
+                /** @var Request $req */
+                $req = $c->get(Request::class);
+
+                return new SessionManager(isSecure: $req->isHttps);
+            }
+        );
+
+        $container->singleton(
+            SessionInterface::class,
+            static fn (Container $c): SessionInterface => $c->get(SessionManager::class)
+        );
+
+        $container->singleton(
+            CsrfTokenManager::class,
+            static fn (Container $c): CsrfTokenManager => new CsrfTokenManager($c->get(SessionInterface::class))
+        );
+
+        $container->singleton(
+            Translator::class,
+            static function (Container $c) use ($normalizedRoot): Translator {
+                $translationsDir = $normalizedRoot . '/translations';
+                if (PHP_SAPI === 'cli') {
+                    return new Translator($translationsDir, Translator::DEFAULT_LOCALE);
+                }
+
+                /** @var SessionInterface $session */
+                $session = $c->get(SessionInterface::class);
+                /** @var Request $req */
+                $req = $c->get(Request::class);
+
+                $sessionRaw = $session->get(Translator::SESSION_KEY);
+                $sessionLocale = is_string($sessionRaw) ? $sessionRaw : null;
+                $cookieLocale = $req->cookie(Translator::COOKIE_NAME);
+                $userLocale = null;
+
+                // Never resolve AuthService here (would create circular DI with Translator).
+                if (
+                    Translator::normalizeLocale($sessionLocale) === null
+                    && Translator::normalizeLocale($cookieLocale) === null
+                ) {
+                    $sessionUserId = $session->get('auth_user_id');
+                    if (is_int($sessionUserId) && $sessionUserId > 0) {
+                        try {
+                            /** @var UserRepositoryInterface $userRepo */
+                            $userRepo = $c->get(UserRepositoryInterface::class);
+                            $userLocale = $userRepo->findById($sessionUserId)?->preferredLocale;
+                        } catch (\Throwable) {
+                            $userLocale = null;
+                        }
+                    }
+                }
+
+                $resolved = Translator::resolveLocale(
+                    sessionLocale: $sessionLocale,
+                    cookieLocale: $cookieLocale,
+                    userLocale: $userLocale,
+                    acceptLanguage: $req->header('accept-language'),
+                );
+
+                return new Translator($translationsDir, $resolved);
+            }
+        );
+
+        $container->singleton(
             ErrorResponder::class,
-            static fn (): ErrorResponder => new ErrorResponder($normalizedRoot . '/public/views')
+            static fn (Container $c): ErrorResponder => new ErrorResponder(
+                viewsPath: $normalizedRoot . '/public/views',
+                translator: $c->get(Translator::class),
+                csrf: $c->get(CsrfTokenManager::class),
+            )
         );
 
         $container->singleton(
@@ -125,6 +202,42 @@ final class ContainerFactory
         );
 
         $container->singleton(
+            MailerInterface::class,
+            static fn (Container $c): MailerInterface => new MailerService(
+                env: $c->get(Env::class),
+                translator: $c->get(Translator::class),
+            )
+        );
+
+        $container->singleton(
+            PasswordResetService::class,
+            static fn (Container $c): PasswordResetService => new PasswordResetService(
+                pdo: $c->get(\PDO::class),
+                users: $c->get(UserRepositoryInterface::class),
+                tokens: $c->get(TokenRepositoryInterface::class),
+                auditLogs: $c->get(AuditLogRepositoryInterface::class),
+                mailer: $c->get(MailerInterface::class),
+                translator: $c->get(Translator::class),
+            )
+        );
+
+        $container->singleton(
+            CronCleanupService::class,
+            static function (Container $c) use ($normalizedRoot): CronCleanupService {
+                /** @var Env $env */
+                $env = $c->get(Env::class);
+                $retentionDays = max(1, $env->getInt('CRON_AUDIT_RETENTION_DAYS', CronCleanupService::DEFAULT_AUDIT_RETENTION_DAYS));
+
+                return new CronCleanupService(
+                    tokens: $c->get(TokenRepositoryInterface::class),
+                    auditLogs: $c->get(AuditLogRepositoryInterface::class),
+                    logFilePath: $normalizedRoot . '/storage/logs/cron.log',
+                    defaultAuditRetentionDays: $retentionDays,
+                );
+            }
+        );
+
+        $container->singleton(
             ScheduleService::class,
             static fn (Container $c): ScheduleService => new ScheduleService(
                 pdo: $c->get(\PDO::class),
@@ -166,6 +279,8 @@ final class ContainerFactory
                 tokens: $c->get(TokenRepositoryInterface::class),
                 auditLogs: $c->get(AuditLogRepositoryInterface::class),
                 fileUpload: $c->get(FileUploadService::class),
+                mailer: $c->get(MailerInterface::class),
+                translator: $c->get(Translator::class),
             )
         );
 
@@ -193,7 +308,10 @@ final class ContainerFactory
 
         $container->singleton(
             PdfReportService::class,
-            static fn (): PdfReportService => new PdfReportService($normalizedRoot . '/public/views')
+            static fn (Container $c): PdfReportService => new PdfReportService(
+                viewsBasePath: $normalizedRoot . '/public/views',
+                translator: $c->get(Translator::class),
+            )
         );
 
         $container->singleton(
@@ -226,22 +344,9 @@ final class ContainerFactory
                 users: $c->get(UserRepositoryInterface::class),
                 tokens: $c->get(TokenRepositoryInterface::class),
                 auditLogs: $c->get(AuditLogRepositoryInterface::class),
+                mailer: $c->get(MailerInterface::class),
+                translator: $c->get(Translator::class),
             )
-        );
-
-        $container->singleton(
-            SessionManager::class,
-            static function (Container $c): SessionManager {
-                /** @var Request $req */
-                $req = $c->get(Request::class);
-
-                return new SessionManager(isSecure: $req->isHttps);
-            }
-        );
-
-        $container->singleton(
-            CsrfTokenManager::class,
-            static fn (Container $c): CsrfTokenManager => new CsrfTokenManager($c->get(SessionManager::class))
         );
 
         $container->singleton(
@@ -250,8 +355,9 @@ final class ContainerFactory
                 users: $c->get(UserRepositoryInterface::class),
                 tokens: $c->get(TokenRepositoryInterface::class),
                 auditLogs: $c->get(AuditLogRepositoryInterface::class),
-                session: $c->get(SessionManager::class),
+                session: $c->get(SessionInterface::class),
                 csrf: $c->get(CsrfTokenManager::class),
+                translator: $c->get(Translator::class),
             )
         );
 
@@ -259,8 +365,20 @@ final class ContainerFactory
             AccessGuard::class,
             static fn (Container $c): AccessGuard => new AccessGuard(
                 auth: $c->get(AuthService::class),
-                session: $c->get(SessionManager::class),
+                session: $c->get(SessionInterface::class),
                 request: $c->get(Request::class),
+            )
+        );
+
+        $container->bind(
+            LocaleController::class,
+            static fn (Container $c): LocaleController => new LocaleController(
+                request: $c->get(Request::class),
+                session: $c->get(SessionInterface::class),
+                csrf: $c->get(CsrfTokenManager::class),
+                translator: $c->get(Translator::class),
+                auth: $c->get(AuthService::class),
+                users: $c->get(UserRepositoryInterface::class),
             )
         );
 
@@ -269,9 +387,10 @@ final class ContainerFactory
             static fn (Container $c): SecurityController => new SecurityController(
                 auth: $c->get(AuthService::class),
                 csrf: $c->get(CsrfTokenManager::class),
-                session: $c->get(SessionManager::class),
+                session: $c->get(SessionInterface::class),
                 guard: $c->get(AccessGuard::class),
                 request: $c->get(Request::class),
+                passwordReset: $c->get(PasswordResetService::class),
             )
         );
 
@@ -362,7 +481,17 @@ final class ContainerFactory
         $container->singleton(
             Routing::class,
             static fn (Container $c): Routing => new Routing(
-                controllerFactory: static fn (string $controllerClass): AppController => $c->get($controllerClass),
+                controllerFactory: static function (string $controllerClass) use ($c): AppController {
+                    /** @var AppController $controller */
+                    $controller = $c->get($controllerClass);
+                    $controller->setViewContext(
+                        translator: $c->get(Translator::class),
+                        csrf: $c->get(CsrfTokenManager::class),
+                        request: $c->get(Request::class),
+                    );
+
+                    return $controller;
+                },
                 errorResponder: $c->get(ErrorResponder::class),
             )
         );
