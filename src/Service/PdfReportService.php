@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\I18n\Translator;
 use Dompdf\Dompdf;
 use Dompdf\Options;
 
 final class PdfReportService
 {
-    public function __construct(private readonly string $viewsBasePath)
-    {
+    public function __construct(
+        private readonly string $viewsBasePath,
+        private readonly ?Translator $translator = null,
+    ) {
     }
 
     /**
@@ -51,7 +54,17 @@ final class PdfReportService
             throw new \RuntimeException('PDF template not found: ' . $template);
         }
 
-        extract($variables, EXTR_SKIP);
+        $translator = $this->translator;
+        $t = static fn (string $key, array $params = []): string => $translator !== null
+            ? $translator->trans($key, $params)
+            : $key;
+        $currentLocale = $translator?->getLocale() ?? 'en';
+
+        extract(array_merge($variables, [
+            'translator' => $translator,
+            't' => $t,
+            'currentLocale' => $currentLocale,
+        ]), EXTR_SKIP);
         ob_start();
         require $templatePath;
         return (string) ob_get_clean();

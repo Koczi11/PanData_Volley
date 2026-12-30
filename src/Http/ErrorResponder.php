@@ -4,10 +4,16 @@ declare(strict_types=1);
 
 namespace App\Http;
 
+use App\I18n\Translator;
+use App\Security\CsrfTokenManager;
+
 final class ErrorResponder
 {
-    public function __construct(private readonly string $viewsPath)
-    {
+    public function __construct(
+        private readonly string $viewsPath,
+        private readonly ?Translator $translator = null,
+        private readonly ?CsrfTokenManager $csrf = null,
+    ) {
     }
 
     public function respond(Request $request, HttpException $exception): void
@@ -26,19 +32,22 @@ final class ErrorResponder
             }
         }
 
+        $translatedMessage = $this->translateMessage($exception->getMessage());
+
         if ($request->expectsJson()) {
             $this->emitJson(
                 $exception->statusCode,
                 $exception->errorCode,
-                $exception->getMessage()
+                $translatedMessage
             );
             return;
         }
 
         $this->emitHtml(
+            $request,
             $exception->statusCode,
             $this->titleForStatus($exception->statusCode),
-            $exception->getMessage()
+            $translatedMessage
         );
     }
 
@@ -54,15 +63,22 @@ final class ErrorResponder
 
         http_response_code(500);
 
+        $message = $this->translator !== null
+            ? $this->translator->trans('error.message.internal')
+            : 'An internal server error occurred.';
+
         if ($request->expectsJson()) {
-            $this->emitJson(500, 'INTERNAL_SERVER_ERROR', 'An internal server error occurred.');
+            $this->emitJson(500, 'INTERNAL_SERVER_ERROR', $message);
             return;
         }
 
         $this->emitHtml(
+            $request,
             500,
-            '500 - Internal Server Error',
-            'An unexpected error occurred while processing your request.'
+            $this->titleForStatus(500),
+            $this->translator !== null
+                ? $this->translator->trans('error.message.unexpected')
+                : 'An unexpected error occurred while processing your request.'
         );
     }
 
@@ -83,7 +99,7 @@ final class ErrorResponder
         echo $encoded !== false ? $encoded : '{"error":{"status":500,"code":"INTERNAL_SERVER_ERROR"}}';
     }
 
-    private function emitHtml(int $statusCode, string $pageTitle, string $errorMessage): void
+    private function emitHtml(Request $request, int $statusCode, string $pageTitle, string $errorMessage): void
     {
         if (!headers_sent()) {
             header('Content-Type: text/html; charset=utf-8');
@@ -95,20 +111,31 @@ final class ErrorResponder
         }
 
         $layoutPath = $this->viewsPath . '/layout.html.php';
+        $currentLocale = $this->translator?->getLocale() ?? 'en';
 
         if (!is_file($templatePath) || !is_file($layoutPath)) {
             echo sprintf(
-                '<!doctype html><html lang="en"><body><h1>%d</h1><p>%s</p></body></html>',
+                '<!doctype html><html lang="%s"><body><h1>%d</h1><p>%s</p></body></html>',
+                htmlspecialchars($currentLocale, ENT_QUOTES, 'UTF-8'),
                 $statusCode,
                 htmlspecialchars($errorMessage, ENT_QUOTES, 'UTF-8')
             );
             return;
         }
 
-        $pageLang = 'en';
+        $pageLang = $currentLocale;
+        $translator = $this->translator;
+        $t = static fn (string $key, array $params = []): string => $translator !== null
+            ? $translator->trans($key, $params)
+            : $key;
+        $jsTranslations = $translator?->exportPrefix('js.') ?? [];
+        $localeCsrfToken = $this->csrf?->getToken('locale_switch') ?? '';
+        $currentRequestUri = $request->uri !== '' ? $request->uri : '/';
         $errorHeading = $this->headingForStatus($statusCode);
         $actionHref = $statusCode === 401 ? '/login' : '/';
-        $actionLabel = $statusCode === 401 ? 'Sign In' : 'Return to Home';
+        $actionLabel = $statusCode === 401
+            ? ($translator?->trans('error.action.sign_in') ?? 'Sign In')
+            : ($translator?->trans('error.action.home') ?? 'Return to Home');
 
         ob_start();
         require $templatePath;
@@ -117,8 +144,24 @@ final class ErrorResponder
         require $layoutPath;
     }
 
+    private function translateMessage(string $message): string
+    {
+        return $this->translator !== null
+            ? $this->translator->translateMessage($message)
+            : $message;
+    }
+
     private function headingForStatus(int $statusCode): string
     {
+        if ($this->translator !== null) {
+            $key = 'error.' . $statusCode . '.heading';
+            if ($this->translator->has($key)) {
+                return $this->translator->trans($key);
+            }
+
+            return $this->translator->trans('error.default.heading');
+        }
+
         return match ($statusCode) {
             400 => 'Bad Request',
             401 => 'Unauthorized',
@@ -132,6 +175,15 @@ final class ErrorResponder
 
     private function titleForStatus(int $statusCode): string
     {
+        if ($this->translator !== null) {
+            $key = 'error.' . $statusCode . '.title';
+            if ($this->translator->has($key)) {
+                return $this->translator->trans($key);
+            }
+
+            return $this->translator->trans('error.default.title', ['code' => $statusCode]);
+        }
+
         return match ($statusCode) {
             400 => '400 - Bad Request | PanData Volley',
             401 => '401 - Unauthorized | PanData Volley',
