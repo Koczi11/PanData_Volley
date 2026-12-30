@@ -10,6 +10,8 @@
 --   6. Idempotent demo seed data with real PHP password_hash() BCRYPT hashes
 -- =============================================================================
 
+SET client_encoding = 'UTF8';
+
 BEGIN;
 
 -- -----------------------------------------------------------------------------
@@ -798,7 +800,9 @@ ON CONFLICT (slug) DO NOTHING;
 
 -- Idempotent backfill for existing databases (preserves any custom uploaded /uploads/... logos)
 UPDATE clubs
-   SET home_venue     = COALESCE(home_venue, 'TAURON Arena Kraków'),
+   SET name           = REPLACE(name, 'KrakĂłw', 'Kraków'),
+       city           = REPLACE(city, 'KrakĂłw', 'Kraków'),
+       home_venue     = REPLACE(COALESCE(home_venue, 'TAURON Arena Kraków'), 'KrakĂłw', 'Kraków'),
        contact_email  = COALESCE(contact_email, 'office@pandata-krakow.pl'),
        current_season = COALESCE(current_season, '2025/2026'),
        logo_path      = CASE
@@ -808,7 +812,9 @@ UPDATE clubs
  WHERE slug = 'pandata-krakow';
 
 UPDATE clubs
-   SET home_venue     = COALESCE(home_venue, 'Hala Sportowa Miechów'),
+   SET name           = REPLACE(name, 'MiechĂłw', 'Miechów'),
+       city           = REPLACE(city, 'MiechĂłw', 'Miechów'),
+       home_venue     = REPLACE(COALESCE(home_venue, 'Hala Sportowa Miechów'), 'MiechĂłw', 'Miechów'),
        contact_email  = COALESCE(contact_email, 'biuro@gryf-miechow.pl'),
        current_season = COALESCE(current_season, '2025/2026'),
        logo_path      = CASE
