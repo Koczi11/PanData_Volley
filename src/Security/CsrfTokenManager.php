@@ -10,7 +10,7 @@ final class CsrfTokenManager
 {
     private const SESSION_KEY = '_csrf_tokens';
 
-    public function __construct(private readonly SessionManager $session)
+    public function __construct(private readonly SessionInterface $session)
     {
     }
 

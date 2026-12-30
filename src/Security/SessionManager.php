@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Security;
 
-final class SessionManager
+final class SessionManager implements SessionInterface
 {
     public function __construct(
         private readonly bool $isSecure = false,

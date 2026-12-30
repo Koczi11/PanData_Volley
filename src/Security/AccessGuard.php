@@ -15,7 +15,7 @@ final class AccessGuard
 {
     public function __construct(
         private readonly AuthService $auth,
-        private readonly SessionManager $session,
+        private readonly SessionInterface $session,
         private readonly Request $request,
     ) {
     }
