@@ -32,9 +32,10 @@ $teamKpis = $reportData['teamKpis'];
 $firstVideo = $videos[0] ?? null;
 $resolvedClubName = (string) ($clubName ?? 'Club');
 $netEff = (float) $teamKpis['attackNetEfficiencyPct'];
+$tr = isset($t) && is_callable($t) ? $t : static fn (string $k, array $p = []): string => $k;
 ?>
 
-<main class="app-shell report-page--p2" id="main-content" aria-label="Match telemetry report">
+<main class="app-shell report-page--p2" id="main-content" aria-label="<?= htmlspecialchars($tr('report.mobile_title'), ENT_QUOTES, 'UTF-8') ?>">
     <!-- 1. Match Header Card -->
     <section class="report-header" aria-labelledby="report-heading">
         <div class="report-header__info">
@@ -69,7 +70,7 @@ $netEff = (float) $teamKpis['attackNetEfficiencyPct'];
                         <line x1="12" y1="18" x2="12" y2="12"/>
                         <polyline points="9 15 12 18 15 15"/>
                     </svg>
-                    <span>Download PDF Statistics</span>
+                    <span><?= htmlspecialchars($tr('report.download_pdf'), ENT_QUOTES, 'UTF-8') ?></span>
                 </a>
                 <?php if ($canCreateAnalysis): ?>
                     <a class="report-btn report-btn--control" href="<?= htmlspecialchars($routePrefix . '/analytics/' . $match->id . '/studio', ENT_QUOTES, 'UTF-8') ?>">
@@ -84,14 +85,14 @@ $netEff = (float) $teamKpis['attackNetEfficiencyPct'];
                             <line x1="9" y1="8" x2="15" y2="8"/>
                             <line x1="17" y1="16" x2="23" y2="16"/>
                         </svg>
-                        <span>Open Studio</span>
+                        <span><?= htmlspecialchars($tr('report.open_studio'), ENT_QUOTES, 'UTF-8') ?></span>
                     </a>
                 <?php endif; ?>
                 <a class="report-btn report-btn--control" href="<?= htmlspecialchars($routePrefix . '/matches/' . $match->id, ENT_QUOTES, 'UTF-8') ?>">
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <polygon points="6 3 20 12 6 21 6 3"/>
                     </svg>
-                    <span>Watch Video</span>
+                    <span><?= htmlspecialchars($tr('report.watch_video'), ENT_QUOTES, 'UTF-8') ?></span>
                 </a>
             </div>
         </div>

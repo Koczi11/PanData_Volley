@@ -1,5 +1,6 @@
 <?php
 /** @var \App\Model\User $user */
+$tr = isset($t) && is_callable($t) ? $t : static fn (string $k, array $p = []): string => $k;
 $profileAction = (string) ($profileActionUrl ?? '/profile');
 $passwordAction = (string) ($passwordActionUrl ?? '/profile/password');
 $profileCsrf = (string) ($profileCsrfToken ?? '');
@@ -14,8 +15,8 @@ $initials = (string) ($userInitials ?? 'U');
 
 $firstNameValue = (string) ($values['first_name'] ?? $user->firstName);
 $lastNameValue = (string) ($values['last_name'] ?? $user->lastName);
-$roleLabel = $user->role->label();
-$clubScopeLabel = $user->clubName !== null && $user->clubName !== '' ? $user->clubName : 'Global Platform';
+$roleLabel = $tr('role.' . $user->role->value);
+$clubScopeLabel = $user->clubName !== null && $user->clubName !== '' ? $user->clubName : $tr('profile.global_scope');
 $subtitle = $roleLabel . ' · ' . $clubScopeLabel;
 
 $publicRoot = dirname(__DIR__, 2);
@@ -105,11 +106,11 @@ if ($hasAvatarImage) {
                     data-avatar-input
                     <?= isset($errors['avatar']) ? 'aria-invalid="true" aria-describedby="profile-avatar-error"' : '' ?>
                 >
-                <label for="profile-avatar-input" class="profile-btn profile-btn--secondary">Change Photo</label>
+                <label for="profile-avatar-input" class="profile-btn profile-btn--secondary"><?= htmlspecialchars($tr('profile.upload_photo'), ENT_QUOTES, 'UTF-8') ?></label>
                 <button type="submit" class="profile-btn profile-btn--primary profile-avatar-submit" data-avatar-submit>
-                    Upload
+                    <?= htmlspecialchars($tr('common.save'), ENT_QUOTES, 'UTF-8') ?>
                 </button>
-                <span class="profile-avatar-filename" data-avatar-filename>JPG, PNG, WebP · max 2 MB</span>
+                <span class="profile-avatar-filename" data-avatar-filename><?= htmlspecialchars($tr('profile.photo_hint'), ENT_QUOTES, 'UTF-8') ?></span>
             </form>
 
             <?php if ($hasAvatarImage): ?>
@@ -120,7 +121,7 @@ if ($hasAvatarImage) {
                 >
                     <input type="hidden" name="_csrf_token" value="<?= htmlspecialchars($profileCsrf, ENT_QUOTES, 'UTF-8') ?>">
                     <input type="hidden" name="profile_action" value="remove_avatar">
-                    <button type="submit" class="profile-btn profile-btn--ghost">Remove</button>
+                    <button type="submit" class="profile-btn profile-btn--ghost"><?= htmlspecialchars($tr('profile.remove_photo'), ENT_QUOTES, 'UTF-8') ?></button>
                 </form>
             <?php endif; ?>
 
@@ -134,7 +135,7 @@ if ($hasAvatarImage) {
 
     <!-- Card 2: Profile Details -->
     <section class="profile-card" aria-labelledby="profile-details-heading">
-        <h2 class="profile-card__title" id="profile-details-heading">Profile Details</h2>
+        <h2 class="profile-card__title" id="profile-details-heading"><?= htmlspecialchars($tr('profile.details_heading'), ENT_QUOTES, 'UTF-8') ?></h2>
 
         <form
             class="profile-form"
@@ -148,7 +149,7 @@ if ($hasAvatarImage) {
 
             <div class="profile-form__grid">
                 <div class="profile-field">
-                    <label class="profile-label" for="profile-first-name">First Name</label>
+                    <label class="profile-label" for="profile-first-name"><?= htmlspecialchars($tr('profile.first_name'), ENT_QUOTES, 'UTF-8') ?></label>
                     <input
                         id="profile-first-name"
                         class="profile-input<?= isset($errors['first_name']) ? ' is-invalid' : '' ?>"
@@ -168,7 +169,7 @@ if ($hasAvatarImage) {
                 </div>
 
                 <div class="profile-field">
-                    <label class="profile-label" for="profile-last-name">Last Name</label>
+                    <label class="profile-label" for="profile-last-name"><?= htmlspecialchars($tr('profile.last_name'), ENT_QUOTES, 'UTF-8') ?></label>
                     <input
                         id="profile-last-name"
                         class="profile-input<?= isset($errors['last_name']) ? ' is-invalid' : '' ?>"
@@ -188,7 +189,7 @@ if ($hasAvatarImage) {
                 </div>
 
                 <div class="profile-field">
-                    <label class="profile-label" for="profile-email">Work Email</label>
+                    <label class="profile-label" for="profile-email"><?= htmlspecialchars($tr('profile.work_email'), ENT_QUOTES, 'UTF-8') ?></label>
                     <input
                         id="profile-email"
                         class="profile-input profile-input--readonly"
@@ -200,7 +201,7 @@ if ($hasAvatarImage) {
                 </div>
 
                 <div class="profile-field">
-                    <label class="profile-label" for="profile-role">Club Role</label>
+                    <label class="profile-label" for="profile-role"><?= htmlspecialchars($tr('profile.club_role'), ENT_QUOTES, 'UTF-8') ?></label>
                     <input
                         id="profile-role"
                         class="profile-input profile-input--readonly"
@@ -212,7 +213,7 @@ if ($hasAvatarImage) {
                 </div>
 
                 <div class="profile-field profile-field--full">
-                    <label class="profile-label" for="profile-club-scope">Club Scope</label>
+                    <label class="profile-label" for="profile-club-scope"><?= htmlspecialchars($tr('profile.club_scope'), ENT_QUOTES, 'UTF-8') ?></label>
                     <input
                         id="profile-club-scope"
                         class="profile-input profile-input--readonly"
@@ -225,20 +226,20 @@ if ($hasAvatarImage) {
             </div>
 
             <div class="profile-form__actions">
-                <button type="submit" class="profile-btn profile-btn--primary">Save Changes</button>
+                <button type="submit" class="profile-btn profile-btn--primary"><?= htmlspecialchars($tr('common.save_changes'), ENT_QUOTES, 'UTF-8') ?></button>
             </div>
         </form>
     </section>
 
     <!-- Card 3: Security & Preferences -->
     <section class="profile-card" aria-labelledby="profile-security-heading">
-        <h2 class="profile-card__title" id="profile-security-heading">Security &amp; Preferences</h2>
+        <h2 class="profile-card__title" id="profile-security-heading"><?= htmlspecialchars($tr('profile.security_heading'), ENT_QUOTES, 'UTF-8') ?></h2>
 
         <div class="profile-setting-row">
             <div class="profile-setting-row__info">
-                <h3 class="profile-setting-row__title">Password</h3>
+                <h3 class="profile-setting-row__title"><?= htmlspecialchars($tr('auth.password'), ENT_QUOTES, 'UTF-8') ?></h3>
                 <p class="profile-setting-row__desc">
-                    Last updated <?= htmlspecialchars($user->updatedAt->format('Y-m-d'), ENT_QUOTES, 'UTF-8') ?>.
+                    <?= htmlspecialchars($user->updatedAt->format('Y-m-d'), ENT_QUOTES, 'UTF-8') ?>
                 </p>
             </div>
 
@@ -249,7 +250,7 @@ if ($hasAvatarImage) {
                 aria-expanded="<?= $isPasswordOpen ? 'true' : 'false' ?>"
                 aria-controls="profile-password-panel"
             >
-                Change Password
+                <?= htmlspecialchars($tr('profile.change_password'), ENT_QUOTES, 'UTF-8') ?>
             </button>
         </div>
 
@@ -267,7 +268,7 @@ if ($hasAvatarImage) {
                 <input type="hidden" name="_csrf_token" value="<?= htmlspecialchars($passwordCsrf, ENT_QUOTES, 'UTF-8') ?>">
 
                 <div class="profile-field">
-                    <label class="profile-label" for="current-password">Current Password</label>
+                    <label class="profile-label" for="current-password"><?= htmlspecialchars($tr('profile.current_password'), ENT_QUOTES, 'UTF-8') ?></label>
                     <input
                         id="current-password"
                         class="profile-input<?= isset($pwErrors['current_password']) ? ' is-invalid' : '' ?>"
@@ -286,7 +287,7 @@ if ($hasAvatarImage) {
 
                 <div class="profile-form__grid">
                     <div class="profile-field">
-                        <label class="profile-label" for="new-password">New Password</label>
+                        <label class="profile-label" for="new-password"><?= htmlspecialchars($tr('profile.new_password'), ENT_QUOTES, 'UTF-8') ?></label>
                         <input
                             id="new-password"
                             class="profile-input<?= isset($pwErrors['new_password']) ? ' is-invalid' : '' ?>"
@@ -305,7 +306,7 @@ if ($hasAvatarImage) {
                     </div>
 
                     <div class="profile-field">
-                        <label class="profile-label" for="confirm-password">Confirm New Password</label>
+                        <label class="profile-label" for="confirm-password"><?= htmlspecialchars($tr('profile.confirm_password'), ENT_QUOTES, 'UTF-8') ?></label>
                         <input
                             id="confirm-password"
                             class="profile-input<?= isset($pwErrors['confirm_password']) ? ' is-invalid' : '' ?>"
@@ -325,16 +326,16 @@ if ($hasAvatarImage) {
                 </div>
 
                 <div class="profile-form__actions">
-                    <button type="button" class="profile-btn profile-btn--secondary" data-password-cancel>Cancel</button>
-                    <button type="submit" class="profile-btn profile-btn--primary">Update Password</button>
+                    <button type="button" class="profile-btn profile-btn--secondary" data-password-cancel><?= htmlspecialchars($tr('common.cancel'), ENT_QUOTES, 'UTF-8') ?></button>
+                    <button type="submit" class="profile-btn profile-btn--primary"><?= htmlspecialchars($tr('profile.update_password'), ENT_QUOTES, 'UTF-8') ?></button>
                 </div>
             </form>
         </div>
 
         <div class="profile-setting-row profile-setting-row--bordered">
             <div class="profile-setting-row__info">
-                <h3 class="profile-setting-row__title">Appearance</h3>
-                <p class="profile-setting-row__desc">Choose between light and dark interface themes.</p>
+                <h3 class="profile-setting-row__title"><?= htmlspecialchars($tr('profile.appearance'), ENT_QUOTES, 'UTF-8') ?></h3>
+                <p class="profile-setting-row__desc"><?= htmlspecialchars($tr('profile.appearance_hint'), ENT_QUOTES, 'UTF-8') ?></p>
             </div>
 
             <div class="profile-theme-switch" role="group" aria-label="Theme preference">

@@ -9,12 +9,13 @@ use App\Model\MatchSummary;
 /** @var string $routePrefix */
 /** @var bool $canCreateAnalysis */
 /** @var string $sectionTitle */
+$tr = isset($t) && is_callable($t) ? $t : static fn (string $k, array $p = []): string => $k;
 ?>
 
 <main class="app-shell analytics-hub-page" id="main-content" aria-label="<?= htmlspecialchars($sectionTitle, ENT_QUOTES, 'UTF-8') ?>">
     <section class="analytics-hub-card" aria-labelledby="analytics-hub-heading">
         <header class="analytics-hub-card__header">
-            <h1 id="analytics-hub-heading" class="analytics-hub-card__title">Club Analytics</h1>
+            <h1 id="analytics-hub-heading" class="analytics-hub-card__title"><?= htmlspecialchars($tr('analytics.title'), ENT_QUOTES, 'UTF-8') ?></h1>
             <div class="analytics-hub-card__actions">
                 <?php if ($canCreateAnalysis): ?>
                     <a class="analytics-btn analytics-btn--primary" href="<?= htmlspecialchars($routePrefix . '/matches#add-match', ENT_QUOTES, 'UTF-8') ?>">
@@ -22,7 +23,7 @@ use App\Model\MatchSummary;
                             <path d="M5 12h14"/>
                             <path d="M12 5v14"/>
                         </svg>
-                        <span>Add Match</span>
+                        <span><?= htmlspecialchars($tr('matches.add_match'), ENT_QUOTES, 'UTF-8') ?></span>
                     </a>
                 <?php endif; ?>
                 <a class="analytics-btn analytics-btn--control" href="<?= htmlspecialchars($routePrefix . '/matches', ENT_QUOTES, 'UTF-8') ?>">
@@ -30,7 +31,7 @@ use App\Model\MatchSummary;
                         <rect x="2" y="4" width="20" height="16" rx="2"/>
                         <polygon points="10 9 15 12 10 15 10 9"/>
                     </svg>
-                    <span>Match Video Library</span>
+                    <span><?= htmlspecialchars($tr('matches.title'), ENT_QUOTES, 'UTF-8') ?></span>
                 </a>
             </div>
         </header>
@@ -45,22 +46,22 @@ use App\Model\MatchSummary;
             data-route-prefix="<?= htmlspecialchars($routePrefix, ENT_QUOTES, 'UTF-8') ?>"
         >
             <div class="analytics-filter-field analytics-filter-field--search">
-                <label class="analytics-filter-label" for="analytics-filter-q">Search opponent, competition or venue</label>
+                <label class="analytics-filter-label" for="analytics-filter-q"><?= htmlspecialchars($tr('matches.search_placeholder'), ENT_QUOTES, 'UTF-8') ?></label>
                 <input
                     id="analytics-filter-q"
                     class="analytics-input"
                     type="search"
                     name="q"
-                    placeholder="e.g. ZAKSA, PlusLiga..."
+                    placeholder="<?= htmlspecialchars($tr('matches.search_placeholder'), ENT_QUOTES, 'UTF-8') ?>"
                     value="<?= htmlspecialchars($filterQuery, ENT_QUOTES, 'UTF-8') ?>"
                     data-matches-q
                 >
             </div>
 
             <div class="analytics-filter-field analytics-filter-field--season">
-                <label class="analytics-filter-label" for="analytics-filter-season">Season</label>
+                <label class="analytics-filter-label" for="analytics-filter-season"><?= htmlspecialchars($tr('matches.season'), ENT_QUOTES, 'UTF-8') ?></label>
                 <select id="analytics-filter-season" class="analytics-select" name="season" data-matches-season>
-                    <option value="">All seasons</option>
+                    <option value=""><?= htmlspecialchars($tr('matches.all_seasons'), ENT_QUOTES, 'UTF-8') ?></option>
                     <?php foreach ($seasons as $seasonOption): ?>
                         <option value="<?= htmlspecialchars($seasonOption, ENT_QUOTES, 'UTF-8') ?>" <?= $filterSeason === $seasonOption ? 'selected' : '' ?>>
                             <?= htmlspecialchars($seasonOption, ENT_QUOTES, 'UTF-8') ?>
@@ -70,24 +71,24 @@ use App\Model\MatchSummary;
             </div>
 
             <div class="analytics-filter-field analytics-filter-field--status">
-                <label class="analytics-filter-label" for="analytics-filter-status">Status</label>
+                <label class="analytics-filter-label" for="analytics-filter-status"><?= htmlspecialchars($tr('common.status'), ENT_QUOTES, 'UTF-8') ?></label>
                 <select id="analytics-filter-status" class="analytics-select" name="status" data-matches-status>
-                    <option value="all" <?= $filterStatus === 'all' ? 'selected' : '' ?>>All statuses</option>
-                    <option value="scheduled" <?= $filterStatus === 'scheduled' ? 'selected' : '' ?>>Scheduled</option>
-                    <option value="live" <?= $filterStatus === 'live' ? 'selected' : '' ?>>Live</option>
-                    <option value="finished" <?= $filterStatus === 'finished' ? 'selected' : '' ?>>Finished</option>
-                    <option value="cancelled" <?= $filterStatus === 'cancelled' ? 'selected' : '' ?>>Cancelled</option>
+                    <option value="all" <?= $filterStatus === 'all' ? 'selected' : '' ?>><?= htmlspecialchars($tr('matches.all_statuses'), ENT_QUOTES, 'UTF-8') ?></option>
+                    <option value="scheduled" <?= $filterStatus === 'scheduled' ? 'selected' : '' ?>><?= htmlspecialchars($tr('matches.status.scheduled'), ENT_QUOTES, 'UTF-8') ?></option>
+                    <option value="live" <?= $filterStatus === 'live' ? 'selected' : '' ?>><?= htmlspecialchars($tr('matches.status.live'), ENT_QUOTES, 'UTF-8') ?></option>
+                    <option value="finished" <?= $filterStatus === 'finished' ? 'selected' : '' ?>><?= htmlspecialchars($tr('matches.status.finished'), ENT_QUOTES, 'UTF-8') ?></option>
+                    <option value="cancelled" <?= $filterStatus === 'cancelled' ? 'selected' : '' ?>><?= htmlspecialchars($tr('matches.status.cancelled'), ENT_QUOTES, 'UTF-8') ?></option>
                 </select>
             </div>
 
             <div class="analytics-filter-actions">
-                <button type="submit" class="analytics-btn analytics-btn--control analytics-btn--filter">Filter</button>
+                <button type="submit" class="analytics-btn analytics-btn--control analytics-btn--filter"><?= htmlspecialchars($tr('common.filter'), ENT_QUOTES, 'UTF-8') ?></button>
                 <a
                     href="<?= htmlspecialchars($routePrefix . '/analytics', ENT_QUOTES, 'UTF-8') ?>"
                     class="analytics-btn analytics-btn--control analytics-btn--filter"
                     data-matches-reset
                 >
-                    Reset
+                    <?= htmlspecialchars($tr('common.reset'), ENT_QUOTES, 'UTF-8') ?>
                 </a>
             </div>
         </form>
@@ -97,7 +98,7 @@ use App\Model\MatchSummary;
         <div class="analytics-grid" data-matches-container>
             <?php if ($matchSummaries === []): ?>
                 <div class="matches-empty analytics-empty">
-                    <p>No club matches matched the selected filters.</p>
+                    <p><?= htmlspecialchars($tr('analytics.no_matches'), ENT_QUOTES, 'UTF-8') ?></p>
                 </div>
             <?php else: ?>
                 <?php foreach ($matchSummaries as $summary): ?>
@@ -141,12 +142,12 @@ use App\Model\MatchSummary;
 
                         <div class="analytics-match-card__actions">
                             <?php if ($canCreateAnalysis): ?>
-                                <a class="analytics-btn analytics-btn--primary analytics-btn--card" href="<?= htmlspecialchars($routePrefix . '/analytics/' . $match->id . '/studio', ENT_QUOTES, 'UTF-8') ?>">Create Analysis</a>
-                                <a class="analytics-btn analytics-btn--control analytics-btn--card" href="<?= htmlspecialchars($routePrefix . '/analytics/' . $match->id . '/report', ENT_QUOTES, 'UTF-8') ?>">View Analysis</a>
-                                <a class="analytics-btn analytics-btn--control analytics-btn--card analytics-btn--desktop-only" href="<?= htmlspecialchars($routePrefix . '/matches/' . $match->id, ENT_QUOTES, 'UTF-8') ?>">Watch Video</a>
+                                <a class="analytics-btn analytics-btn--primary analytics-btn--card" href="<?= htmlspecialchars($routePrefix . '/analytics/' . $match->id . '/studio', ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($tr('analytics.create_analysis'), ENT_QUOTES, 'UTF-8') ?></a>
+                                <a class="analytics-btn analytics-btn--control analytics-btn--card" href="<?= htmlspecialchars($routePrefix . '/analytics/' . $match->id . '/report', ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($tr('analytics.view_analysis'), ENT_QUOTES, 'UTF-8') ?></a>
+                                <a class="analytics-btn analytics-btn--control analytics-btn--card analytics-btn--desktop-only" href="<?= htmlspecialchars($routePrefix . '/matches/' . $match->id, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($tr('analytics.watch_video'), ENT_QUOTES, 'UTF-8') ?></a>
                             <?php else: ?>
-                                <a class="analytics-btn analytics-btn--primary analytics-btn--card" href="<?= htmlspecialchars($routePrefix . '/analytics/' . $match->id . '/report', ENT_QUOTES, 'UTF-8') ?>">View Analysis</a>
-                                <a class="analytics-btn analytics-btn--control analytics-btn--card" href="<?= htmlspecialchars($routePrefix . '/matches/' . $match->id, ENT_QUOTES, 'UTF-8') ?>">Watch Video</a>
+                                <a class="analytics-btn analytics-btn--primary analytics-btn--card" href="<?= htmlspecialchars($routePrefix . '/analytics/' . $match->id . '/report', ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($tr('analytics.view_analysis'), ENT_QUOTES, 'UTF-8') ?></a>
+                                <a class="analytics-btn analytics-btn--control analytics-btn--card" href="<?= htmlspecialchars($routePrefix . '/matches/' . $match->id, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($tr('analytics.watch_video'), ENT_QUOTES, 'UTF-8') ?></a>
                             <?php endif; ?>
                         </div>
                     </article>

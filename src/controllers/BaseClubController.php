@@ -108,8 +108,8 @@ abstract class BaseClubController extends BaseRoleController
                 modalMode: 'create',
                 editingEventId: null,
                 formValues: $input,
-                formErrors: $exception->errors,
-                errorMessage: $exception->getMessage(),
+                formErrors: array_map(fn (string $m): string => $this->transMsg($m), $exception->errors),
+                errorMessage: $this->transMsg($exception->getMessage()),
                 statusCode: 422,
             );
             return;
@@ -119,7 +119,7 @@ abstract class BaseClubController extends BaseRoleController
         $redirectDate = $created->startsAt->setTimezone($tz)->format('Y-m-d');
         $this->session->flash(
             'club_schedule_flash_success',
-            sprintf('Session "%s" was added to the schedule.', $created->title)
+            $this->trans('flash.schedule_added', ['title' => $created->title])
         );
         $this->redirect(
             sprintf('%s/schedule?view=%s&date=%s', $this->routePrefix(), $returnView, $redirectDate),
@@ -152,8 +152,8 @@ abstract class BaseClubController extends BaseRoleController
                 modalMode: 'edit',
                 editingEventId: $id,
                 formValues: $input,
-                formErrors: $exception->errors,
-                errorMessage: $exception->getMessage(),
+                formErrors: array_map(fn (string $m): string => $this->transMsg($m), $exception->errors),
+                errorMessage: $this->transMsg($exception->getMessage()),
                 statusCode: 422,
             );
             return;
@@ -163,7 +163,7 @@ abstract class BaseClubController extends BaseRoleController
         $redirectDate = $updated->startsAt->setTimezone($tz)->format('Y-m-d');
         $this->session->flash(
             'club_schedule_flash_success',
-            sprintf('Session "%s" was updated.', $updated->title)
+            $this->trans('flash.schedule_updated', ['title' => $updated->title])
         );
         $this->redirect(
             sprintf('%s/schedule?view=%s&date=%s', $this->routePrefix(), $returnView, $redirectDate),
@@ -192,7 +192,7 @@ abstract class BaseClubController extends BaseRoleController
 
         $this->session->flash(
             'club_schedule_flash_success',
-            sprintf('Session "%s" was removed from the schedule.', $removed->title)
+            $this->trans('flash.schedule_removed', ['title' => $removed->title])
         );
         $this->redirect(sprintf('%s/schedule?%s', $this->routePrefix(), $redirectQuery), 303);
     }
@@ -230,13 +230,15 @@ abstract class BaseClubController extends BaseRoleController
         try {
             $match = $this->matchManagementService->createMatch($input, $user, $this->request->clientIp);
         } catch (MatchValidationException $exception) {
+            $translatedErrors = array_map(fn (string $m): string => $this->transMsg($m), $exception->errors);
+            $translatedMessage = $this->transMsg($exception->getMessage());
             if ($this->request->expectsJson()) {
                 $this->json([
                     'error' => [
                         'status' => 422,
                         'code' => 'VALIDATION_ERROR',
-                        'message' => $exception->getMessage(),
-                        'errors' => $exception->errors,
+                        'message' => $translatedMessage,
+                        'errors' => $translatedErrors,
                     ],
                 ], 422);
                 return;
@@ -244,9 +246,9 @@ abstract class BaseClubController extends BaseRoleController
 
             $this->renderMatchesListPage(
                 user: $user,
-                formErrors: $exception->errors,
+                formErrors: $translatedErrors,
                 formValues: $input,
-                errorMessage: $exception->getMessage(),
+                errorMessage: $translatedMessage,
                 openCreateForm: true,
                 statusCode: 422,
             );
@@ -255,7 +257,7 @@ abstract class BaseClubController extends BaseRoleController
 
         $this->session->flash(
             'club_matches_flash_success',
-            sprintf('Match vs %s was created.', $match->opponentName)
+            $this->trans('flash.match_created', ['opponent' => $match->opponentName])
         );
         $this->redirect(sprintf('%s/matches?match=%d', $this->routePrefix(), $match->id), 303);
     }
@@ -294,13 +296,15 @@ abstract class BaseClubController extends BaseRoleController
         try {
             $updated = $this->matchManagementService->updateMatch($id, $input, $user, $this->request->clientIp);
         } catch (MatchValidationException $exception) {
+            $translatedErrors = array_map(fn (string $m): string => $this->transMsg($m), $exception->errors);
+            $translatedMessage = $this->transMsg($exception->getMessage());
             if ($this->request->expectsJson()) {
                 $this->json([
                     'error' => [
                         'status' => 422,
                         'code' => 'VALIDATION_ERROR',
-                        'message' => $exception->getMessage(),
-                        'errors' => $exception->errors,
+                        'message' => $translatedMessage,
+                        'errors' => $translatedErrors,
                     ],
                 ], 422);
                 return;
@@ -310,10 +314,10 @@ abstract class BaseClubController extends BaseRoleController
                 user: $user,
                 selectedMatchId: $id,
                 editMatchId: $id,
-                editFormErrors: $exception->errors,
+                editFormErrors: $translatedErrors,
                 editFormValues: $input,
                 openEditModal: true,
-                errorMessage: $exception->getMessage(),
+                errorMessage: $translatedMessage,
                 statusCode: 422,
             );
             return;
@@ -321,7 +325,7 @@ abstract class BaseClubController extends BaseRoleController
 
         $this->session->flash(
             'club_matches_flash_success',
-            sprintf('Match vs %s (%s) was updated.', $updated->opponentName, $updated->scoreLabel())
+            $this->trans('flash.match_updated', ['opponent' => $updated->opponentName . ' (' . $updated->scoreLabel() . ')'])
         );
 
         $this->redirect(sprintf('%s/matches?match=%d', $this->routePrefix(), $updated->id), 303);
@@ -341,7 +345,7 @@ abstract class BaseClubController extends BaseRoleController
 
         $this->session->flash(
             'club_matches_flash_success',
-            sprintf('Match vs %s was deleted.', $removed->opponentName)
+            $this->trans('flash.match_deleted', ['opponent' => $removed->opponentName])
         );
         $this->redirect($this->routePrefix() . '/matches', 303);
     }
@@ -370,13 +374,15 @@ abstract class BaseClubController extends BaseRoleController
         try {
             $video = $this->matchVideoService->addVideo($id, $input, $user, $this->request->clientIp);
         } catch (MatchVideoValidationException $exception) {
+            $translatedErrors = array_map(fn (string $m): string => $this->transMsg($m), $exception->errors);
+            $translatedMessage = $this->transMsg($exception->getMessage());
             if ($this->request->expectsJson()) {
                 $this->json([
                     'error' => [
                         'status' => 422,
                         'code' => 'VALIDATION_ERROR',
-                        'message' => $exception->getMessage(),
-                        'errors' => $exception->errors,
+                        'message' => $translatedMessage,
+                        'errors' => $translatedErrors,
                     ],
                 ], 422);
                 return;
@@ -385,7 +391,7 @@ abstract class BaseClubController extends BaseRoleController
             $this->renderMatchesListPage(
                 user: $user,
                 selectedMatchId: $id,
-                errorMessage: $exception->getMessage(),
+                errorMessage: $translatedMessage,
                 statusCode: 422,
             );
             return;
@@ -393,7 +399,7 @@ abstract class BaseClubController extends BaseRoleController
 
         $this->session->flash(
             'club_matches_flash_success',
-            sprintf('YouTube recording "%s" was linked to the match.', $video->title)
+            $this->trans('flash.video_linked')
         );
         $this->redirect(sprintf('%s/matches?match=%d', $this->routePrefix(), $id), 303);
     }
@@ -412,7 +418,7 @@ abstract class BaseClubController extends BaseRoleController
 
         $this->session->flash(
             'club_matches_flash_success',
-            sprintf('YouTube recording "%s" was removed from the match.', $removed->title)
+            $this->trans('flash.video_removed')
         );
         $this->redirect(sprintf('%s/matches?match=%d', $this->routePrefix(), $id), 303);
     }

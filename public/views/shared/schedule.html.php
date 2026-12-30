@@ -67,6 +67,7 @@ $defaultType = (string) ($values['event_type'] ?? 'training');
 $defaultLocation = (string) ($values['location'] ?? '');
 $defaultNotes = (string) ($values['notes'] ?? '');
 
+$tr = isset($t) && is_callable($t) ? $t : static fn (string $k, array $p = []): string => $k;
 $encodePayload = static function (\App\Model\ScheduleItem $item): string {
     return htmlspecialchars(
         json_encode(
@@ -104,11 +105,11 @@ $encodePayload = static function (\App\Model\ScheduleItem $item): string {
     <!-- Desktop Toolbar Card -->
     <section class="schedule-toolbar" aria-label="Schedule header and controls">
         <div class="schedule-toolbar__info">
-            <h1 class="schedule-toolbar__title"><?= htmlspecialchars((string) ($sectionTitle ?? 'Team Schedule'), ENT_QUOTES, 'UTF-8') ?></h1>
+            <h1 class="schedule-toolbar__title"><?= htmlspecialchars($tr('schedule.title'), ENT_QUOTES, 'UTF-8') ?></h1>
             <p class="schedule-toolbar__subtitle">
                 <?= htmlspecialchars($rangeLabel . ' · ' . $clubLabel, ENT_QUOTES, 'UTF-8') ?>
                 <?php if (!$canEdit): ?>
-                    <span class="schedule-readonly-badge">Read-only</span>
+                    <span class="schedule-readonly-badge"><?= htmlspecialchars($tr('common.view'), ENT_QUOTES, 'UTF-8') ?></span>
                 <?php endif; ?>
             </p>
         </div>

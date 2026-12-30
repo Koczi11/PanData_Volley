@@ -14,6 +14,7 @@ use App\Model\PlayerMatchHistoryEntry;
 /** @var array<string, string> $positionLabels */
 /** @var array<string, string> $statusLabels */
 
+$tr = isset($t) && is_callable($t) ? $t : static fn (string $k, array $p = []): string => $k;
 $hasActiveFilters = $filterQuery !== '' || $filterPosition !== 'all' || $filterStatus !== 'all';
 $visibleCount = count($players);
 $rosterCountLabel = $hasActiveFilters
@@ -51,7 +52,7 @@ $statusBadgeModifier = static function (string $status): string {
         <!-- Left Master Pane: Squad Roster -->
         <aside class="players-roster" aria-label="Squad roster">
             <header class="players-roster__header">
-                <h2 class="players-roster__title">Squad Roster</h2>
+                <h2 class="players-roster__title"><?= htmlspecialchars($tr('players.title'), ENT_QUOTES, 'UTF-8') ?></h2>
                 <span
                     class="players-roster__count"
                     data-roster-count
@@ -74,7 +75,7 @@ $statusBadgeModifier = static function (string $status): string {
                         type="search"
                         name="q"
                         value="<?= htmlspecialchars($filterQuery, ENT_QUOTES, 'UTF-8') ?>"
-                        placeholder="Search player..."
+                        placeholder="<?= htmlspecialchars($tr('players.search_placeholder'), ENT_QUOTES, 'UTF-8') ?>"
                         autocomplete="off"
                         data-players-search
                     >
@@ -89,10 +90,10 @@ $statusBadgeModifier = static function (string $status): string {
                             name="position"
                             data-players-filter-select
                         >
-                            <option value="all"<?= $filterPosition === 'all' ? ' selected' : '' ?>>All positions</option>
+                            <option value="all"<?= $filterPosition === 'all' ? ' selected' : '' ?>><?= htmlspecialchars($tr('players.all_positions'), ENT_QUOTES, 'UTF-8') ?></option>
                             <?php foreach ($positionLabels as $positionKey => $positionName): ?>
                                 <option value="<?= htmlspecialchars($positionKey, ENT_QUOTES, 'UTF-8') ?>"<?= $filterPosition === $positionKey ? ' selected' : '' ?>>
-                                    <?= htmlspecialchars($positionName, ENT_QUOTES, 'UTF-8') ?>
+                                    <?= htmlspecialchars($tr('players.position.' . $positionKey), ENT_QUOTES, 'UTF-8') ?>
                                 </option>
                             <?php endforeach; ?>
                         </select>
@@ -106,10 +107,10 @@ $statusBadgeModifier = static function (string $status): string {
                             name="status"
                             data-players-filter-select
                         >
-                            <option value="all"<?= $filterStatus === 'all' ? ' selected' : '' ?>>All statuses</option>
+                            <option value="all"<?= $filterStatus === 'all' ? ' selected' : '' ?>><?= htmlspecialchars($tr('matches.all_statuses'), ENT_QUOTES, 'UTF-8') ?></option>
                             <?php foreach ($statusLabels as $statusKey => $statusName): ?>
                                 <option value="<?= htmlspecialchars($statusKey, ENT_QUOTES, 'UTF-8') ?>"<?= $filterStatus === $statusKey ? ' selected' : '' ?>>
-                                    <?= htmlspecialchars($statusName, ENT_QUOTES, 'UTF-8') ?>
+                                    <?= htmlspecialchars($tr('players.status.' . $statusKey), ENT_QUOTES, 'UTF-8') ?>
                                 </option>
                             <?php endforeach; ?>
                         </select>
@@ -125,7 +126,7 @@ $statusBadgeModifier = static function (string $status): string {
 
             <?php if ($players === []): ?>
                 <div class="players-roster__empty">
-                    <p class="players-roster__empty-text">No players match your current filters.</p>
+                    <p class="players-roster__empty-text"><?= htmlspecialchars($tr('players.no_players'), ENT_QUOTES, 'UTF-8') ?></p>
                 </div>
             <?php else: ?>
                 <ul class="players-roster__list" data-players-list>

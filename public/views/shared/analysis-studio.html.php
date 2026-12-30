@@ -33,6 +33,7 @@ foreach ($videos as $candidate) {
     }
 }
 
+$tr = isset($t) && is_callable($t) ? $t : static fn (string $k, array $p = []): string => $k;
 $setupCourtZones = [
     ['zone' => 4, 'label' => 'P4 · Front Left', 'row' => 'front'],
     ['zone' => 3, 'label' => 'P3 · Front Mid', 'row' => 'front'],
@@ -57,13 +58,13 @@ $setupCourtZones = [
         </div>
         <div class="studio-header__actions">
             <button type="button" class="studio-btn studio-btn--control" data-open-setup-modal data-toggle-setup>
-                Lineup &amp; Rotation
+                <?= htmlspecialchars($tr('studio.lineup_setup'), ENT_QUOTES, 'UTF-8') ?>
             </button>
             <button type="button" class="studio-btn studio-btn--control" data-complete-analysis<?= $isActiveAnalysis ? '' : ' disabled' ?>>
-                Complete Analysis
+                <?= htmlspecialchars($tr('studio.complete_analysis'), ENT_QUOTES, 'UTF-8') ?>
             </button>
             <a class="studio-btn studio-btn--primary" href="<?= htmlspecialchars($routePrefix . '/analytics/' . $matchId . '/report', ENT_QUOTES, 'UTF-8') ?>">
-                View Analysis
+                <?= htmlspecialchars($tr('studio.view_analysis'), ENT_QUOTES, 'UTF-8') ?>
             </a>
         </div>
     </section>

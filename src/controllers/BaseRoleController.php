@@ -44,10 +44,10 @@ abstract class BaseRoleController extends AppController
         try {
             if ($action === 'avatar') {
                 $this->accountProfileService->updateAvatar($user, $avatarFile, $this->request->clientIp);
-                $this->session->flash('account_profile_flash_success', 'Profile photo has been updated.');
+                $this->session->flash('account_profile_flash_success', $this->trans('flash.profile_avatar_updated'));
             } elseif ($action === 'remove_avatar') {
                 $this->accountProfileService->removeAvatar($user, $this->request->clientIp);
-                $this->session->flash('account_profile_flash_success', 'Profile photo has been removed.');
+                $this->session->flash('account_profile_flash_success', $this->trans('flash.profile_avatar_removed'));
             } else {
                 $this->accountProfileService->updateProfile(
                     actor: $user,
@@ -56,18 +56,19 @@ abstract class BaseRoleController extends AppController
                     avatarFile: $avatarFile,
                     ipAddress: $this->request->clientIp,
                 );
-                $this->session->flash('account_profile_flash_success', 'Profile details have been updated.');
+                $this->session->flash('account_profile_flash_success', $this->trans('flash.profile_updated'));
             }
         } catch (AccountProfileValidationException $exception) {
             $profileValues = $action === 'details'
                 ? ['first_name' => $firstName, 'last_name' => $lastName]
                 : [];
 
+            $translatedErrors = array_map(fn (string $msg): string => $this->transMsg($msg), $exception->errors);
             $this->renderProfilePage(
                 user: $user,
                 profileValues: $profileValues,
-                profileErrors: $exception->errors,
-                errorMessage: $exception->getMessage(),
+                profileErrors: $translatedErrors,
+                errorMessage: $this->transMsg($exception->getMessage()),
                 statusCode: 422,
             );
             return;
@@ -95,11 +96,12 @@ abstract class BaseRoleController extends AppController
                 ipAddress: $this->request->clientIp,
             );
         } catch (AccountProfileValidationException $exception) {
+            $translatedErrors = array_map(fn (string $msg): string => $this->transMsg($msg), $exception->errors);
             $this->renderProfilePage(
                 user: $user,
-                passwordErrors: $exception->errors,
+                passwordErrors: $translatedErrors,
                 openPasswordForm: true,
-                errorMessage: $exception->getMessage(),
+                errorMessage: $this->transMsg($exception->getMessage()),
                 statusCode: 422,
             );
             return;
@@ -108,7 +110,7 @@ abstract class BaseRoleController extends AppController
         $this->session->regenerate();
         $this->csrf->regenerateToken('profile_password');
         $this->csrf->regenerateToken('profile_update');
-        $this->session->flash('account_profile_flash_success', 'Your password has been updated.');
+        $this->session->flash('account_profile_flash_success', $this->trans('flash.profile_password_updated'));
         $this->redirect($this->requiredRole()->homePath() . '/profile', 303);
     }
 
@@ -140,26 +142,26 @@ abstract class BaseRoleController extends AppController
 
         return [
             'pageTitle' => $pageTitle,
-            'pageLang' => 'en',
+            'pageLang' => $this->currentLocale(),
             'useAppNavbar' => true,
             'stylesheets' => ['/css/app-shell.css'],
             'scripts' => ['/js/app-nav.js'],
             'routePrefix' => $role->homePath(),
             'brandHref' => $role->homePath(),
             'profileHref' => $role->homePath() . '/profile',
-            'consoleLabel' => $this->consoleLabel(),
-            'navAriaLabel' => $this->navAriaLabel(),
+            'consoleLabel' => $this->trans('console.' . $role->value),
+            'navAriaLabel' => $this->trans('nav.aria.' . ($role === UserRole::SuperAdmin ? 'platform' : $role->value)),
             'navItems' => $this->navigationItems(),
             'activeNav' => $activeNav,
             'userEmail' => $user->email,
             'userFullName' => $user->fullName(),
             'userInitials' => $this->computeUserInitials($user),
             'userAvatarPath' => $user->avatarPath,
-            'userRoleLabel' => $user->role->label(),
+            'userRoleLabel' => $this->trans('role.' . $user->role->value),
             'clubName' => $user->clubName,
             'logoutCsrfToken' => $this->csrf->getToken('logout'),
             'headerBackHref' => null,
-            'headerBackLabel' => 'Back',
+            'headerBackLabel' => $this->trans('nav.back'),
             'hideMobileBottomNav' => false,
             'sectionTitle' => $sectionTitle,
             'sectionDescription' => $sectionDescription,
@@ -219,16 +221,16 @@ abstract class BaseRoleController extends AppController
             array_merge(
                 $this->buildShellVariables(
                     $user,
-                    'PanData Volley - Account Profile',
+                    $this->trans('profile.page_title'),
                     'profile',
-                    'Account Profile',
-                    'Manage your personal identity details, avatar photo, password, and appearance preferences.',
+                    $this->trans('profile.title'),
+                    $this->trans('profile.subtitle'),
                 ),
                 [
                     'stylesheets' => ['/css/app-shell.css', '/css/profile.css'],
                     'scripts' => ['/js/app-nav.js', '/js/profile.js'],
                     'headerBackHref' => $prefix,
-                    'headerBackLabel' => 'Back to workspace',
+                    'headerBackLabel' => $this->trans('nav.back_to_workspace'),
                     'hideMobileBottomNav' => true,
                     'user' => $user,
                     'profileActionUrl' => $prefix . '/profile',

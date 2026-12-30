@@ -24,6 +24,10 @@ $renderShortcutIcon = static function (string $icon): string {
             $href = (string) ($card['href'] ?? '/');
             $icon = (string) ($card['icon'] ?? 'matches');
             $tone = (string) ($card['tone'] ?? 'primary');
+            $shortcutKey = 'home.shortcut.' . ($icon === 'club' ? 'club_info' : $icon);
+            if (isset($translator) && $translator !== null && $translator->has($shortcutKey)) {
+                $category = $translator->trans($shortcutKey);
+            }
             ?>
             <a class="home-shortcut-card" href="<?= htmlspecialchars($href, ENT_QUOTES, 'UTF-8') ?>">
                 <div class="home-shortcut-card__top">
@@ -59,6 +63,10 @@ $renderShortcutIcon = static function (string $icon): string {
             $href = (string) ($card['href'] ?? '/');
             $icon = (string) ($card['icon'] ?? 'matches');
             $tone = (string) ($card['tone'] ?? 'primary');
+            $shortcutKey = 'home.shortcut.' . ($icon === 'club' ? 'club_info' : $icon);
+            if (isset($translator) && $translator !== null && $translator->has($shortcutKey)) {
+                $category = $translator->trans($shortcutKey);
+            }
             ?>
             <a class="home-mobile-shortcut" href="<?= htmlspecialchars($href, ENT_QUOTES, 'UTF-8') ?>">
                 <span class="home-mobile-shortcut__icon home-tone-text--<?= htmlspecialchars($tone, ENT_QUOTES, 'UTF-8') ?>" aria-hidden="true">

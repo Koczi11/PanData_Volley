@@ -1,6 +1,7 @@
 <?php
 /** @var \App\Model\Club $club */
 /** @var \App\Model\ClubOverview|null $overview */
+$tr = isset($t) && is_callable($t) ? $t : static fn (string $k, array $p = []): string => $k;
 $values = is_array($formValues ?? null) ? $formValues : [];
 $errors = is_array($formErrors ?? null) ? $formErrors : [];
 $isEditOpen = !empty($openEditForm);
@@ -100,7 +101,7 @@ $contactEmailValue = $club->contactEmail;
         </div>
 
         <div class="club-hero__body">
-            <p class="club-hero__eyebrow">CLUB PROFILE</p>
+            <p class="club-hero__eyebrow"><?= htmlspecialchars($tr('club.badge'), ENT_QUOTES, 'UTF-8') ?></p>
             <h1 class="club-hero__name"><?= htmlspecialchars($club->name, ENT_QUOTES, 'UTF-8') ?></h1>
             <p class="club-hero__subtitle club-hero__subtitle--desktop"><?= htmlspecialchars($desktopSubtitle, ENT_QUOTES, 'UTF-8') ?></p>
             <p class="club-hero__subtitle club-hero__subtitle--mobile"><?= htmlspecialchars($mobileSubtitle, ENT_QUOTES, 'UTF-8') ?></p>
@@ -114,8 +115,8 @@ $contactEmailValue = $club->contactEmail;
                 aria-expanded="<?= $isEditOpen ? 'true' : 'false' ?>"
                 aria-controls="club-edit-panel"
             >
-                <span class="club-btn__label-desktop">Edit Club Info</span>
-                <span class="club-btn__label-mobile">Edit</span>
+                <span class="club-btn__label-desktop"><?= htmlspecialchars($tr('club.edit_club'), ENT_QUOTES, 'UTF-8') ?></span>
+                <span class="club-btn__label-mobile"><?= htmlspecialchars($tr('common.edit'), ENT_QUOTES, 'UTF-8') ?></span>
             </button>
         </div>
     </section>

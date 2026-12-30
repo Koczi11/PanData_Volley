@@ -157,8 +157,8 @@ final class AnalyticsApiController extends AppController
             'error' => [
                 'status' => 422,
                 'code' => 'VALIDATION_ERROR',
-                'message' => $exception->getMessage(),
-                'errors' => $exception->errors,
+                'message' => $this->transMsg($exception->getMessage()),
+                'errors' => array_map(fn (string $m): string => $this->transMsg($m), $exception->errors),
             ],
         ], 422);
     }

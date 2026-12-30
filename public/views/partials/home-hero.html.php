@@ -1,8 +1,12 @@
 <?php
 /** @var array<string, mixed> $dashboard */
+$tr = isset($t) && is_callable($t) ? $t : static fn (string $k, array $p = []): string => $k;
 $hero = is_array($dashboard['hero'] ?? null) ? $dashboard['hero'] : [];
 $badge = (string) ($hero['badge'] ?? 'WORKSPACE');
-$desktopTitle = (string) ($hero['desktopTitle'] ?? ('Welcome, ' . (string) ($userFullName ?? 'User')));
+$rawDesktopTitle = (string) ($hero['desktopTitle'] ?? ('Welcome, ' . (string) ($userFullName ?? 'User')));
+$desktopTitle = str_starts_with($rawDesktopTitle, 'Welcome, ')
+    ? $tr('home.welcome', ['name' => substr($rawDesktopTitle, 9)])
+    : $rawDesktopTitle;
 $mobileTitle = (string) ($hero['mobileTitle'] ?? (string) ($userFullName ?? 'User'));
 $mobileSubtitle = (string) ($hero['mobileSubtitle'] ?? '');
 $metaTiles = is_array($hero['metaTiles'] ?? null) ? $hero['metaTiles'] : [];

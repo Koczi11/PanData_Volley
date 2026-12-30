@@ -60,11 +60,12 @@ function syncThemeChoiceButtons() {
 
     if (navbarThemeToggle) {
         const isDark = activeTheme === 'dark';
+        const i18n = window.PanDataI18n;
+        const label = isDark
+            ? (i18n ? i18n.t('theme.enable_light', null, 'Enable light mode') : 'Enable light mode')
+            : (i18n ? i18n.t('theme.enable_dark', null, 'Enable dark mode') : 'Enable dark mode');
         navbarThemeToggle.setAttribute('aria-pressed', String(isDark));
-        navbarThemeToggle.setAttribute(
-            'aria-label',
-            isDark ? 'Włącz jasny motyw' : 'Włącz ciemny motyw'
-        );
+        navbarThemeToggle.setAttribute('aria-label', label);
     }
 }
 

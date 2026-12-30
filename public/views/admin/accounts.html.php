@@ -90,8 +90,9 @@ $encodeAccountPayload = static function (\App\Model\User $account, ?\App\Model\P
     );
 };
 
-$modalTitleText = $activeModalMode === 'edit' ? 'Edit Account' : 'Add Account';
-$modalSubmitText = $activeModalMode === 'edit' ? 'Save Changes' : 'Create Account';
+$tr = isset($t) && is_callable($t) ? $t : static fn (string $k, array $p = []): string => $k;
+$modalTitleText = $activeModalMode === 'edit' ? $tr('accounts.edit_account') : $tr('accounts.add_account');
+$modalSubmitText = $activeModalMode === 'edit' ? $tr('common.save_changes') : $tr('common.create');
 $modalFormAction = ($activeModalMode === 'edit' && $activeEditingId !== null)
     ? sprintf('/admin/accounts/%d', $activeEditingId)
     : '/admin/accounts';

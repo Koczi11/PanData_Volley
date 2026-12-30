@@ -1,5 +1,6 @@
 <?php
 /** @var array<string, mixed> $dashboard */
+$tr = isset($t) && is_callable($t) ? $t : static fn (string $k, array $p = []): string => $k;
 $weekly = is_array($dashboard['weeklySchedule'] ?? null) ? $dashboard['weeklySchedule'] : [];
 $rangeLabel = (string) ($weekly['rangeLabel'] ?? '');
 $scheduleClubName = (string) ($weekly['clubName'] ?? ($clubName ?? 'Club'));
@@ -22,7 +23,7 @@ $resolveItemHref = static function (\App\Model\ScheduleItem $item, string $dayDa
     <!-- Desktop 7-column Weekly Strip -->
     <div class="home-schedule-desktop">
         <header class="home-schedule__header">
-            <h2 class="home-schedule__title">Team Schedule</h2>
+            <h2 class="home-schedule__title"><?= htmlspecialchars($tr('schedule.title'), ENT_QUOTES, 'UTF-8') ?></h2>
             <p class="home-schedule__subtitle">
                 <?= htmlspecialchars($rangeLabel . ' · ' . $scheduleClubName, ENT_QUOTES, 'UTF-8') ?>
             </p>
@@ -45,13 +46,13 @@ $resolveItemHref = static function (\App\Model\ScheduleItem $item, string $dayDa
                             <?= htmlspecialchars($dayShort . ' ' . $dayNumPadded, ENT_QUOTES, 'UTF-8') ?>
                         </span>
                         <?php if ($hasMatch): ?>
-                            <span class="home-match-tag">Match</span>
+                            <span class="home-match-tag"><?= htmlspecialchars($tr('schedule.match_badge'), ENT_QUOTES, 'UTF-8') ?></span>
                         <?php endif; ?>
                     </header>
 
                     <div class="home-day-col__events">
                         <?php if ($dayItems === []): ?>
-                            <p class="home-day-col__empty">No sessions</p>
+                            <p class="home-day-col__empty"><?= htmlspecialchars($tr('schedule.no_events_day'), ENT_QUOTES, 'UTF-8') ?></p>
                         <?php else: ?>
                             <?php foreach ($dayItems as $item): ?>
                                 <?php
@@ -79,7 +80,7 @@ $resolveItemHref = static function (\App\Model\ScheduleItem $item, string $dayDa
     <!-- Mobile Today / Next Event View -->
     <div class="home-schedule-mobile">
         <header class="home-schedule__header">
-            <h2 class="home-schedule__title">Today</h2>
+            <h2 class="home-schedule__title"><?= htmlspecialchars($tr('common.today'), ENT_QUOTES, 'UTF-8') ?></h2>
             <p class="home-schedule__subtitle">
                 <?= htmlspecialchars($todayDisplayDate . ' · ' . $scheduleClubName, ENT_QUOTES, 'UTF-8') ?>
             </p>
@@ -132,7 +133,7 @@ $resolveItemHref = static function (\App\Model\ScheduleItem $item, string $dayDa
                 </div>
             <?php else: ?>
                 <div class="home-today-empty">
-                    <p class="home-today-empty__text">No sessions scheduled today</p>
+                    <p class="home-today-empty__text"><?= htmlspecialchars($tr('home.no_events_today'), ENT_QUOTES, 'UTF-8') ?></p>
                 </div>
 
                 <?php if ($nextUpcomingDay !== null): ?>

@@ -6,9 +6,10 @@ use App\Model\PlatformSummary;
 /** @var PlatformSummary $summary */
 /** @var list<ClubOverview> $clubOverviews */
 /** @var list<AuditLogEntry> $recentAuditLogs */
+$tr = isset($t) && is_callable($t) ? $t : static fn (string $k, array $p = []): string => $k;
 ?>
 
-<main class="app-shell platform-page" aria-label="Platform overview">
+<main class="app-shell platform-page" aria-label="<?= htmlspecialchars($tr('platform.overview_title'), ENT_QUOTES, 'UTF-8') ?>">
     <?php require dirname(__DIR__) . '/partials/workspace-banner.html.php'; ?>
 
     <div class="platform-quick-bar">
@@ -23,11 +24,11 @@ use App\Model\PlatformSummary;
             </a>
             <a class="platform-btn platform-btn--secondary" href="/platform/admins">
                 <i class="fa-solid fa-user-shield" aria-hidden="true"></i>
-                <span>Club Admins</span>
+                <span><?= htmlspecialchars($tr('nav.admins'), ENT_QUOTES, 'UTF-8') ?></span>
             </a>
             <a class="platform-btn platform-btn--ghost" href="/platform/audit">
                 <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>
-                <span>Full Audit Log</span>
+                <span><?= htmlspecialchars($tr('nav.audit'), ENT_QUOTES, 'UTF-8') ?></span>
             </a>
         </div>
     </div>

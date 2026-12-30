@@ -1,3 +1,7 @@
+function tr(key, fallback) {
+    return window.PanDataI18n ? window.PanDataI18n.t(key, null, fallback) : fallback;
+}
+
 function showPlatformToast(message, isError = false) {
     const existing = document.querySelector('[data-platform-toast]');
     if (existing) {
@@ -95,13 +99,13 @@ document.querySelectorAll('[data-toggle-club]').forEach((button) => {
 
             button.setAttribute('data-active', isNowActive ? '1' : '0');
             button.textContent = isNowActive
-                ? (isDetailButton ? 'Deactivate Club' : 'Deactivate')
-                : (isDetailButton ? 'Activate Club' : 'Activate');
+                ? (isDetailButton ? `${tr('platform.deactivate', 'Deactivate')} Club` : tr('platform.deactivate', 'Deactivate'))
+                : (isDetailButton ? `${tr('platform.activate', 'Activate')} Club` : tr('platform.activate', 'Activate'));
             button.classList.toggle('platform-btn--danger-outline', isNowActive);
             button.classList.toggle('platform-btn--success-outline', !isNowActive);
 
             document.querySelectorAll(`[data-club-status-badge="${clubId}"]`).forEach((badge) => {
-                badge.textContent = isNowActive ? 'Active' : 'Inactive';
+                badge.textContent = isNowActive ? tr('platform.active', 'Active') : tr('platform.inactive', 'Inactive');
                 badge.classList.toggle('platform-badge--success', isNowActive);
                 badge.classList.toggle('platform-badge--muted', !isNowActive);
             });
@@ -109,7 +113,7 @@ document.querySelectorAll('[data-toggle-club]').forEach((button) => {
             updateClubKpiCounters(wasActive, isNowActive);
             showPlatformToast(payload?.message ?? 'Club status updated.');
         } catch (error) {
-            showPlatformToast(error instanceof Error ? error.message : 'Unable to toggle club status.', true);
+            showPlatformToast(error instanceof Error ? error.message : tr('platform.toggle_failed', 'Unable to toggle club status.'), true);
         } finally {
             button.disabled = false;
         }
@@ -130,19 +134,19 @@ document.querySelectorAll('[data-toggle-user]').forEach((button) => {
             const isNowActive = Boolean(payload?.user?.isActive);
 
             button.setAttribute('data-active', isNowActive ? '1' : '0');
-            button.textContent = isNowActive ? 'Deactivate' : 'Activate';
+            button.textContent = isNowActive ? tr('platform.deactivate', 'Deactivate') : tr('platform.activate', 'Activate');
             button.classList.toggle('platform-btn--danger-outline', isNowActive);
             button.classList.toggle('platform-btn--success-outline', !isNowActive);
 
             document.querySelectorAll(`[data-user-status-badge="${userId}"]`).forEach((badge) => {
-                badge.textContent = isNowActive ? 'Active' : 'Inactive';
+                badge.textContent = isNowActive ? tr('platform.active', 'Active') : tr('platform.inactive', 'Inactive');
                 badge.classList.toggle('platform-badge--success', isNowActive);
                 badge.classList.toggle('platform-badge--muted', !isNowActive);
             });
 
             showPlatformToast(payload?.message ?? 'Account status updated.');
         } catch (error) {
-            showPlatformToast(error instanceof Error ? error.message : 'Unable to toggle account status.', true);
+            showPlatformToast(error instanceof Error ? error.message : tr('platform.toggle_failed', 'Unable to toggle account status.'), true);
         } finally {
             button.disabled = false;
         }

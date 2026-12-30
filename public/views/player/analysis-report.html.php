@@ -24,11 +24,12 @@ $matchStat = $playerCard['matchStat'];
 $seasonStats = $playerCard['seasonStats'];
 $playerEvents = $playerCard['events'];
 $firstVideo = $videos[0] ?? null;
+$tr = isset($t) && is_callable($t) ? $t : static fn (string $k, array $p = []): string => $k;
 $resolvedClubName = (string) ($clubName ?? 'Club');
 $attackNetEff = $matchStat?->attackNetEfficiencyPct() ?? 0.0;
 ?>
 
-<main class="app-shell report-page--p2" id="main-content" aria-label="Personal Player Card">
+<main class="app-shell report-page--p2" id="main-content" aria-label="<?= htmlspecialchars($tr('report.mobile_player_title'), ENT_QUOTES, 'UTF-8') ?>">
     <!-- 1. Player Hero Card -->
     <section class="report-header" aria-labelledby="player-card-heading">
         <div class="player-hero">
@@ -38,7 +39,7 @@ $attackNetEff = $matchStat?->attackNetEfficiencyPct() ?? 0.0;
             </div>
             <div class="report-header__info">
                 <div class="report-header__badges">
-                    <span class="studio-tag studio-tag--accent">Personal Player Card</span>
+                    <span class="studio-tag studio-tag--accent"><?= htmlspecialchars($tr('report.mobile_player_title'), ENT_QUOTES, 'UTF-8') ?></span>
                     <span class="studio-tag"><?= htmlspecialchars($match->season, ENT_QUOTES, 'UTF-8') ?></span>
                     <span class="studio-tag">Final <?= htmlspecialchars($match->scoreLabel(), ENT_QUOTES, 'UTF-8') ?></span>
                 </div>

@@ -1,5 +1,6 @@
 <?php
 /** @var array<string, mixed> $dashboard */
+$tr = isset($t) && is_callable($t) ? $t : static fn (string $k, array $p = []): string => $k;
 $overview = is_array($dashboard['clubOverview'] ?? null) ? $dashboard['clubOverview'] : [];
 $overviewClubName = (string) ($overview['clubName'] ?? 'Club');
 $clubShortName = (string) ($overview['clubShortName'] ?? 'CLB');
@@ -62,15 +63,15 @@ if ($hasClubLogo) {
 
         <dl class="home-club-card__stats">
             <div class="home-club-card__stat">
-                <dt class="home-club-card__stat-label">COACHES</dt>
+                <dt class="home-club-card__stat-label"><?= htmlspecialchars($tr('home.coaches'), ENT_QUOTES, 'UTF-8') ?></dt>
                 <dd class="home-club-card__stat-value"><?= $coachesCount ?></dd>
             </div>
             <div class="home-club-card__stat">
-                <dt class="home-club-card__stat-label">ANALYSTS</dt>
+                <dt class="home-club-card__stat-label"><?= htmlspecialchars($tr('home.analysts'), ENT_QUOTES, 'UTF-8') ?></dt>
                 <dd class="home-club-card__stat-value"><?= $analystsCount ?></dd>
             </div>
             <div class="home-club-card__stat">
-                <dt class="home-club-card__stat-label">PLAYERS</dt>
+                <dt class="home-club-card__stat-label"><?= htmlspecialchars($tr('home.players'), ENT_QUOTES, 'UTF-8') ?></dt>
                 <dd class="home-club-card__stat-value"><?= $playersCount ?></dd>
             </div>
         </dl>

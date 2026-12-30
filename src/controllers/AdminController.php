@@ -93,7 +93,7 @@ final class AdminController extends BaseClubController
         $action = strtolower(trim($this->request->postString('club_action', 'update')));
         if ($action === 'remove_logo') {
             $this->clubManagementService->removeClubLogo($user, $this->request->clientIp);
-            $this->session->flash('admin_club_flash_success', 'Club crest has been removed.');
+            $this->session->flash('admin_club_flash_success', $this->trans('flash.club_logo_removed'));
             $this->redirect('/admin/club', 303);
             return;
         }
@@ -120,15 +120,15 @@ final class AdminController extends BaseClubController
             $this->renderClubInfoPage(
                 user: $user,
                 formValues: $input,
-                formErrors: $exception->errors,
+                formErrors: array_map(fn (string $m): string => $this->transMsg($m), $exception->errors),
                 openEditForm: true,
-                errorMessage: $exception->getMessage(),
+                errorMessage: $this->transMsg($exception->getMessage()),
                 statusCode: 422,
             );
             return;
         }
 
-        $this->session->flash('admin_club_flash_success', 'Club profile has been updated.');
+        $this->session->flash('admin_club_flash_success', $this->trans('flash.club_updated'));
         $this->redirect('/admin/club', 303);
     }
 
@@ -159,10 +159,10 @@ final class AdminController extends BaseClubController
             $this->renderClubAccountsPage(
                 user: $user,
                 formValues: $input,
-                formErrors: $exception->errors,
+                formErrors: array_map(fn (string $m): string => $this->transMsg($m), $exception->errors),
                 openModal: true,
                 modalMode: 'create',
-                errorMessage: $exception->getMessage(),
+                errorMessage: $this->transMsg($exception->getMessage()),
                 statusCode: 422,
             );
             return;
@@ -170,7 +170,10 @@ final class AdminController extends BaseClubController
 
         $this->session->flash(
             'admin_accounts_flash_success',
-            sprintf('Account for %s (%s) has been created.', $created->fullName(), $created->role->label()),
+            $this->trans('flash.account_created_invited', [
+                'name' => $created->fullName(),
+                'role' => $this->trans('role.' . $created->role->value),
+            ]),
         );
         $this->redirect('/admin/accounts', 303);
     }
@@ -197,11 +200,11 @@ final class AdminController extends BaseClubController
             $this->renderClubAccountsPage(
                 user: $user,
                 formValues: $input,
-                formErrors: $exception->errors,
+                formErrors: array_map(fn (string $m): string => $this->transMsg($m), $exception->errors),
                 openModal: true,
                 modalMode: 'edit',
                 editingUserId: $id,
-                errorMessage: $exception->getMessage(),
+                errorMessage: $this->transMsg($exception->getMessage()),
                 statusCode: 422,
             );
             return;
@@ -209,7 +212,7 @@ final class AdminController extends BaseClubController
 
         $this->session->flash(
             'admin_accounts_flash_success',
-            sprintf('Account for %s has been updated.', $updated->fullName()),
+            $this->trans('flash.account_updated', ['name' => $updated->fullName()]),
         );
         $this->redirect('/admin/accounts', 303);
     }
@@ -226,10 +229,10 @@ final class AdminController extends BaseClubController
             ipAddress: $this->request->clientIp,
         );
 
-        $stateLabel = $updated->isActive ? 'activated' : 'deactivated';
+        $stateLabel = $this->trans($updated->isActive ? 'flash.state_activated' : 'flash.state_deactivated');
         $this->session->flash(
             'admin_accounts_flash_success',
-            sprintf('Account %s has been %s.', $updated->fullName(), $stateLabel),
+            $this->trans('flash.account_toggled', ['name' => $updated->fullName(), 'state' => $stateLabel]),
         );
         $this->redirect('/admin/accounts', 303);
     }
@@ -307,10 +310,10 @@ final class AdminController extends BaseClubController
             array_merge(
                 $this->buildShellVariables(
                     $user,
-                    'PanData Volley - Club Info',
+                    $this->trans('club.page_title'),
                     'club',
-                    'Club Profile',
-                    'Manage club identity, league metadata, venue details, and club crest.',
+                    $this->trans('club.badge'),
+                    $this->trans('home.shortcut.club_info_desc'),
                 ),
                 [
                     'stylesheets' => ['/css/app-shell.css', '/css/club-admin.css'],
@@ -392,10 +395,10 @@ final class AdminController extends BaseClubController
             array_merge(
                 $this->buildShellVariables(
                     $user,
-                    'PanData Volley - Club Accounts',
+                    $this->trans('accounts.page_title'),
                     'accounts',
-                    'Club Accounts',
-                    'Manage user access, role assignments, and player profiles for your club.',
+                    $this->trans('accounts.title'),
+                    $this->trans('accounts.invite_note'),
                 ),
                 [
                     'stylesheets' => ['/css/app-shell.css', '/css/club-admin.css'],
