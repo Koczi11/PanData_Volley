@@ -26,6 +26,8 @@ interface UserRepositoryInterface
 
     public function updatePassword(int $userId, string $passwordHash): bool;
 
+    public function updatePreferredLocale(int $userId, string $locale): void;
+
     public function findRoleIdByCode(string $roleCode): ?int;
 
     public function create(

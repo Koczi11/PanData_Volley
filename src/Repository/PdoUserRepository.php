@@ -90,6 +90,21 @@ final class PdoUserRepository implements UserRepositoryInterface
         $statement->execute();
     }
 
+    public function updatePreferredLocale(int $userId, string $locale): void
+    {
+        $normalized = strtolower(trim($locale));
+        if (!in_array($normalized, ['en', 'pl'], true)) {
+            throw new \InvalidArgumentException('Preferred locale must be "en" or "pl".');
+        }
+
+        $statement = $this->pdo->prepare(
+            'UPDATE users SET preferred_locale = :preferred_locale WHERE id = :id'
+        );
+        $statement->bindValue(':preferred_locale', $normalized, \PDO::PARAM_STR);
+        $statement->bindValue(':id', $userId, \PDO::PARAM_INT);
+        $statement->execute();
+    }
+
     public function updateProfile(
         int $userId,
         string $firstName,

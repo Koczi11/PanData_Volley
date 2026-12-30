@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Security;
 
 use App\Enum\UserRole;
+use App\I18n\Translator;
 use App\Model\User;
 use App\Repository\AuditLogRepositoryInterface;
 use App\Repository\TokenRepositoryInterface;
@@ -25,9 +26,10 @@ final class AuthService
         private readonly UserRepositoryInterface $users,
         private readonly TokenRepositoryInterface $tokens,
         private readonly AuditLogRepositoryInterface $auditLogs,
-        private readonly SessionManager $session,
+        private readonly SessionInterface $session,
         private readonly CsrfTokenManager $csrf,
         private readonly int $rememberLifetimeSeconds = 2592000,
+        private readonly ?Translator $translator = null,
     ) {
     }
 
@@ -165,6 +167,7 @@ final class AuthService
         $freshUser = $this->users->findById($user->id) ?? $user;
         $this->cachedUser = $freshUser;
         $this->userResolved = true;
+        $this->syncTranslatorLocaleIfUnset($freshUser);
 
         return AuthResult::ok($freshUser);
     }
@@ -239,8 +242,22 @@ final class AuthService
         $freshUser = $this->users->findById($user->id) ?? $user;
         $this->cachedUser = $freshUser;
         $this->userResolved = true;
+        $this->syncTranslatorLocaleIfUnset($freshUser);
 
         return $freshUser;
+    }
+
+    private function syncTranslatorLocaleIfUnset(User $user): void
+    {
+        if ($this->translator === null) {
+            return;
+        }
+
+        if ($this->session->has(Translator::SESSION_KEY)) {
+            return;
+        }
+
+        $this->translator->setLocale($user->preferredLocale);
     }
 
     public function currentUser(?string $rememberCookieValue = null, ?string $ipAddress = null): ?User
