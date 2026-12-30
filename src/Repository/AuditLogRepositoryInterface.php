@@ -41,4 +41,6 @@ interface AuditLogRepositoryInterface
      * @return list<string>
      */
     public function findDistinctActions(): array;
+
+    public function purgeOlderThan(int $retentionDays): int;
 }

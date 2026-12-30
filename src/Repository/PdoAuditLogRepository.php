@@ -186,4 +186,16 @@ final class PdoAuditLogRepository implements AuditLogRepositoryInterface
 
         return array_values(array_map(static fn (mixed $value): string => (string) $value, $rows));
     }
+
+    public function purgeOlderThan(int $retentionDays): int
+    {
+        $days = max(1, $retentionDays);
+        $statement = $this->pdo->prepare(
+            "DELETE FROM audit_logs WHERE created_at < NOW() - (:retention_days * INTERVAL '1 day')"
+        );
+        $statement->bindValue(':retention_days', $days, \PDO::PARAM_INT);
+        $statement->execute();
+
+        return $statement->rowCount();
+    }
 }

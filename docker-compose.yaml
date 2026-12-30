@@ -33,6 +33,7 @@ services:
       start_period: 10s
 
   php:
+    image: pandata-volley-php:latest
     build:
       context: .
       dockerfile: docker/php/Dockerfile
@@ -45,6 +46,22 @@ services:
         condition: service_healthy
     networks:
       - app-network
+      - pg-network
+
+  cron:
+    image: pandata-volley-php:latest
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+    env_file:
+      - .env
+    volumes:
+      - .:/app
+    command: ["/bin/sh", "-c", "tr -d '\\r' < /app/docker/cron/crontab > /etc/crontabs/root && chmod 600 /etc/crontabs/root && exec crond -f -l 2"]
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
       - pg-network
 
   mailpit:
