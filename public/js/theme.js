@@ -31,11 +31,12 @@ function syncThemeToggle() {
     }
 
     const isDark = getCurrentTheme() === 'dark';
+    const i18n = window.PanDataI18n;
+    const label = isDark
+        ? (i18n ? i18n.t('theme.enable_light', null, 'Enable light mode') : 'Enable light mode')
+        : (i18n ? i18n.t('theme.enable_dark', null, 'Enable dark mode') : 'Enable dark mode');
     themeToggle.setAttribute('aria-pressed', String(isDark));
-    themeToggle.setAttribute(
-        'aria-label',
-        isDark ? 'Włącz jasny motyw' : 'Włącz ciemny motyw'
-    );
+    themeToggle.setAttribute('aria-label', label);
 }
 
 function setTheme(theme, remember = true) {

@@ -85,6 +85,8 @@ $bodyClassAttr = $bodyClasses !== [] ? ' class="' . implode(' ', $bodyClasses) .
         <?php require __DIR__ . '/partials/app-bottom-nav.html.php'; ?>
     <?php endif; ?>
 
+    <script type="application/json" id="pandata-i18n"><?= json_encode($jsTranslations ?? [], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?></script>
+    <script src="<?= htmlspecialchars($assetUrl('/js/i18n.js'), ENT_QUOTES, 'UTF-8') ?>" defer></script>
     <script src="<?= htmlspecialchars($assetUrl('/js/theme.js'), ENT_QUOTES, 'UTF-8') ?>" defer></script>
     <?php foreach ($scripts ?? [] as $script): ?>
         <script src="<?= htmlspecialchars($assetUrl((string) $script), ENT_QUOTES, 'UTF-8') ?>" defer></script>

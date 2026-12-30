@@ -24,7 +24,15 @@ $renderBottomNavIcon = static function (string $key): string {
             <?php
             $itemKey = (string) ($item['key'] ?? '');
             $isActive = $currentNav === $itemKey;
-            $mobileLabel = (string) ($item['mobileLabel'] ?? $item['label'] ?? '');
+            $mobileKey = 'nav.mobile.' . $itemKey;
+            $desktopKey = 'nav.' . $itemKey;
+            if (isset($translator) && $translator !== null && $translator->has($mobileKey)) {
+                $mobileLabel = $translator->trans($mobileKey);
+            } elseif (isset($translator) && $translator !== null && $translator->has($desktopKey)) {
+                $mobileLabel = $translator->trans($desktopKey);
+            } else {
+                $mobileLabel = (string) ($item['mobileLabel'] ?? $item['label'] ?? '');
+            }
             ?>
             <li class="app-bottom-nav__item">
                 <a

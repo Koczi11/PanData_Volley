@@ -1,9 +1,13 @@
+<?php
+$toggleLabel = isset($t) && is_callable($t) ? (string) $t('theme.enable_dark') : 'Enable dark mode';
+$toggleTitle = isset($t) && is_callable($t) ? (string) $t('theme.toggle_title') : 'Toggle theme';
+?>
 <button
     class="theme-toggle"
     type="button"
-    aria-label="Włącz ciemny motyw"
+    aria-label="<?= htmlspecialchars($toggleLabel, ENT_QUOTES, 'UTF-8') ?>"
     aria-pressed="false"
-    title="Zmień motyw"
+    title="<?= htmlspecialchars($toggleTitle, ENT_QUOTES, 'UTF-8') ?>"
 >
     <svg
         class="theme-toggle__icon"

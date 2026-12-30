@@ -1,3 +1,8 @@
+<?php if (!empty($localeCsrfToken)): ?>
+    <div class="error-lang-wrap">
+        <?php require dirname(__DIR__) . '/partials/lang-switcher.html.php'; ?>
+    </div>
+<?php endif; ?>
 <main class="error-page">
     <section class="error-card" aria-labelledby="error-heading">
         <p class="error-card__code"><?= (int) ($statusCode ?? 500) ?></p>

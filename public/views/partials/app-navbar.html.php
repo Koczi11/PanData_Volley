@@ -1,4 +1,5 @@
 <?php
+$tr = isset($t) && is_callable($t) ? $t : static fn (string $k, array $p = []): string => $k;
 $items = is_array($navItems ?? null) ? $navItems : [];
 $currentNav = (string) ($activeNav ?? 'home');
 $brandTarget = (string) ($brandHref ?? '/');
@@ -146,14 +147,21 @@ if ($hasBrandPngs) {
             >
                 <ul class="app-navbar__list">
                     <?php foreach ($items as $item): ?>
-                        <?php $isActive = $currentNav === ($item['key'] ?? ''); ?>
+                        <?php
+                        $itemKey = (string) ($item['key'] ?? '');
+                        $isActive = $currentNav === $itemKey;
+                        $navLabelKey = 'nav.' . $itemKey;
+                        $itemLabel = isset($translator) && $translator !== null && $translator->has($navLabelKey)
+                            ? $translator->trans($navLabelKey)
+                            : (string) ($item['label'] ?? '');
+                        ?>
                         <li>
                             <a
                                 class="app-navbar__link<?= $isActive ? ' is-active' : '' ?>"
                                 href="<?= htmlspecialchars((string) ($item['href'] ?? '/'), ENT_QUOTES, 'UTF-8') ?>"
                                 <?= $isActive ? 'aria-current="page"' : '' ?>
                             >
-                                <?= htmlspecialchars((string) ($item['label'] ?? ''), ENT_QUOTES, 'UTF-8') ?>
+                                <?= htmlspecialchars($itemLabel, ENT_QUOTES, 'UTF-8') ?>
                             </a>
                         </li>
                     <?php endforeach; ?>
@@ -165,7 +173,7 @@ if ($hasBrandPngs) {
             <a
                 class="app-navbar__avatar<?= $currentNav === 'profile' ? ' is-active' : '' ?>"
                 href="<?= htmlspecialchars($profileUrl, ENT_QUOTES, 'UTF-8') ?>"
-                aria-label="<?= htmlspecialchars('Account profile: ' . $signedInName . ' (' . $roleBadge . ')', ENT_QUOTES, 'UTF-8') ?>"
+                aria-label="<?= htmlspecialchars($tr('nav.account_profile_aria', ['name' => $signedInName, 'role' => $roleBadge]), ENT_QUOTES, 'UTF-8') ?>"
                 title="<?= htmlspecialchars($pillTitle !== '' ? $pillTitle : $roleBadge, ENT_QUOTES, 'UTF-8') ?>"
                 <?= $currentNav === 'profile' ? 'aria-current="page"' : '' ?>
             >
@@ -188,6 +196,8 @@ if ($hasBrandPngs) {
                 <?php endif; ?>
             </a>
 
+            <?php require __DIR__ . '/lang-switcher.html.php'; ?>
+
             <?php require __DIR__ . '/theme-toggle.html.php'; ?>
 
             <form class="app-navbar__logout-form" action="/logout" method="POST">
@@ -196,13 +206,13 @@ if ($hasBrandPngs) {
                     name="_csrf_token"
                     value="<?= htmlspecialchars($csrfValue, ENT_QUOTES, 'UTF-8') ?>"
                 >
-                <button type="submit" class="app-navbar__logout" aria-label="Sign Out" title="Sign Out">
+                <button type="submit" class="app-navbar__logout" aria-label="<?= htmlspecialchars(isset($t) && is_callable($t) ? (string) $t('nav.sign_out') : 'Sign Out', ENT_QUOTES, 'UTF-8') ?>" title="<?= htmlspecialchars(isset($t) && is_callable($t) ? (string) $t('nav.sign_out') : 'Sign Out', ENT_QUOTES, 'UTF-8') ?>">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
                         <polyline points="16 17 21 12 16 7"/>
                         <line x1="21" y1="12" x2="9" y2="12"/>
                     </svg>
-                    <span class="app-navbar__logout-label">Sign Out</span>
+                    <span class="app-navbar__logout-label"><?= htmlspecialchars(isset($t) && is_callable($t) ? (string) $t('nav.sign_out') : 'Sign Out', ENT_QUOTES, 'UTF-8') ?></span>
                 </button>
             </form>
         </div>
