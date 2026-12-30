@@ -59,6 +59,35 @@ Aplikacja: **http://localhost:8080**
 └── README.md
 ```
 
+## Zadania cykliczne (CRON)
+
+Kontener `cron` uruchamia harmonogram z `docker/cron/crontab` codziennie o `03:00`:
+
+```cron
+0 3 * * * /usr/local/bin/php /app/bin/cron-cleanup.php >/dev/null 2>> /app/storage/logs/cron.log
+```
+
+Skrypt `bin/cron-cleanup.php` usuwa wygasłe oraz wykorzystane tokeny z tabeli `user_tokens` oraz wpisy `audit_logs` starsze niż `CRON_AUDIT_RETENTION_DAYS` (domyślnie `90` dni).
+
+Ręczne uruchomienie i sprawdzenie logów:
+
+```bash
+docker compose exec php php bin/cron-cleanup.php
+docker compose exec php php bin/cron-cleanup.php --retention-days=90
+docker compose exec cron crontab -l
+cat storage/logs/cron.log
+```
+
+## Poczta (PHPMailer + Mailpit)
+
+Wiadomości z zaproszeniami i linkami do resetu hasła (`/forgot-password`, `/reset-password`) są wysyłane przez `App\Service\MailerService` (`PHPMailer`). W środowisku lokalnym wszystkie wiadomości trafiają do **Mailpit**: **http://localhost:8025**.
+
+## Testy jednostkowe (PHPUnit)
+
+```bash
+docker compose exec php vendor/bin/phpunit
+```
+
 ## Autorzy
 
 - Kacper Koczera — PanData Volley
