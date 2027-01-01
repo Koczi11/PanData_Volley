@@ -91,6 +91,8 @@ $buildSelectHref = static function (int $matchId) use ($routePrefix, $filterQuer
 $tr = isset($t) && is_callable($t) ? $t : static fn (string $k, array $p = []): string => $k;
 $hasActiveFilters = $filterQuery !== '' || $filterSeason !== '';
 $selectedMatchIdAttr = $selectedMatch !== null ? (string) $selectedMatch->id : '';
+$matchCount = count($matchSummaries);
+$matchCountLabel = $tr($matchCount === 1 ? 'matches.count_one' : 'matches.count_other', ['count' => $matchCount]);
 ?>
 
 <main class="app-shell matches-page matches-page--p2" id="main-content" aria-label="<?= htmlspecialchars($tr('matches.title'), ENT_QUOTES, 'UTF-8') ?>">
@@ -116,10 +118,9 @@ $selectedMatchIdAttr = $selectedMatch !== null ? (string) $selectedMatch->id : '
     <?php endif; ?>
 
     <div class="matches-workspace">
-        <!-- Area: Controls (Top-Left on Desktop, Below Player on Mobile) -->
         <section class="matches-controls-card" aria-labelledby="matches-heading">
             <div class="matches-controls-card__header">
-                <h1 id="matches-heading" class="matches-controls-card__title">Matches</h1>
+                <h1 id="matches-heading" class="matches-controls-card__title"><?= htmlspecialchars($tr('matches.title'), ENT_QUOTES, 'UTF-8') ?></h1>
                 <?php if ($canManageMatches): ?>
                     <button
                         type="button"
@@ -130,7 +131,7 @@ $selectedMatchIdAttr = $selectedMatch !== null ? (string) $selectedMatch->id : '
                             <path d="M5 12h14"/>
                             <path d="M12 5v14"/>
                         </svg>
-                        <span>Add Match</span>
+                        <span><?= htmlspecialchars($tr('matches.add_match'), ENT_QUOTES, 'UTF-8') ?></span>
                     </button>
                 <?php endif; ?>
             </div>
@@ -150,21 +151,21 @@ $selectedMatchIdAttr = $selectedMatch !== null ? (string) $selectedMatch->id : '
             >
                 <div class="matches-filter-compact__row">
                     <div class="matches-field">
-                        <label class="sr-only" for="matches-filter-q">Search opponent, competition or venue</label>
+                        <label class="sr-only" for="matches-filter-q"><?= htmlspecialchars($tr('matches.search_placeholder'), ENT_QUOTES, 'UTF-8') ?></label>
                         <input
                             id="matches-filter-q"
                             type="search"
                             name="q"
-                            placeholder="Search opponent, league, or venue..."
+                            placeholder="<?= htmlspecialchars($tr('matches.search_placeholder'), ENT_QUOTES, 'UTF-8') ?>"
                             value="<?= htmlspecialchars($filterQuery, ENT_QUOTES, 'UTF-8') ?>"
                             data-matches-q
                         >
                     </div>
 
                     <div class="matches-field">
-                        <label class="sr-only" for="matches-filter-season">Season</label>
+                        <label class="sr-only" for="matches-filter-season"><?= htmlspecialchars($tr('matches.season'), ENT_QUOTES, 'UTF-8') ?></label>
                         <select id="matches-filter-season" name="season" data-matches-season>
-                            <option value="">All seasons</option>
+                            <option value=""><?= htmlspecialchars($tr('matches.all_seasons'), ENT_QUOTES, 'UTF-8') ?></option>
                             <?php foreach ($seasons as $seasonOption): ?>
                                 <option value="<?= htmlspecialchars($seasonOption, ENT_QUOTES, 'UTF-8') ?>" <?= $filterSeason === $seasonOption ? 'selected' : '' ?>>
                                     <?= htmlspecialchars($seasonOption, ENT_QUOTES, 'UTF-8') ?>
@@ -176,7 +177,7 @@ $selectedMatchIdAttr = $selectedMatch !== null ? (string) $selectedMatch->id : '
 
                 <div class="matches-filter-compact__meta">
                     <span class="matches-filter-compact__count" data-matches-subtitle>
-                        <span data-matches-count><?= count($matchSummaries) ?></span> <?= count($matchSummaries) === 1 ? 'match' : 'matches' ?>
+                        <?= htmlspecialchars($matchCountLabel, ENT_QUOTES, 'UTF-8') ?>
                     </span>
                     <a
                         href="<?= htmlspecialchars($routePrefix . '/matches', ENT_QUOTES, 'UTF-8') ?>"
@@ -184,7 +185,7 @@ $selectedMatchIdAttr = $selectedMatch !== null ? (string) $selectedMatch->id : '
                         data-matches-reset
                         <?= $hasActiveFilters ? '' : 'hidden' ?>
                     >
-                        Reset
+                        <?= htmlspecialchars($tr('common.reset'), ENT_QUOTES, 'UTF-8') ?>
                     </a>
                 </div>
             </form>
@@ -192,11 +193,10 @@ $selectedMatchIdAttr = $selectedMatch !== null ? (string) $selectedMatch->id : '
             <div class="matches-feedback" role="status" aria-live="polite" data-matches-feedback hidden></div>
         </section>
 
-        <!-- Area: List (Bottom-Left on Desktop, Bottom Stacked Cards on Mobile) -->
-        <section class="matches-select-list" aria-label="Club matches list" data-matches-container>
+        <section class="matches-select-list" aria-label="<?= htmlspecialchars($tr('matches.list_aria'), ENT_QUOTES, 'UTF-8') ?>" data-matches-container>
             <?php if ($matchSummaries === []): ?>
                 <div class="matches-empty">
-                    <p>No club matches matched the selected filters.</p>
+                    <p><?= htmlspecialchars($tr('matches.no_matches'), ENT_QUOTES, 'UTF-8') ?></p>
                 </div>
             <?php else: ?>
                 <?php foreach ($matchSummaries as $summary): ?>
@@ -209,8 +209,8 @@ $selectedMatchIdAttr = $selectedMatch !== null ? (string) $selectedMatch->id : '
                         ? 'match-select-card__eyebrow--selected'
                         : ($hasVideos ? 'match-select-card__eyebrow--ready' : 'match-select-card__eyebrow--muted');
                     $eyebrowText = $isSelected
-                        ? ($hasVideos ? 'SELECTED · YOUTUBE FEED' : 'SELECTED · NO VIDEO')
-                        : ($hasVideos ? 'YOUTUBE FEED' : 'NO VIDEO');
+                        ? ($hasVideos ? $tr('matches.selected_youtube') : $tr('matches.selected_no_video'))
+                        : ($hasVideos ? $tr('matches.youtube_badge') : $tr('matches.no_video_badge'));
                     ?>
                     <article class="match-select-card<?= $isSelected ? ' is-selected' : '' ?>">
                         <div class="match-select-card__top">
@@ -239,7 +239,7 @@ $selectedMatchIdAttr = $selectedMatch !== null ? (string) $selectedMatch->id : '
                         </div>
 
                         <?php if ($summary->sets !== []): ?>
-                            <div class="match-select-card__sets" aria-label="Set scores">
+                            <div class="match-select-card__sets" aria-label="<?= htmlspecialchars($tr('matches.set_scores_aria'), ENT_QUOTES, 'UTF-8') ?>">
                                 <?php foreach ($summary->sets as $set): ?>
                                     <span class="match-set-chip<?= $set->isClubWin() ? ' match-set-chip--win' : '' ?>">
                                         S<?= (int) $set->setNumber ?>: <?= htmlspecialchars($set->scoreLabel(), ENT_QUOTES, 'UTF-8') ?>
@@ -257,22 +257,22 @@ $selectedMatchIdAttr = $selectedMatch !== null ? (string) $selectedMatch->id : '
                                         data-open-edit-match
                                         data-match-payload="<?= $encodeMatchPayload($match, $summary->sets, $matchVideo) ?>"
                                     >
-                                        Edit
+                                        <?= htmlspecialchars($tr('common.edit'), ENT_QUOTES, 'UTF-8') ?>
                                     </button>
                                     <form
                                         class="match-select-card__delete-form"
                                         method="POST"
                                         action="<?= htmlspecialchars(sprintf('%s/matches/%d/delete', $routePrefix, $match->id), ENT_QUOTES, 'UTF-8') ?>"
-                                        data-confirm-delete="Delete this match along with all linked videos, events, and statistics?"
+                                        data-confirm-delete="<?= htmlspecialchars($tr('matches.delete_confirm_match'), ENT_QUOTES, 'UTF-8') ?>"
                                     >
                                         <input type="hidden" name="_csrf_token" value="<?= htmlspecialchars($deleteMatchCsrfToken, ENT_QUOTES, 'UTF-8') ?>">
-                                        <button type="submit" class="match-delete-btn" aria-label="Delete match vs <?= htmlspecialchars($match->opponentName, ENT_QUOTES, 'UTF-8') ?>">
+                                        <button type="submit" class="match-delete-btn" aria-label="<?= htmlspecialchars($tr('matches.delete_aria', ['opponent' => $match->opponentName]), ENT_QUOTES, 'UTF-8') ?>">
                                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                                 <path d="M3 6h18"/>
                                                 <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/>
                                                 <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
                                             </svg>
-                                            <span>Delete</span>
+                                            <span><?= htmlspecialchars($tr('common.delete'), ENT_QUOTES, 'UTF-8') ?></span>
                                         </button>
                                     </form>
                                 </div>
@@ -283,7 +283,6 @@ $selectedMatchIdAttr = $selectedMatch !== null ? (string) $selectedMatch->id : '
             <?php endif; ?>
         </section>
 
-        <!-- Area: Player (Right Pane on Desktop, Video-First Top on Mobile) -->
         <section class="matches-player-pane" aria-labelledby="active-player-heading" data-video-player-section>
             <?php if ($selectedMatch === null): ?>
                 <div class="matches-player-pane__empty">
@@ -293,25 +292,25 @@ $selectedMatchIdAttr = $selectedMatch !== null ? (string) $selectedMatch->id : '
                                 <polygon points="6 3 20 12 6 21 6 3"/>
                             </svg>
                         </span>
-                        <p class="video-empty-stage__title">No match selected</p>
+                        <p class="video-empty-stage__title"><?= htmlspecialchars($tr('matches.no_match_selected'), ENT_QUOTES, 'UTF-8') ?></p>
                         <p class="video-empty-stage__sub">
-                            <?= $canManageMatches ? 'Create a club match to start linking YouTube Unlisted recordings.' : 'Club matches and recordings will appear here once added by staff.' ?>
+                            <?= htmlspecialchars($canManageMatches ? $tr('matches.no_match_selected_staff') : $tr('matches.no_match_selected_player'), ENT_QUOTES, 'UTF-8') ?>
                         </p>
                     </div>
                 </div>
             <?php else: ?>
                 <header class="matches-player-pane__header">
                     <div class="matches-player-pane__heading-group">
-                        <span class="matches-player-pane__eyebrow">YOUTUBE MATCH PLAYER</span>
+                        <span class="matches-player-pane__eyebrow"><?= htmlspecialchars($tr('matches.player_eyebrow'), ENT_QUOTES, 'UTF-8') ?></span>
                         <h2 id="active-player-heading" class="matches-player-pane__title">
                             <?= htmlspecialchars($resolvedClubName, ENT_QUOTES, 'UTF-8') ?> vs <?= htmlspecialchars($selectedMatch->opponentName, ENT_QUOTES, 'UTF-8') ?>
                         </h2>
                         <div class="matches-player-pane__meta">
-                            <span class="matches-pill"><?= $selectedMatch->isHome ? 'HOME' : 'AWAY' ?></span>
+                            <span class="matches-pill"><?= htmlspecialchars($selectedMatch->isHome ? $tr('matches.home_upper') : $tr('matches.away_upper'), ENT_QUOTES, 'UTF-8') ?></span>
                             <span class="matches-mono-tag"><?= htmlspecialchars($selectedMatch->competition, ENT_QUOTES, 'UTF-8') ?></span>
                             <span class="matches-mono-tag"><?= htmlspecialchars($selectedMatch->season, ENT_QUOTES, 'UTF-8') ?></span>
                             <span class="matches-mono-tag"><?= htmlspecialchars($selectedMatch->matchDate->format('Y-m-d H:i'), ENT_QUOTES, 'UTF-8') ?></span>
-                            <strong class="matches-player-pane__score" aria-label="Overall set score">
+                            <strong class="matches-player-pane__score" aria-label="<?= htmlspecialchars($tr('matches.overall_score_aria'), ENT_QUOTES, 'UTF-8') ?>">
                                 <?= htmlspecialchars($selectedMatch->scoreLabel(), ENT_QUOTES, 'UTF-8') ?>
                             </strong>
                         </div>
@@ -325,7 +324,7 @@ $selectedMatchIdAttr = $selectedMatch !== null ? (string) $selectedMatch->id : '
                                 data-open-edit-match
                                 data-match-payload="<?= $encodeMatchPayload($selectedMatch, $selectedMatchSets, $activeVideo) ?>"
                             >
-                                Edit Match &amp; Sets
+                                <?= htmlspecialchars($tr('matches.edit_match_sets'), ENT_QUOTES, 'UTF-8') ?>
                             </button>
                         </div>
                     <?php endif; ?>
@@ -338,11 +337,9 @@ $selectedMatchIdAttr = $selectedMatch !== null ? (string) $selectedMatch->id : '
                                 <polygon points="6 3 20 12 6 21 6 3"/>
                             </svg>
                         </span>
-                        <p class="video-empty-stage__title">No YouTube video linked yet</p>
+                        <p class="video-empty-stage__title"><?= htmlspecialchars($tr('matches.no_video'), ENT_QUOTES, 'UTF-8') ?></p>
                         <p class="video-empty-stage__sub">
-                            <?= $canManageVideos
-                                ? 'Use Edit Match & Sets to attach a YouTube video URL to this match.'
-                                : 'No recording has been attached to this fixture yet.' ?>
+                            <?= htmlspecialchars($canManageVideos ? $tr('matches.no_video_staff') : $tr('matches.no_video_player'), ENT_QUOTES, 'UTF-8') ?>
                         </p>
                     </div>
                 <?php else: ?>
@@ -370,28 +367,27 @@ $selectedMatchIdAttr = $selectedMatch !== null ? (string) $selectedMatch->id : '
                                 target="_blank"
                                 rel="noopener noreferrer"
                             >
-                                Open on YouTube
+                                <?= htmlspecialchars($tr('matches.open_youtube'), ENT_QUOTES, 'UTF-8') ?>
                             </a>
                             <?php if ($canManageVideos): ?>
                                 <form
                                     class="video-active-meta__delete-form"
                                     method="POST"
                                     action="<?= htmlspecialchars(sprintf('%s/matches/%d/videos/%d/delete', $routePrefix, $selectedMatch->id, $activeVideo->id), ENT_QUOTES, 'UTF-8') ?>"
-                                    data-confirm-delete="Remove this YouTube video link from the match?"
+                                    data-confirm-delete="<?= htmlspecialchars($tr('matches.delete_confirm_video'), ENT_QUOTES, 'UTF-8') ?>"
                                 >
                                     <input type="hidden" name="_csrf_token" value="<?= htmlspecialchars($deleteVideoCsrfToken, ENT_QUOTES, 'UTF-8') ?>">
                                     <input type="hidden" name="return_to" value="matches">
-                                    <button type="submit" class="match-delete-btn">Remove</button>
+                                    <button type="submit" class="match-delete-btn"><?= htmlspecialchars($tr('common.remove'), ENT_QUOTES, 'UTF-8') ?></button>
                                 </form>
                             <?php endif; ?>
                         </div>
                     </div>
                 <?php endif; ?>
 
-                <!-- Set Breakdown Strip -->
                 <div class="matches-player-sets">
                     <div class="matches-player-sets__head">
-                        <h3 class="video-list-block__heading">Set Breakdown</h3>
+                        <h3 class="video-list-block__heading"><?= htmlspecialchars($tr('matches.set_breakdown'), ENT_QUOTES, 'UTF-8') ?></h3>
                         <?php if ($selectedMatch->location !== null && $selectedMatch->location !== ''): ?>
                             <span class="matches-mono-tag"><?= htmlspecialchars($selectedMatch->location, ENT_QUOTES, 'UTF-8') ?></span>
                         <?php endif; ?>
@@ -399,16 +395,16 @@ $selectedMatchIdAttr = $selectedMatch !== null ? (string) $selectedMatch->id : '
 
                     <?php if ($selectedMatchSets === []): ?>
                         <p class="matches-player-sets__empty">
-                            No set scores recorded yet.
+                            <?= htmlspecialchars($tr('matches.no_sets_recorded'), ENT_QUOTES, 'UTF-8') ?>
                             <?php if ($canManageMatches): ?>
-                                Use <strong>Edit Match &amp; Sets</strong> to enter set results.
+                                <?= htmlspecialchars($tr('matches.no_sets_hint'), ENT_QUOTES, 'UTF-8') ?>
                             <?php endif; ?>
                         </p>
                     <?php else: ?>
                         <div class="match-sets-strip">
                             <?php foreach ($selectedMatchSets as $set): ?>
                                 <div class="match-set-box<?= $set->isClubWin() ? ' match-set-box--win' : '' ?>">
-                                    <span class="match-set-box__label">Set <?= (int) $set->setNumber ?></span>
+                                    <span class="match-set-box__label"><?= htmlspecialchars($tr('matches.set_label', ['n' => (int) $set->setNumber]), ENT_QUOTES, 'UTF-8') ?></span>
                                     <strong class="match-set-box__score"><?= htmlspecialchars($set->scoreLabel(), ENT_QUOTES, 'UTF-8') ?></strong>
                                     <?php if ($set->durationMinutes !== null): ?>
                                         <span class="match-set-box__duration"><?= (int) $set->durationMinutes ?> min</span>

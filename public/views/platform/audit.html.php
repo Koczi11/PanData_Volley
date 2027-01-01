@@ -9,20 +9,21 @@ use App\Model\Club;
 /** @var string $filterClubId */
 /** @var string $filterQuery */
 /** @var int $filterLimit */
+$tr = isset($t) && is_callable($t) ? $t : static fn (string $k, array $p = []): string => $k;
 ?>
 
-<main class="app-shell platform-page" id="main-content" aria-label="Security audit logs">
+<main class="app-shell platform-page" id="main-content" aria-label="<?= htmlspecialchars($tr('platform.audit_title'), ENT_QUOTES, 'UTF-8') ?>">
     <section class="platform-page-header">
         <div>
-            <span class="workspace-banner__badge">SECURITY AUDIT</span>
-            <h1 class="platform-page-header__title">Platform Audit Logs</h1>
+            <span class="workspace-banner__badge"><?= htmlspecialchars($tr('platform.badge.security_audit'), ENT_QUOTES, 'UTF-8') ?></span>
+            <h1 class="platform-page-header__title"><?= htmlspecialchars($tr('platform.audit_title'), ENT_QUOTES, 'UTF-8') ?></h1>
             <p class="platform-page-header__desc">
-                Inspect authentication events, club provisioning, and account status changes filtered by action or club.
+                <?= htmlspecialchars($tr('platform.section_desc.audit'), ENT_QUOTES, 'UTF-8') ?>
             </p>
         </div>
         <div class="platform-page-header__stats">
             <div class="platform-mini-stat">
-                <span class="platform-mini-stat__label">Displayed</span>
+                <span class="platform-mini-stat__label"><?= htmlspecialchars($tr('platform.displayed'), ENT_QUOTES, 'UTF-8') ?></span>
                 <strong class="platform-mini-stat__value"><?= htmlspecialchars((string) count($auditEntries), ENT_QUOTES, 'UTF-8') ?></strong>
             </div>
         </div>
@@ -31,16 +32,16 @@ use App\Model\Club;
     <section class="platform-card" aria-labelledby="audit-logs-heading">
         <header class="platform-card__header">
             <div>
-                <h2 id="audit-logs-heading" class="platform-card__title">Audit Trail</h2>
-                <p class="platform-card__subtitle">Ordered newest first from <code>audit_logs</code></p>
+                <h2 id="audit-logs-heading" class="platform-card__title"><?= htmlspecialchars($tr('platform.audit_trail'), ENT_QUOTES, 'UTF-8') ?></h2>
+                <p class="platform-card__subtitle"><?= htmlspecialchars($tr('platform.audit_trail_sub'), ENT_QUOTES, 'UTF-8') ?> <code>audit_logs</code></p>
             </div>
         </header>
 
         <form class="platform-filter-bar" method="GET" action="/platform/audit">
             <div class="platform-field">
-                <label for="audit-filter-action">Action</label>
+                <label for="audit-filter-action"><?= htmlspecialchars($tr('platform.filter.action'), ENT_QUOTES, 'UTF-8') ?></label>
                 <select id="audit-filter-action" name="action">
-                    <option value="">All actions</option>
+                    <option value=""><?= htmlspecialchars($tr('platform.filter.all_actions'), ENT_QUOTES, 'UTF-8') ?></option>
                     <?php foreach ($distinctActions as $actionOption): ?>
                         <option value="<?= htmlspecialchars($actionOption, ENT_QUOTES, 'UTF-8') ?>" <?= $filterAction === $actionOption ? 'selected' : '' ?>>
                             <?= htmlspecialchars($actionOption, ENT_QUOTES, 'UTF-8') ?>
@@ -50,10 +51,10 @@ use App\Model\Club;
             </div>
 
             <div class="platform-field">
-                <label for="audit-filter-club">Club Scope</label>
+                <label for="audit-filter-club"><?= htmlspecialchars($tr('platform.col.scope'), ENT_QUOTES, 'UTF-8') ?></label>
                 <select id="audit-filter-club" name="club_id">
-                    <option value="all" <?= $filterClubId === 'all' ? 'selected' : '' ?>>All scopes</option>
-                    <option value="global" <?= $filterClubId === 'global' ? 'selected' : '' ?>>Global (no club)</option>
+                    <option value="all" <?= $filterClubId === 'all' ? 'selected' : '' ?>><?= htmlspecialchars($tr('platform.filter.all_scopes'), ENT_QUOTES, 'UTF-8') ?></option>
+                    <option value="global" <?= $filterClubId === 'global' ? 'selected' : '' ?>><?= htmlspecialchars($tr('platform.global'), ENT_QUOTES, 'UTF-8') ?></option>
                     <?php foreach ($allClubs as $clubOption): ?>
                         <option value="<?= htmlspecialchars((string) $clubOption->id, ENT_QUOTES, 'UTF-8') ?>" <?= $filterClubId === (string) $clubOption->id ? 'selected' : '' ?>>
                             <?= htmlspecialchars($clubOption->name, ENT_QUOTES, 'UTF-8') ?>
@@ -63,49 +64,49 @@ use App\Model\Club;
             </div>
 
             <div class="platform-field platform-field--grow">
-                <label for="audit-filter-q">Search</label>
+                <label for="audit-filter-q"><?= htmlspecialchars($tr('platform.filter.search'), ENT_QUOTES, 'UTF-8') ?></label>
                 <input
                     id="audit-filter-q"
                     type="search"
                     name="q"
-                    placeholder="Actor email, action, entity type, IP, or club..."
+                    placeholder="<?= htmlspecialchars($tr('platform.filter.search_audit_ph'), ENT_QUOTES, 'UTF-8') ?>"
                     value="<?= htmlspecialchars($filterQuery, ENT_QUOTES, 'UTF-8') ?>"
                 >
             </div>
 
             <div class="platform-field">
-                <label for="audit-filter-limit">Limit</label>
+                <label for="audit-filter-limit"><?= htmlspecialchars($tr('platform.filter.limit'), ENT_QUOTES, 'UTF-8') ?></label>
                 <select id="audit-filter-limit" name="limit">
                     <?php foreach ([25, 50, 100, 200] as $limitOption): ?>
                         <option value="<?= htmlspecialchars((string) $limitOption, ENT_QUOTES, 'UTF-8') ?>" <?= $filterLimit === $limitOption ? 'selected' : '' ?>>
-                            <?= htmlspecialchars((string) $limitOption, ENT_QUOTES, 'UTF-8') ?> rows
+                            <?= htmlspecialchars($tr('platform.filter.rows_count', ['count' => (string) $limitOption]), ENT_QUOTES, 'UTF-8') ?>
                         </option>
                     <?php endforeach; ?>
                 </select>
             </div>
 
             <div class="platform-filter-bar__actions">
-                <button type="submit" class="platform-btn platform-btn--secondary">Filter</button>
+                <button type="submit" class="platform-btn platform-btn--secondary"><?= htmlspecialchars($tr('common.filter'), ENT_QUOTES, 'UTF-8') ?></button>
                 <?php if ($filterAction !== '' || $filterClubId !== 'all' || $filterQuery !== '' || $filterLimit !== 50): ?>
-                    <a href="/platform/audit" class="platform-btn platform-btn--ghost">Reset</a>
+                    <a href="/platform/audit" class="platform-btn platform-btn--ghost"><?= htmlspecialchars($tr('common.reset'), ENT_QUOTES, 'UTF-8') ?></a>
                 <?php endif; ?>
             </div>
         </form>
 
         <?php if ($auditEntries === []): ?>
-            <p class="platform-empty">No audit log entries matched your filters.</p>
+            <p class="platform-empty"><?= htmlspecialchars($tr('platform.no_audit'), ENT_QUOTES, 'UTF-8') ?></p>
         <?php else: ?>
             <div class="platform-table-wrap">
                 <table class="platform-table">
                     <thead>
                         <tr>
-                            <th>Timestamp</th>
-                            <th>Action</th>
-                            <th>Actor</th>
-                            <th>Club Scope</th>
-                            <th>Entity</th>
-                            <th>IP Address</th>
-                            <th>Metadata</th>
+                            <th><?= htmlspecialchars($tr('platform.col.time'), ENT_QUOTES, 'UTF-8') ?></th>
+                            <th><?= htmlspecialchars($tr('platform.col.action'), ENT_QUOTES, 'UTF-8') ?></th>
+                            <th><?= htmlspecialchars($tr('platform.col.actor'), ENT_QUOTES, 'UTF-8') ?></th>
+                            <th><?= htmlspecialchars($tr('platform.col.scope'), ENT_QUOTES, 'UTF-8') ?></th>
+                            <th><?= htmlspecialchars($tr('platform.col.entity'), ENT_QUOTES, 'UTF-8') ?></th>
+                            <th><?= htmlspecialchars($tr('platform.col.ip'), ENT_QUOTES, 'UTF-8') ?></th>
+                            <th><?= htmlspecialchars($tr('platform.col.details'), ENT_QUOTES, 'UTF-8') ?></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -136,16 +137,16 @@ use App\Model\Club;
                                         <div><?= htmlspecialchars($entry->actorName ?? $entry->actorEmail, ENT_QUOTES, 'UTF-8') ?></div>
                                         <div class="platform-table__sub platform-mono"><?= htmlspecialchars($entry->actorEmail, ENT_QUOTES, 'UTF-8') ?></div>
                                     <?php else: ?>
-                                        <span class="platform-mono">System</span>
+                                        <span class="platform-mono"><?= htmlspecialchars($tr('platform.system'), ENT_QUOTES, 'UTF-8') ?></span>
                                     <?php endif; ?>
                                 </td>
                                 <td>
                                     <?php if ($entry->clubId !== null): ?>
                                         <a class="platform-table__primary-link" href="/platform/clubs/<?= htmlspecialchars((string) $entry->clubId, ENT_QUOTES, 'UTF-8') ?>">
-                                            <?= htmlspecialchars($entry->clubName ?? ('Club #' . $entry->clubId), ENT_QUOTES, 'UTF-8') ?>
+                                            <?= htmlspecialchars($entry->clubName ?? ($tr('platform.col.club') . ' #' . $entry->clubId), ENT_QUOTES, 'UTF-8') ?>
                                         </a>
                                     <?php else: ?>
-                                        <span class="platform-mono">Global</span>
+                                        <span class="platform-mono"><?= htmlspecialchars($tr('platform.global'), ENT_QUOTES, 'UTF-8') ?></span>
                                     <?php endif; ?>
                                 </td>
                                 <td class="platform-mono">

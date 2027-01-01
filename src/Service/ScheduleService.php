@@ -8,6 +8,7 @@ use App\Enum\UserRole;
 use App\Http\BadRequestException;
 use App\Http\ForbiddenException;
 use App\Http\NotFoundException;
+use App\I18n\Translator;
 use App\Model\ScheduleEvent;
 use App\Model\ScheduleItem;
 use App\Model\User;
@@ -27,6 +28,7 @@ final class ScheduleService
         private readonly ScheduleRepositoryInterface $scheduleEvents,
         private readonly MatchRepositoryInterface $matches,
         private readonly AuditLogRepositoryInterface $auditLogs,
+        private readonly ?Translator $translator = null,
     ) {
     }
 
@@ -87,8 +89,12 @@ final class ScheduleService
             $rangeEndExclusive = $rangeStart->modify('+42 days');
             $prevDate = $monthStart->modify('-1 month')->format('Y-m-d');
             $nextDate = $monthStart->modify('+1 month')->format('Y-m-d');
-            $rangeLabel = $monthStart->format('F Y');
-            $mobileRangeLabel = strtoupper($monthStart->format('M Y'));
+            $rangeLabel = $this->translator !== null
+                ? $this->translator->formatMonthYear($monthStart)
+                : $monthStart->format('F Y');
+            $mobileRangeLabel = $this->translator !== null
+                ? $this->translator->formatShortMonthYear($monthStart)
+                : strtoupper($monthStart->format('M Y'));
             $monthNumber = (int) $monthStart->format('m');
             $monthYear = (int) $monthStart->format('Y');
             $totalCells = 42;
@@ -126,15 +132,24 @@ final class ScheduleService
             }
 
             $totalEventsCount += count($dayItems);
-            $dayShort = strtoupper($current->format('D'));
+            $isoDow = (int) $current->format('N');
+            $dayShort = $this->translator !== null
+                ? $this->translator->weekdayShort($isoDow)
+                : strtoupper($current->format('D'));
+            $dayLetter = $this->translator !== null
+                ? $this->translator->weekdayLetter($isoDow)
+                : substr($dayShort, 0, 1);
+            $monthDayShort = $this->translator !== null
+                ? $this->translator->formatShortMonthDay($current)
+                : $current->format('M j');
 
             $days[] = [
                 'date' => $dateKey,
                 'dayShort' => $dayShort,
-                'dayLetter' => substr($dayShort, 0, 1),
+                'dayLetter' => $dayLetter,
                 'dayNumberPadded' => $current->format('d'),
                 'dayNumber' => (int) $current->format('j'),
-                'monthDayShort' => $current->format('M j'),
+                'monthDayShort' => $monthDayShort,
                 'isCurrentMonth' => $isCurrentMonth,
                 'isToday' => $dateKey === $todayKey,
                 'hasMatch' => $hasMatch,
@@ -496,6 +511,10 @@ final class ScheduleService
 
     private function formatWeekRangeLabel(\DateTimeImmutable $start, \DateTimeImmutable $end): string
     {
+        if ($this->translator !== null) {
+            return $this->translator->formatWeekRange($start, $end);
+        }
+
         if ($start->format('Y') !== $end->format('Y')) {
             return sprintf('%s – %s', $start->format('M j, Y'), $end->format('M j, Y'));
         }

@@ -18,8 +18,8 @@ $tr = isset($t) && is_callable($t) ? $t : static fn (string $k, array $p = []): 
 $hasActiveFilters = $filterQuery !== '' || $filterPosition !== 'all' || $filterStatus !== 'all';
 $visibleCount = count($players);
 $rosterCountLabel = $hasActiveFilters
-    ? sprintf('%d / %d Players', $visibleCount, $totalClubPlayers)
-    : sprintf('%d %s', $totalClubPlayers, $totalClubPlayers === 1 ? 'Player' : 'Players');
+    ? $tr('players.count_filtered', ['visible' => $visibleCount, 'total' => $totalClubPlayers])
+    : $tr($totalClubPlayers === 1 ? 'players.count_one' : 'players.count_other', ['count' => $totalClubPlayers]);
 
 $buildPlayerHref = static function (int $playerUserId) use ($routePrefix, $filterQuery, $filterPosition, $filterStatus): string {
     $params = [];
@@ -47,10 +47,10 @@ $statusBadgeModifier = static function (string $status): string {
 };
 ?>
 
-<main class="app-shell players-page" id="main-content" aria-label="Club players directory">
+<main class="app-shell players-page" id="main-content" aria-label="<?= htmlspecialchars($tr('players.aria.directory'), ENT_QUOTES, 'UTF-8') ?>">
     <div class="players-layout">
         <!-- Left Master Pane: Squad Roster -->
-        <aside class="players-roster" aria-label="Squad roster">
+        <aside class="players-roster" aria-label="<?= htmlspecialchars($tr('players.aria.roster'), ENT_QUOTES, 'UTF-8') ?>">
             <header class="players-roster__header">
                 <h2 class="players-roster__title"><?= htmlspecialchars($tr('players.title'), ENT_QUOTES, 'UTF-8') ?></h2>
                 <span
@@ -68,7 +68,7 @@ $statusBadgeModifier = static function (string $status): string {
                 data-players-filter-form
             >
                 <div class="players-search-wrap">
-                    <label class="sr-only" for="players-search">Search player by name, jersey number, or position</label>
+                    <label class="sr-only" for="players-search"><?= htmlspecialchars($tr('players.search_aria'), ENT_QUOTES, 'UTF-8') ?></label>
                     <input
                         id="players-search"
                         class="players-input players-input--search"
@@ -83,7 +83,7 @@ $statusBadgeModifier = static function (string $status): string {
 
                 <div class="players-filter-row">
                     <div class="players-filter-field">
-                        <label class="sr-only" for="players-position-filter">Filter by position</label>
+                        <label class="sr-only" for="players-position-filter"><?= htmlspecialchars($tr('players.filter_position_aria'), ENT_QUOTES, 'UTF-8') ?></label>
                         <select
                             id="players-position-filter"
                             class="players-select"
@@ -100,7 +100,7 @@ $statusBadgeModifier = static function (string $status): string {
                     </div>
 
                     <div class="players-filter-field">
-                        <label class="sr-only" for="players-status-filter">Filter by roster status</label>
+                        <label class="sr-only" for="players-status-filter"><?= htmlspecialchars($tr('players.filter_status_aria'), ENT_QUOTES, 'UTF-8') ?></label>
                         <select
                             id="players-status-filter"
                             class="players-select"
@@ -119,7 +119,7 @@ $statusBadgeModifier = static function (string $status): string {
 
                 <?php if ($hasActiveFilters): ?>
                     <div class="players-filter-meta">
-                        <a class="players-reset-link" href="<?= htmlspecialchars($routePrefix . '/players', ENT_QUOTES, 'UTF-8') ?>">Reset filters</a>
+                        <a class="players-reset-link" href="<?= htmlspecialchars($routePrefix . '/players', ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($tr('players.reset_filters'), ENT_QUOTES, 'UTF-8') ?></a>
                     </div>
                 <?php endif; ?>
             </form>
@@ -134,7 +134,9 @@ $statusBadgeModifier = static function (string $status): string {
                         <?php
                         $isSelected = $selectedPlayer !== null && $selectedPlayer->userId === $player->userId;
                         $showRosterStatus = $player->status !== 'active' || !$player->isAccountActive;
-                        $rosterStatusLabel = !$player->isAccountActive ? 'Disabled' : $player->statusLabel();
+                        $rosterStatusLabel = !$player->isAccountActive
+                            ? $tr('players.disabled')
+                            : $tr('players.status.' . $player->status);
                         $rosterStatusModifier = !$player->isAccountActive ? 'player-status-pill--inactive' : $statusBadgeModifier($player->status);
                         ?>
                         <li
@@ -152,7 +154,7 @@ $statusBadgeModifier = static function (string $status): string {
                                         <?= htmlspecialchars($player->jerseyLabel() . ' ' . $player->fullName(), ENT_QUOTES, 'UTF-8') ?>
                                     </span>
                                     <span class="players-roster__sub">
-                                        <span class="players-roster__position"><?= htmlspecialchars($player->positionLabel(), ENT_QUOTES, 'UTF-8') ?></span>
+                                        <span class="players-roster__position"><?= htmlspecialchars($tr('players.position.' . $player->position), ENT_QUOTES, 'UTF-8') ?></span>
                                         <?php if ($showRosterStatus): ?>
                                             <span class="player-status-pill <?= htmlspecialchars($rosterStatusModifier, ENT_QUOTES, 'UTF-8') ?>">
                                                 <?= htmlspecialchars($rosterStatusLabel, ENT_QUOTES, 'UTF-8') ?>
@@ -168,24 +170,22 @@ $statusBadgeModifier = static function (string $status): string {
                     <?php endforeach; ?>
                 </ul>
                 <div class="players-roster__empty" data-players-empty-live hidden>
-                    <p class="players-roster__empty-text">No players match your search query.</p>
+                    <p class="players-roster__empty-text"><?= htmlspecialchars($tr('players.no_search_match'), ENT_QUOTES, 'UTF-8') ?></p>
                 </div>
             <?php endif; ?>
         </aside>
 
         <!-- Right Detail Pane: Selected Player Card & Match History -->
-        <section class="players-detail" aria-label="Selected player profile and statistics">
+        <section class="players-detail" aria-label="<?= htmlspecialchars($tr('players.aria.detail'), ENT_QUOTES, 'UTF-8') ?>">
             <?php if ($selectedPlayer === null): ?>
                 <div class="players-empty-card">
-                    <h1 class="players-empty-card__title">No players found</h1>
+                    <h1 class="players-empty-card__title"><?= htmlspecialchars($tr('players.empty_title'), ENT_QUOTES, 'UTF-8') ?></h1>
                     <p class="players-empty-card__text">
-                        <?= $hasActiveFilters
-                            ? 'Try adjusting or clearing the squad filters to view player profiles.'
-                            : 'No athlete profiles have been added to this club yet.' ?>
+                        <?= htmlspecialchars($hasActiveFilters ? $tr('players.empty_filtered') : $tr('players.empty_club'), ENT_QUOTES, 'UTF-8') ?>
                     </p>
                     <?php if ($hasActiveFilters): ?>
                         <a class="players-empty-card__btn" href="<?= htmlspecialchars($routePrefix . '/players', ENT_QUOTES, 'UTF-8') ?>">
-                            Reset filters
+                            <?= htmlspecialchars($tr('players.reset_filters'), ENT_QUOTES, 'UTF-8') ?>
                         </a>
                     <?php endif; ?>
                 </div>
@@ -195,20 +195,22 @@ $statusBadgeModifier = static function (string $status): string {
                 $receptionLabel = PlayerDirectoryItem::formatPercent($selectedPlayer->receptionPositivePct());
                 $hasAttackEff = $selectedPlayer->attackEfficiencyPct() !== null;
                 $showDetailStatus = $selectedPlayer->status !== 'active' || !$selectedPlayer->isAccountActive;
-                $detailStatusLabel = !$selectedPlayer->isAccountActive ? 'Account Disabled' : $selectedPlayer->statusLabel();
+                $detailStatusLabel = !$selectedPlayer->isAccountActive
+                    ? $tr('players.account_disabled')
+                    : $tr('players.status.' . $selectedPlayer->status);
                 $detailStatusModifier = !$selectedPlayer->isAccountActive ? 'player-status-pill--inactive' : $statusBadgeModifier($selectedPlayer->status);
 
                 $bioMetrics = [];
                 if ($selectedPlayer->heightCm !== null) {
-                    $bioMetrics[] = ['label' => 'Height', 'value' => $selectedPlayer->heightCm . ' cm'];
+                    $bioMetrics[] = ['label' => $tr('players.height'), 'value' => $selectedPlayer->heightCm . ' cm'];
                 }
                 if ($selectedPlayer->reachAttackCm !== null) {
-                    $bioMetrics[] = ['label' => 'Attack Reach', 'value' => $selectedPlayer->reachAttackCm . ' cm'];
+                    $bioMetrics[] = ['label' => $tr('players.attack_reach'), 'value' => $selectedPlayer->reachAttackCm . ' cm'];
                 }
                 if ($selectedPlayer->reachBlockCm !== null) {
-                    $bioMetrics[] = ['label' => 'Block Reach', 'value' => $selectedPlayer->reachBlockCm . ' cm'];
+                    $bioMetrics[] = ['label' => $tr('players.block_reach'), 'value' => $selectedPlayer->reachBlockCm . ' cm'];
                 }
-                $bioMetrics[] = ['label' => 'Hand', 'value' => $selectedPlayer->dominantHandLabel()];
+                $bioMetrics[] = ['label' => $tr('players.hand_short'), 'value' => $tr('players.hand.' . $selectedPlayer->dominantHand)];
                 ?>
 
                 <!-- Identity Header Card -->
@@ -229,13 +231,13 @@ $statusBadgeModifier = static function (string $status): string {
                                 <?php endif; ?>
                             </div>
                             <p class="player-identity-card__position">
-                                <?= htmlspecialchars($selectedPlayer->positionLabel(), ENT_QUOTES, 'UTF-8') ?>
+                                <?= htmlspecialchars($tr('players.position.' . $selectedPlayer->position), ENT_QUOTES, 'UTF-8') ?>
                             </p>
                         </div>
                     </div>
 
                     <?php if ($bioMetrics !== []): ?>
-                        <dl class="player-bio-strip" aria-label="Physical metrics">
+                        <dl class="player-bio-strip" aria-label="<?= htmlspecialchars($tr('players.aria.physical'), ENT_QUOTES, 'UTF-8') ?>">
                             <?php foreach ($bioMetrics as $metric): ?>
                                 <div class="player-bio-strip__item">
                                     <dt class="player-bio-strip__label"><?= htmlspecialchars($metric['label'], ENT_QUOTES, 'UTF-8') ?></dt>
@@ -247,30 +249,30 @@ $statusBadgeModifier = static function (string $status): string {
                 </article>
 
                 <!-- 4 Season KPI Tiles -->
-                <dl class="player-kpi-grid" aria-label="Season statistics summary">
+                <dl class="player-kpi-grid" aria-label="<?= htmlspecialchars($tr('players.aria.season_stats'), ENT_QUOTES, 'UTF-8') ?>">
                     <div class="player-kpi-tile">
-                        <dt class="player-kpi-tile__label">ATTACK EFF</dt>
+                        <dt class="player-kpi-tile__label"><?= htmlspecialchars($tr('players.kpi.attack_eff'), ENT_QUOTES, 'UTF-8') ?></dt>
                         <dd class="player-kpi-tile__value<?= $hasAttackEff ? ' player-kpi-tile__value--green' : '' ?>">
                             <?= htmlspecialchars($attackEffLabel, ENT_QUOTES, 'UTF-8') ?>
                         </dd>
                     </div>
 
                     <div class="player-kpi-tile">
-                        <dt class="player-kpi-tile__label">RECEPTION</dt>
+                        <dt class="player-kpi-tile__label"><?= htmlspecialchars($tr('players.kpi.reception'), ENT_QUOTES, 'UTF-8') ?></dt>
                         <dd class="player-kpi-tile__value">
                             <?= htmlspecialchars($receptionLabel, ENT_QUOTES, 'UTF-8') ?>
                         </dd>
                     </div>
 
                     <div class="player-kpi-tile">
-                        <dt class="player-kpi-tile__label">ACES</dt>
+                        <dt class="player-kpi-tile__label"><?= htmlspecialchars($tr('players.kpi.aces'), ENT_QUOTES, 'UTF-8') ?></dt>
                         <dd class="player-kpi-tile__value player-kpi-tile__value--accent">
                             <?= (int) $selectedPlayer->serveAces ?>
                         </dd>
                     </div>
 
                     <div class="player-kpi-tile">
-                        <dt class="player-kpi-tile__label">BLOCKS</dt>
+                        <dt class="player-kpi-tile__label"><?= htmlspecialchars($tr('players.kpi.blocks'), ENT_QUOTES, 'UTF-8') ?></dt>
                         <dd class="player-kpi-tile__value">
                             <?= (int) $selectedPlayer->blocksKill ?>
                         </dd>
@@ -280,23 +282,23 @@ $statusBadgeModifier = static function (string $status): string {
                 <!-- Per-Match Analysis History Table -->
                 <section class="player-history-card" aria-labelledby="player-history-heading">
                     <header class="player-history-card__header">
-                        <h2 id="player-history-heading" class="player-history-card__title">Per-Match Analysis History</h2>
+                        <h2 id="player-history-heading" class="player-history-card__title"><?= htmlspecialchars($tr('players.history_title'), ENT_QUOTES, 'UTF-8') ?></h2>
                     </header>
 
                     <div class="player-history-scroll">
                         <table class="player-history-table">
                             <thead>
                                 <tr>
-                                    <th scope="col" class="player-history-col-match">MATCH</th>
-                                    <th scope="col" class="player-history-col-num">PTS</th>
-                                    <th scope="col" class="player-history-col-num">ATK %</th>
-                                    <th scope="col" class="player-history-col-num">REC %</th>
+                                    <th scope="col" class="player-history-col-match"><?= htmlspecialchars($tr('players.col.match'), ENT_QUOTES, 'UTF-8') ?></th>
+                                    <th scope="col" class="player-history-col-num"><?= htmlspecialchars($tr('players.col.pts'), ENT_QUOTES, 'UTF-8') ?></th>
+                                    <th scope="col" class="player-history-col-num"><?= htmlspecialchars($tr('players.col.atk_pct'), ENT_QUOTES, 'UTF-8') ?></th>
+                                    <th scope="col" class="player-history-col-num"><?= htmlspecialchars($tr('players.col.rec_pct'), ENT_QUOTES, 'UTF-8') ?></th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <?php if ($matchHistory === []): ?>
                                     <tr class="player-history-empty-row">
-                                        <td colspan="4">No analyzed matches recorded for this player yet.</td>
+                                        <td colspan="4"><?= htmlspecialchars($tr('players.no_history'), ENT_QUOTES, 'UTF-8') ?></td>
                                     </tr>
                                 <?php else: ?>
                                     <?php foreach ($matchHistory as $entry): ?>

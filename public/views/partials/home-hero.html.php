@@ -29,13 +29,13 @@ if ($hasAvatarImage) {
 }
 ?>
 
-<section class="home-hero" aria-label="Welcome overview">
+<section class="home-hero" aria-label="<?= htmlspecialchars($tr('home.aria.welcome'), ENT_QUOTES, 'UTF-8') ?>">
     <div class="home-hero__portrait">
         <?php if ($hasAvatarImage): ?>
             <img
                 class="home-hero__portrait-img"
                 src="<?= htmlspecialchars($avatarUrl, ENT_QUOTES, 'UTF-8') ?>"
-                alt="<?= htmlspecialchars($fullName . ' portrait', ENT_QUOTES, 'UTF-8') ?>"
+                alt="<?= htmlspecialchars($tr('home.portrait_alt', ['name' => $fullName]), ENT_QUOTES, 'UTF-8') ?>"
                 width="196"
                 height="196"
                 decoding="async"

@@ -49,8 +49,9 @@ $prevHref = $prefix . '/schedule?view=' . rawurlencode($view) . '&date=' . rawur
 $nextHref = $prefix . '/schedule?view=' . rawurlencode($view) . '&date=' . rawurlencode($nextDate);
 $todayHref = $prefix . '/schedule?view=' . rawurlencode($view) . '&date=' . rawurlencode($todayDate);
 
-$modalTitleText = $activeModalMode === 'edit' ? 'Edit Session' : 'Add Session';
-$modalSubmitText = $activeModalMode === 'edit' ? 'Update Session' : 'Save Session';
+$tr = isset($t) && is_callable($t) ? $t : static fn (string $k, array $p = []): string => $k;
+$modalTitleText = $activeModalMode === 'edit' ? $tr('schedule.edit_event') : $tr('schedule.add_event');
+$modalSubmitText = $activeModalMode === 'edit' ? $tr('schedule.save_event') : $tr('schedule.create_event');
 $modalFormAction = ($activeModalMode === 'edit' && $activeEditingId !== null)
     ? sprintf('%s/schedule/%d', $prefix, $activeEditingId)
     : sprintf('%s/schedule', $prefix);
@@ -67,7 +68,6 @@ $defaultType = (string) ($values['event_type'] ?? 'training');
 $defaultLocation = (string) ($values['location'] ?? '');
 $defaultNotes = (string) ($values['notes'] ?? '');
 
-$tr = isset($t) && is_callable($t) ? $t : static fn (string $k, array $p = []): string => $k;
 $encodePayload = static function (\App\Model\ScheduleItem $item): string {
     return htmlspecialchars(
         json_encode(
@@ -103,43 +103,43 @@ $encodePayload = static function (\App\Model\ScheduleItem $item): string {
     <?php endif; ?>
 
     <!-- Desktop Toolbar Card -->
-    <section class="schedule-toolbar" aria-label="Schedule header and controls">
+    <section class="schedule-toolbar" aria-label="<?= htmlspecialchars($tr('schedule.title'), ENT_QUOTES, 'UTF-8') ?>">
         <div class="schedule-toolbar__info">
             <h1 class="schedule-toolbar__title"><?= htmlspecialchars($tr('schedule.title'), ENT_QUOTES, 'UTF-8') ?></h1>
             <p class="schedule-toolbar__subtitle">
                 <?= htmlspecialchars($rangeLabel . ' · ' . $clubLabel, ENT_QUOTES, 'UTF-8') ?>
                 <?php if (!$canEdit): ?>
-                    <span class="schedule-readonly-badge"><?= htmlspecialchars($tr('common.view'), ENT_QUOTES, 'UTF-8') ?></span>
+                    <span class="schedule-readonly-badge"><?= htmlspecialchars($tr('schedule.view_only'), ENT_QUOTES, 'UTF-8') ?></span>
                 <?php endif; ?>
             </p>
         </div>
 
         <div class="schedule-toolbar__controls">
-            <div class="schedule-nav-group" role="group" aria-label="Navigate date range">
-                <a class="schedule-icon-btn" href="<?= htmlspecialchars($prevHref, ENT_QUOTES, 'UTF-8') ?>" aria-label="Previous period" title="Previous">
+            <div class="schedule-nav-group" role="group" aria-label="<?= htmlspecialchars($tr('schedule.nav_aria'), ENT_QUOTES, 'UTF-8') ?>">
+                <a class="schedule-icon-btn" href="<?= htmlspecialchars($prevHref, ENT_QUOTES, 'UTF-8') ?>" aria-label="<?= htmlspecialchars($tr('schedule.prev_aria'), ENT_QUOTES, 'UTF-8') ?>" title="<?= htmlspecialchars($tr('common.prev'), ENT_QUOTES, 'UTF-8') ?>">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="m15 18-6-6 6-6"/>
                     </svg>
                 </a>
-                <a class="schedule-nav-today" href="<?= htmlspecialchars($todayHref, ENT_QUOTES, 'UTF-8') ?>">Today</a>
-                <a class="schedule-icon-btn" href="<?= htmlspecialchars($nextHref, ENT_QUOTES, 'UTF-8') ?>" aria-label="Next period" title="Next">
+                <a class="schedule-nav-today" href="<?= htmlspecialchars($todayHref, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($tr('common.today'), ENT_QUOTES, 'UTF-8') ?></a>
+                <a class="schedule-icon-btn" href="<?= htmlspecialchars($nextHref, ENT_QUOTES, 'UTF-8') ?>" aria-label="<?= htmlspecialchars($tr('schedule.next_aria'), ENT_QUOTES, 'UTF-8') ?>" title="<?= htmlspecialchars($tr('common.next'), ENT_QUOTES, 'UTF-8') ?>">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="m9 18 6-6-6-6"/>
                     </svg>
                 </a>
             </div>
 
-            <nav class="schedule-view-switch" aria-label="Calendar view mode">
+            <nav class="schedule-view-switch" aria-label="<?= htmlspecialchars($tr('schedule.view_switch_aria'), ENT_QUOTES, 'UTF-8') ?>">
                 <a
                     class="schedule-view-switch__link<?= $view === 'week' ? ' is-active' : '' ?>"
                     href="<?= htmlspecialchars($weekHref, ENT_QUOTES, 'UTF-8') ?>"
                     <?= $view === 'week' ? 'aria-current="page"' : '' ?>
-                >Week</a>
+                ><?= htmlspecialchars($tr('schedule.view_week'), ENT_QUOTES, 'UTF-8') ?></a>
                 <a
                     class="schedule-view-switch__link<?= $view === 'month' ? ' is-active' : '' ?>"
                     href="<?= htmlspecialchars($monthHref, ENT_QUOTES, 'UTF-8') ?>"
                     <?= $view === 'month' ? 'aria-current="page"' : '' ?>
-                >Month</a>
+                ><?= htmlspecialchars($tr('schedule.view_month'), ENT_QUOTES, 'UTF-8') ?></a>
             </nav>
 
             <?php if ($canEdit): ?>
@@ -148,24 +148,24 @@ $encodePayload = static function (\App\Model\ScheduleItem $item): string {
                         <path d="M12 5v14"/>
                         <path d="M5 12h14"/>
                     </svg>
-                    <span>Add Session</span>
+                    <span><?= htmlspecialchars($tr('schedule.add_event'), ENT_QUOTES, 'UTF-8') ?></span>
                 </button>
             <?php endif; ?>
         </div>
     </section>
 
     <!-- Mobile Compact Toolbar -->
-    <section class="schedule-mobile-bar" aria-label="Mobile schedule controls">
+    <section class="schedule-mobile-bar" aria-label="<?= htmlspecialchars($tr('schedule.nav_aria'), ENT_QUOTES, 'UTF-8') ?>">
         <div class="schedule-mobile-bar__top">
             <div class="schedule-mobile-bar__range-wrap">
                 <span class="schedule-mobile-bar__range"><?= htmlspecialchars($mobileRangeLabel, ENT_QUOTES, 'UTF-8') ?></span>
                 <div class="schedule-mobile-nav-btns">
-                    <a class="schedule-icon-btn schedule-icon-btn--sm" href="<?= htmlspecialchars($prevHref, ENT_QUOTES, 'UTF-8') ?>" aria-label="Previous period">
+                    <a class="schedule-icon-btn schedule-icon-btn--sm" href="<?= htmlspecialchars($prevHref, ENT_QUOTES, 'UTF-8') ?>" aria-label="<?= htmlspecialchars($tr('schedule.prev_aria'), ENT_QUOTES, 'UTF-8') ?>">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="m15 18-6-6 6-6"/>
                         </svg>
                     </a>
-                    <a class="schedule-icon-btn schedule-icon-btn--sm" href="<?= htmlspecialchars($nextHref, ENT_QUOTES, 'UTF-8') ?>" aria-label="Next period">
+                    <a class="schedule-icon-btn schedule-icon-btn--sm" href="<?= htmlspecialchars($nextHref, ENT_QUOTES, 'UTF-8') ?>" aria-label="<?= htmlspecialchars($tr('schedule.next_aria'), ENT_QUOTES, 'UTF-8') ?>">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="m9 18 6-6-6-6"/>
                         </svg>
@@ -174,22 +174,22 @@ $encodePayload = static function (\App\Model\ScheduleItem $item): string {
             </div>
 
             <div class="schedule-mobile-bar__actions">
-                <nav class="schedule-view-switch schedule-view-switch--sm" aria-label="Mobile calendar view mode">
+                <nav class="schedule-view-switch schedule-view-switch--sm" aria-label="<?= htmlspecialchars($tr('schedule.view_switch_aria'), ENT_QUOTES, 'UTF-8') ?>">
                     <a
                         class="schedule-view-switch__link<?= $view === 'week' ? ' is-active' : '' ?>"
                         href="<?= htmlspecialchars($weekHref, ENT_QUOTES, 'UTF-8') ?>"
                         <?= $view === 'week' ? 'aria-current="page"' : '' ?>
-                    >Week</a>
+                    ><?= htmlspecialchars($tr('schedule.view_week'), ENT_QUOTES, 'UTF-8') ?></a>
                     <a
                         class="schedule-view-switch__link<?= $view === 'month' ? ' is-active' : '' ?>"
                         href="<?= htmlspecialchars($monthHref, ENT_QUOTES, 'UTF-8') ?>"
                         <?= $view === 'month' ? 'aria-current="page"' : '' ?>
-                    >Month</a>
+                    ><?= htmlspecialchars($tr('schedule.view_month'), ENT_QUOTES, 'UTF-8') ?></a>
                 </nav>
 
                 <?php if ($canEdit): ?>
                     <button type="button" class="schedule-btn schedule-btn--primary schedule-btn--sm" data-schedule-open-create>
-                        <span>+ Add</span>
+                        <span>+ <?= htmlspecialchars($tr('schedule.add_short'), ENT_QUOTES, 'UTF-8') ?></span>
                     </button>
                 <?php endif; ?>
             </div>
@@ -199,7 +199,7 @@ $encodePayload = static function (\App\Model\ScheduleItem $item): string {
     <!-- Desktop Calendar Surface -->
     <div class="schedule-desktop-view">
         <?php if ($view === 'week'): ?>
-            <section class="schedule-week-grid" aria-label="Weekly team schedule">
+            <section class="schedule-week-grid" aria-label="<?= htmlspecialchars($tr('schedule.week_grid_aria'), ENT_QUOTES, 'UTF-8') ?>">
                 <?php foreach ($days as $day): ?>
                     <?php
                     /** @var list<\App\Model\ScheduleItem> $dayItems */
@@ -215,15 +215,15 @@ $encodePayload = static function (\App\Model\ScheduleItem $item): string {
                             </span>
                             <div class="schedule-day-col__head-end">
                                 <?php if ($hasMatch): ?>
-                                    <span class="schedule-match-tag">Match</span>
+                                    <span class="schedule-match-tag"><?= htmlspecialchars($tr('schedule.match_badge'), ENT_QUOTES, 'UTF-8') ?></span>
                                 <?php endif; ?>
                                 <?php if ($canEdit): ?>
                                     <button
                                         type="button"
                                         class="schedule-day-add-btn"
                                         data-schedule-open-create-date="<?= htmlspecialchars($dayDate, ENT_QUOTES, 'UTF-8') ?>"
-                                        aria-label="<?= htmlspecialchars('Add session on ' . $dayDate, ENT_QUOTES, 'UTF-8') ?>"
-                                        title="<?= htmlspecialchars('Add session on ' . $dayDate, ENT_QUOTES, 'UTF-8') ?>"
+                                        aria-label="<?= htmlspecialchars($tr('schedule.add_on_date_aria', ['date' => $dayDate]), ENT_QUOTES, 'UTF-8') ?>"
+                                        title="<?= htmlspecialchars($tr('schedule.add_on_date_aria', ['date' => $dayDate]), ENT_QUOTES, 'UTF-8') ?>"
                                     >+</button>
                                 <?php endif; ?>
                             </div>
@@ -231,14 +231,15 @@ $encodePayload = static function (\App\Model\ScheduleItem $item): string {
 
                         <div class="schedule-day-col__events">
                             <?php if ($dayItems === []): ?>
-                                <p class="schedule-day-col__empty">No sessions</p>
+                                <p class="schedule-day-col__empty"><?= htmlspecialchars($tr('schedule.no_events_day'), ENT_QUOTES, 'UTF-8') ?></p>
                             <?php else: ?>
                                 <?php foreach ($dayItems as $item): ?>
                                     <?php
                                     $variant = $item->visualVariant();
+                                    $itemTypeLabel = $tr('schedule.type.' . $item->eventType);
                                     $metaLine = $item->location !== null && $item->location !== ''
                                         ? $item->location
-                                        : ($item->badge !== null && $item->badge !== '' ? $item->badge : $item->eventTypeLabel());
+                                        : ($item->badge !== null && $item->badge !== '' ? $item->badge : $itemTypeLabel);
                                     ?>
                                     <?php if ($item->source === 'match' && $item->matchId !== null): ?>
                                         <a
@@ -268,11 +269,11 @@ $encodePayload = static function (\App\Model\ScheduleItem $item): string {
                 <?php endforeach; ?>
             </section>
         <?php else: ?>
-            <section class="schedule-month" aria-label="Monthly team schedule">
+            <section class="schedule-month" aria-label="<?= htmlspecialchars($tr('schedule.month_grid_aria'), ENT_QUOTES, 'UTF-8') ?>">
                 <div class="schedule-month__weekdays" aria-hidden="true">
-                    <?php foreach (['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'] as $weekday): ?>
-                        <div class="schedule-month__weekday"><?= $weekday ?></div>
-                    <?php endforeach; ?>
+                    <?php for ($wd = 1; $wd <= 7; $wd++): ?>
+                        <div class="schedule-month__weekday"><?= htmlspecialchars(isset($translator) && $translator !== null ? $translator->weekdayShort($wd) : (string) $wd, ENT_QUOTES, 'UTF-8') ?></div>
+                    <?php endfor; ?>
                 </div>
 
                 <div class="schedule-month__grid">
@@ -294,15 +295,15 @@ $encodePayload = static function (\App\Model\ScheduleItem $item): string {
                                     <span class="schedule-month-cell__date"><?= htmlspecialchars($dateLabel, ENT_QUOTES, 'UTF-8') ?></span>
                                     <div class="schedule-month-cell__head-end">
                                         <?php if ($hasMatch): ?>
-                                            <span class="schedule-match-tag">Match</span>
+                                            <span class="schedule-match-tag"><?= htmlspecialchars($tr('schedule.match_badge'), ENT_QUOTES, 'UTF-8') ?></span>
                                         <?php endif; ?>
                                         <?php if ($canEdit): ?>
                                             <button
                                                 type="button"
                                                 class="schedule-day-add-btn"
                                                 data-schedule-open-create-date="<?= htmlspecialchars($dayDate, ENT_QUOTES, 'UTF-8') ?>"
-                                                aria-label="<?= htmlspecialchars('Add session on ' . $dayDate, ENT_QUOTES, 'UTF-8') ?>"
-                                                title="<?= htmlspecialchars('Add session on ' . $dayDate, ENT_QUOTES, 'UTF-8') ?>"
+                                                aria-label="<?= htmlspecialchars($tr('schedule.add_on_date_aria', ['date' => $dayDate]), ENT_QUOTES, 'UTF-8') ?>"
+                                                title="<?= htmlspecialchars($tr('schedule.add_on_date_aria', ['date' => $dayDate]), ENT_QUOTES, 'UTF-8') ?>"
                                             >+</button>
                                         <?php endif; ?>
                                     </div>
@@ -314,7 +315,7 @@ $encodePayload = static function (\App\Model\ScheduleItem $item): string {
                                         $variant = $item->visualVariant();
                                         $metaParts = [];
                                         if ($item->eventType === 'rest' && $item->endsAt === null) {
-                                            $metaParts[] = 'Rest';
+                                            $metaParts[] = $tr('schedule.type.rest');
                                         } else {
                                             $metaParts[] = $item->startsAt->format('H:i');
                                         }
@@ -355,7 +356,7 @@ $encodePayload = static function (\App\Model\ScheduleItem $item): string {
     <!-- Mobile Schedule View -->
     <div class="schedule-mobile-view">
         <?php if ($view === 'week'): ?>
-            <div class="schedule-day-strip" role="group" aria-label="Select day of week">
+            <div class="schedule-day-strip" role="group" aria-label="<?= htmlspecialchars($tr('schedule.mobile_days_aria'), ENT_QUOTES, 'UTF-8') ?>">
                 <?php foreach ($days as $day): ?>
                     <?php
                     $dayDate = (string) $day['date'];
@@ -383,11 +384,11 @@ $encodePayload = static function (\App\Model\ScheduleItem $item): string {
                 <?php endforeach; ?>
             </div>
         <?php else: ?>
-            <section class="schedule-mini-month" aria-label="Select day of month">
+            <section class="schedule-mini-month" aria-label="<?= htmlspecialchars($tr('schedule.mobile_days_aria'), ENT_QUOTES, 'UTF-8') ?>">
                 <div class="schedule-mini-month__weekdays" aria-hidden="true">
-                    <?php foreach (['M', 'T', 'W', 'T', 'F', 'S', 'S'] as $letter): ?>
-                        <span><?= $letter ?></span>
-                    <?php endforeach; ?>
+                    <?php for ($wd = 1; $wd <= 7; $wd++): ?>
+                        <span><?= htmlspecialchars(isset($translator) && $translator !== null ? $translator->weekdayLetter($wd) : (string) $wd, ENT_QUOTES, 'UTF-8') ?></span>
+                    <?php endfor; ?>
                 </div>
                 <div class="schedule-mini-month__grid">
                     <?php foreach ($days as $day): ?>
@@ -433,26 +434,27 @@ $encodePayload = static function (\App\Model\ScheduleItem $item): string {
                 >
                     <?php if ($dayItems === []): ?>
                         <div class="schedule-mobile-empty">
-                            <p class="schedule-mobile-empty__title">No sessions scheduled</p>
+                            <p class="schedule-mobile-empty__title"><?= htmlspecialchars($tr('schedule.no_events_period'), ENT_QUOTES, 'UTF-8') ?></p>
                             <p class="schedule-mobile-empty__meta"><?= htmlspecialchars((string) $day['dayShort'] . ', ' . (string) $day['monthDayShort'], ENT_QUOTES, 'UTF-8') ?></p>
                             <?php if ($canEdit): ?>
                                 <button
                                     type="button"
                                     class="schedule-btn schedule-btn--secondary schedule-btn--sm"
                                     data-schedule-open-create-date="<?= htmlspecialchars($dayDate, ENT_QUOTES, 'UTF-8') ?>"
-                                >+ Add Session</button>
+                                >+ <?= htmlspecialchars($tr('schedule.add_event'), ENT_QUOTES, 'UTF-8') ?></button>
                             <?php endif; ?>
                         </div>
                     <?php else: ?>
                         <?php foreach ($dayItems as $item): ?>
                             <?php
                             $variant = $item->visualVariant();
+                            $itemTypeLabel = $tr('schedule.type.' . $item->eventType);
                             $topLeft = $item->isMatch()
-                                ? $item->startsAt->format('H:i') . ' · MATCHDAY'
+                                ? $item->startsAt->format('H:i') . ' · ' . $tr('schedule.matchday_label')
                                 : $item->timeRangeLabel();
                             $topRight = $item->isMatch()
-                                ? ($item->badge !== null && $item->badge !== '' ? $item->badge : 'Match')
-                                : ($item->location !== null && $item->location !== '' ? $item->location : $item->eventTypeLabel());
+                                ? ($item->badge !== null && $item->badge !== '' ? $item->badge : $tr('schedule.match_badge'))
+                                : ($item->location !== null && $item->location !== '' ? $item->location : $itemTypeLabel);
                             $bodyDesc = $item->isMatch()
                                 ? ($item->location ?? $item->notes ?? '')
                                 : ($item->notes !== null && $item->notes !== '' ? $item->notes : ($item->location ?? ''));
@@ -520,7 +522,7 @@ $encodePayload = static function (\App\Model\ScheduleItem $item): string {
                 <h2 class="schedule-modal__title" id="schedule-modal-title" data-modal-title>
                     <?= htmlspecialchars($modalTitleText, ENT_QUOTES, 'UTF-8') ?>
                 </h2>
-                <button type="button" class="schedule-modal__close" data-schedule-modal-close aria-label="Close modal">
+                <button type="button" class="schedule-modal__close" data-schedule-modal-close aria-label="<?= htmlspecialchars($tr('common.close'), ENT_QUOTES, 'UTF-8') ?>">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M18 6 6 18"/>
                         <path d="m6 6 12 12"/>
@@ -540,14 +542,14 @@ $encodePayload = static function (\App\Model\ScheduleItem $item): string {
                 <input type="hidden" name="return_date" value="<?= htmlspecialchars($anchorDate, ENT_QUOTES, 'UTF-8') ?>">
 
                 <div class="schedule-field">
-                    <label class="schedule-label" for="schedule-title">Session Title</label>
+                    <label class="schedule-label" for="schedule-title"><?= htmlspecialchars($tr('schedule.event_title'), ENT_QUOTES, 'UTF-8') ?></label>
                     <input
                         id="schedule-title"
                         class="schedule-input<?= isset($errors['title']) ? ' is-invalid' : '' ?>"
                         type="text"
                         name="title"
                         maxlength="160"
-                        placeholder="e.g. Serve &amp; Block Practice"
+                        placeholder="<?= htmlspecialchars($tr('schedule.placeholder.title'), ENT_QUOTES, 'UTF-8') ?>"
                         value="<?= htmlspecialchars($defaultTitle, ENT_QUOTES, 'UTF-8') ?>"
                         required
                         data-field-title
@@ -560,7 +562,7 @@ $encodePayload = static function (\App\Model\ScheduleItem $item): string {
 
                 <div class="schedule-field-row">
                     <div class="schedule-field">
-                        <label class="schedule-label" for="schedule-type">Session Type</label>
+                        <label class="schedule-label" for="schedule-type"><?= htmlspecialchars($tr('schedule.event_type'), ENT_QUOTES, 'UTF-8') ?></label>
                         <select
                             id="schedule-type"
                             class="schedule-input<?= isset($errors['event_type']) ? ' is-invalid' : '' ?>"
@@ -581,7 +583,7 @@ $encodePayload = static function (\App\Model\ScheduleItem $item): string {
                     </div>
 
                     <div class="schedule-field">
-                        <label class="schedule-label" for="schedule-date">Date</label>
+                        <label class="schedule-label" for="schedule-date"><?= htmlspecialchars($tr('schedule.date'), ENT_QUOTES, 'UTF-8') ?></label>
                         <input
                             id="schedule-date"
                             class="schedule-input<?= isset($errors['event_date']) ? ' is-invalid' : '' ?>"
@@ -600,7 +602,7 @@ $encodePayload = static function (\App\Model\ScheduleItem $item): string {
 
                 <div class="schedule-field-row">
                     <div class="schedule-field">
-                        <label class="schedule-label" for="schedule-start-time">Start Time</label>
+                        <label class="schedule-label" for="schedule-start-time"><?= htmlspecialchars($tr('schedule.start_time'), ENT_QUOTES, 'UTF-8') ?></label>
                         <input
                             id="schedule-start-time"
                             class="schedule-input<?= isset($errors['start_time']) ? ' is-invalid' : '' ?>"
@@ -617,7 +619,7 @@ $encodePayload = static function (\App\Model\ScheduleItem $item): string {
                     </div>
 
                     <div class="schedule-field">
-                        <label class="schedule-label" for="schedule-end-time">End Time (Optional)</label>
+                        <label class="schedule-label" for="schedule-end-time"><?= htmlspecialchars($tr('schedule.optional_end'), ENT_QUOTES, 'UTF-8') ?></label>
                         <input
                             id="schedule-end-time"
                             class="schedule-input<?= isset($errors['end_time']) ? ' is-invalid' : '' ?>"
@@ -634,14 +636,14 @@ $encodePayload = static function (\App\Model\ScheduleItem $item): string {
                 </div>
 
                 <div class="schedule-field">
-                    <label class="schedule-label" for="schedule-location">Location (Optional)</label>
+                    <label class="schedule-label" for="schedule-location"><?= htmlspecialchars($tr('schedule.location'), ENT_QUOTES, 'UTF-8') ?></label>
                     <input
                         id="schedule-location"
                         class="schedule-input<?= isset($errors['location']) ? ' is-invalid' : '' ?>"
                         type="text"
                         name="location"
                         maxlength="160"
-                        placeholder="e.g. Hall 1 · TAURON Arena"
+                        placeholder="<?= htmlspecialchars($tr('schedule.placeholder.location'), ENT_QUOTES, 'UTF-8') ?>"
                         value="<?= htmlspecialchars($defaultLocation, ENT_QUOTES, 'UTF-8') ?>"
                         data-field-location
                         <?= isset($errors['location']) ? 'aria-invalid="true" aria-describedby="schedule-location-error"' : '' ?>
@@ -652,14 +654,14 @@ $encodePayload = static function (\App\Model\ScheduleItem $item): string {
                 </div>
 
                 <div class="schedule-field">
-                    <label class="schedule-label" for="schedule-notes">Notes (Optional)</label>
+                    <label class="schedule-label" for="schedule-notes"><?= htmlspecialchars($tr('schedule.notes'), ENT_QUOTES, 'UTF-8') ?></label>
                     <textarea
                         id="schedule-notes"
                         class="schedule-input schedule-textarea<?= isset($errors['notes']) ? ' is-invalid' : '' ?>"
                         name="notes"
                         rows="3"
                         maxlength="2000"
-                        placeholder="Focus points, drills, equipment..."
+                        placeholder="<?= htmlspecialchars($tr('schedule.placeholder.notes'), ENT_QUOTES, 'UTF-8') ?>"
                         data-field-notes
                         <?= isset($errors['notes']) ? 'aria-invalid="true" aria-describedby="schedule-notes-error"' : '' ?>
                     ><?= htmlspecialchars($defaultNotes, ENT_QUOTES, 'UTF-8') ?></textarea>
@@ -669,7 +671,7 @@ $encodePayload = static function (\App\Model\ScheduleItem $item): string {
                 </div>
 
                 <div class="schedule-modal__footer-actions">
-                    <button type="button" class="schedule-btn schedule-btn--secondary" data-schedule-modal-close>Cancel</button>
+                    <button type="button" class="schedule-btn schedule-btn--secondary" data-schedule-modal-close><?= htmlspecialchars($tr('common.cancel'), ENT_QUOTES, 'UTF-8') ?></button>
                     <button type="submit" class="schedule-btn schedule-btn--primary" data-modal-submit>
                         <?= htmlspecialchars($modalSubmitText, ENT_QUOTES, 'UTF-8') ?>
                     </button>
@@ -687,7 +689,7 @@ $encodePayload = static function (\App\Model\ScheduleItem $item): string {
                 <input type="hidden" name="_csrf_token" value="<?= htmlspecialchars($deleteCsrf, ENT_QUOTES, 'UTF-8') ?>">
                 <input type="hidden" name="return_view" value="<?= htmlspecialchars($view, ENT_QUOTES, 'UTF-8') ?>">
                 <input type="hidden" name="return_date" value="<?= htmlspecialchars($anchorDate, ENT_QUOTES, 'UTF-8') ?>">
-                <button type="submit" class="schedule-btn schedule-btn--danger">Delete Session</button>
+                <button type="submit" class="schedule-btn schedule-btn--danger"><?= htmlspecialchars($tr('schedule.delete_event'), ENT_QUOTES, 'UTF-8') ?></button>
             </form>
         </div>
     </div>
@@ -704,8 +706,8 @@ $encodePayload = static function (\App\Model\ScheduleItem $item): string {
         <div class="schedule-modal__backdrop" data-detail-modal-close></div>
         <div class="schedule-modal__dialog">
             <header class="schedule-modal__header">
-                <span class="schedule-detail-type" data-detail-type>Session</span>
-                <button type="button" class="schedule-modal__close" data-detail-modal-close aria-label="Close session details">
+                <span class="schedule-detail-type" data-detail-type><?= htmlspecialchars($tr('schedule.view_event'), ENT_QUOTES, 'UTF-8') ?></span>
+                <button type="button" class="schedule-modal__close" data-detail-modal-close aria-label="<?= htmlspecialchars($tr('common.close'), ENT_QUOTES, 'UTF-8') ?>">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M18 6 6 18"/>
                         <path d="m6 6 12 12"/>
@@ -714,30 +716,30 @@ $encodePayload = static function (\App\Model\ScheduleItem $item): string {
             </header>
 
             <div class="schedule-detail-body">
-                <h2 class="schedule-detail-title" id="schedule-detail-title" data-detail-title>Session Title</h2>
+                <h2 class="schedule-detail-title" id="schedule-detail-title" data-detail-title><?= htmlspecialchars($tr('schedule.event_title'), ENT_QUOTES, 'UTF-8') ?></h2>
 
                 <dl class="schedule-detail-meta">
                     <div class="schedule-detail-meta__row">
-                        <dt>Date</dt>
+                        <dt><?= htmlspecialchars($tr('schedule.date'), ENT_QUOTES, 'UTF-8') ?></dt>
                         <dd data-detail-date>—</dd>
                     </div>
                     <div class="schedule-detail-meta__row">
-                        <dt>Time</dt>
+                        <dt><?= htmlspecialchars($tr('schedule.start_time'), ENT_QUOTES, 'UTF-8') ?></dt>
                         <dd data-detail-time>—</dd>
                     </div>
                     <div class="schedule-detail-meta__row">
-                        <dt>Location</dt>
+                        <dt><?= htmlspecialchars($tr('schedule.location'), ENT_QUOTES, 'UTF-8') ?></dt>
                         <dd data-detail-location>—</dd>
                     </div>
                 </dl>
 
                 <div class="schedule-detail-notes-wrap" data-detail-notes-wrap hidden>
-                    <h3 class="schedule-label">Notes</h3>
+                    <h3 class="schedule-label"><?= htmlspecialchars($tr('schedule.notes'), ENT_QUOTES, 'UTF-8') ?></h3>
                     <p class="schedule-detail-notes" data-detail-notes></p>
                 </div>
 
                 <div class="schedule-modal__footer-actions">
-                    <button type="button" class="schedule-btn schedule-btn--secondary" data-detail-modal-close>Close</button>
+                    <button type="button" class="schedule-btn schedule-btn--secondary" data-detail-modal-close><?= htmlspecialchars($tr('common.close'), ENT_QUOTES, 'UTF-8') ?></button>
                 </div>
             </div>
         </div>

@@ -16,9 +16,9 @@ final class CoachController extends BaseClubController
         $this->renderClubHome(
             user: $user,
             template: 'coach/home',
-            pageTitle: 'PanData Volley - Coach Workspace',
-            sectionTitle: 'Coach Workspace',
-            sectionDescription: 'Prepare match lineups, review squad readiness, and study tactical performance.',
+            pageTitle: $this->trans('home.page_title.coach'),
+            sectionTitle: $this->trans('home.role_badge.coach'),
+            sectionDescription: $this->trans('home.section_desc.coach'),
             dashboard: $dashboard,
         );
     }
@@ -31,27 +31,27 @@ final class CoachController extends BaseClubController
     protected function playersPageMeta(): array
     {
         return [
-            'pageTitle' => 'PanData Volley - Coach Players',
-            'sectionTitle' => 'Squad Roster & Player Cards',
-            'sectionDescription' => 'Inspect player positions, physical metrics, seasonal performance, and per-match history across your squad.',
+            'pageTitle' => $this->trans('players.page_title'),
+            'sectionTitle' => $this->trans('players.title'),
+            'sectionDescription' => $this->trans('players.section_desc'),
         ];
     }
 
     protected function matchesPageMeta(): array
     {
         return [
-            'pageTitle' => 'PanData Volley - Coach Matches',
-            'sectionTitle' => 'Match Preparation & Video',
-            'sectionDescription' => 'Review fixtures, switch camera angles on YouTube Unlisted recordings, and manage scouting video links.',
+            'pageTitle' => $this->trans('matches.page_title'),
+            'sectionTitle' => $this->trans('matches.title'),
+            'sectionDescription' => $this->trans('matches.section_desc'),
         ];
     }
 
     protected function analyticsPageMeta(): array
     {
         return [
-            'pageTitle' => 'PanData Volley - Coach Analytics',
-            'sectionTitle' => 'Tactical Analytics',
-            'sectionDescription' => 'Select a match to open the guided rally analysis studio or inspect tactical match reports.',
+            'pageTitle' => $this->trans('analytics.page_title'),
+            'sectionTitle' => $this->trans('analytics.title'),
+            'sectionDescription' => $this->trans('analytics.section_desc'),
         ];
     }
 

@@ -19,7 +19,7 @@ $resolveItemHref = static function (\App\Model\ScheduleItem $item, string $dayDa
 };
 ?>
 
-<section class="home-schedule" aria-label="Team schedule">
+<section class="home-schedule" aria-label="<?= htmlspecialchars($tr('home.aria.schedule'), ENT_QUOTES, 'UTF-8') ?>">
     <!-- Desktop 7-column Weekly Strip -->
     <div class="home-schedule-desktop">
         <header class="home-schedule__header">
@@ -57,9 +57,13 @@ $resolveItemHref = static function (\App\Model\ScheduleItem $item, string $dayDa
                             <?php foreach ($dayItems as $item): ?>
                                 <?php
                                 $variant = $item->visualVariant();
+                                $eventTypeKey = 'schedule.type.' . $item->eventType;
+                                $eventTypeLabel = isset($translator) && $translator !== null && $translator->has($eventTypeKey)
+                                    ? $translator->trans($eventTypeKey)
+                                    : $item->eventTypeLabel();
                                 $metaLine = $item->location !== null && $item->location !== ''
                                     ? $item->location
-                                    : ($item->badge !== null && $item->badge !== '' ? $item->badge : $item->eventTypeLabel());
+                                    : ($item->badge !== null && $item->badge !== '' ? $item->badge : $eventTypeLabel);
                                 ?>
                                 <a
                                     class="home-event-card home-event-card--<?= htmlspecialchars($variant, ENT_QUOTES, 'UTF-8') ?>"
@@ -97,7 +101,7 @@ $resolveItemHref = static function (\App\Model\ScheduleItem $item, string $dayDa
             <div class="home-today-box__head">
                 <span class="home-today-box__date"><?= htmlspecialchars($todayLabel, ENT_QUOTES, 'UTF-8') ?></span>
                 <?php if ($todayHasMatch): ?>
-                    <span class="home-match-tag">Match</span>
+                    <span class="home-match-tag"><?= htmlspecialchars($tr('schedule.match_badge'), ENT_QUOTES, 'UTF-8') ?></span>
                 <?php endif; ?>
             </div>
 
@@ -106,12 +110,16 @@ $resolveItemHref = static function (\App\Model\ScheduleItem $item, string $dayDa
                     <?php foreach ($todayItems as $item): ?>
                         <?php
                         $variant = $item->visualVariant();
+                        $eventTypeKey = 'schedule.type.' . $item->eventType;
+                        $eventTypeLabel = isset($translator) && $translator !== null && $translator->has($eventTypeKey)
+                            ? $translator->trans($eventTypeKey)
+                            : $item->eventTypeLabel();
                         $topLeft = $item->isMatch()
-                            ? $item->startsAt->format('H:i') . ' · MATCHDAY'
+                            ? $item->startsAt->format('H:i') . ' · ' . $tr('home.matchday')
                             : $item->timeRangeLabel();
                         $topRight = $item->isMatch()
-                            ? ($item->badge !== null && $item->badge !== '' ? $item->badge : 'Match')
-                            : $item->eventTypeLabel();
+                            ? ($item->badge !== null && $item->badge !== '' ? $item->badge : $tr('schedule.match_badge'))
+                            : $eventTypeLabel;
                         $desc = $item->location !== null && $item->location !== ''
                             ? $item->location
                             : ($item->notes ?? '');
@@ -147,9 +155,13 @@ $resolveItemHref = static function (\App\Model\ScheduleItem $item, string $dayDa
                     <?php if ($firstNextItem instanceof \App\Model\ScheduleItem): ?>
                         <?php
                         $nextVariant = $firstNextItem->visualVariant();
+                        $nextTypeKey = 'schedule.type.' . $firstNextItem->eventType;
+                        $nextTypeLabel = isset($translator) && $translator !== null && $translator->has($nextTypeKey)
+                            ? $translator->trans($nextTypeKey)
+                            : $firstNextItem->eventTypeLabel();
                         $nextMeta = $firstNextItem->location !== null && $firstNextItem->location !== ''
                             ? $firstNextItem->location
-                            : $firstNextItem->eventTypeLabel();
+                            : $nextTypeLabel;
                         ?>
                         <a
                             class="home-today-event home-today-event--<?= htmlspecialchars($nextVariant, ENT_QUOTES, 'UTF-8') ?>"
@@ -157,10 +169,10 @@ $resolveItemHref = static function (\App\Model\ScheduleItem $item, string $dayDa
                         >
                             <div class="home-today-event__top">
                                 <span class="home-today-event__time">
-                                    <?= htmlspecialchars('NEXT UP · ' . $nextLabel . ' · ' . $firstNextItem->shortTimeLabel(), ENT_QUOTES, 'UTF-8') ?>
+                                    <?= htmlspecialchars($tr('home.next_up') . ' · ' . $nextLabel . ' · ' . $firstNextItem->shortTimeLabel(), ENT_QUOTES, 'UTF-8') ?>
                                 </span>
                                 <span class="home-today-event__tag">
-                                    <?= htmlspecialchars($firstNextItem->isMatch() ? ($firstNextItem->badge ?: 'Match') : $firstNextItem->eventTypeLabel(), ENT_QUOTES, 'UTF-8') ?>
+                                    <?= htmlspecialchars($firstNextItem->isMatch() ? ($firstNextItem->badge ?: $tr('schedule.match_badge')) : $nextTypeLabel, ENT_QUOTES, 'UTF-8') ?>
                                 </span>
                             </div>
                             <span class="home-today-event__title"><?= htmlspecialchars($firstNextItem->title, ENT_QUOTES, 'UTF-8') ?></span>

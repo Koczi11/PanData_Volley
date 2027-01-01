@@ -33,14 +33,27 @@ $firstVideo = $videos[0] ?? null;
 $resolvedClubName = (string) ($clubName ?? 'Club');
 $netEff = (float) $teamKpis['attackNetEfficiencyPct'];
 $tr = isset($t) && is_callable($t) ? $t : static fn (string $k, array $p = []): string => $k;
+$localizeZone = static function (array $zone) use ($t, $translator): string {
+    $key = (string) ($zone['target'] ?? $zone['zone'] ?? '');
+    if ($key !== '' && isset($translator) && $translator !== null && $translator->has('setter_zone.' . $key)) {
+        return $translator->trans('setter_zone.' . $key);
+    }
+
+    return (string) ($zone['label'] ?? '');
+};
+$localizeSkill = static fn (string $skill): string => (isset($translator) && $translator !== null && $translator->has('skill.' . $skill))
+    ? $translator->trans('skill.' . $skill)
+    : strtoupper($skill);
+$localizeEval = static fn (string $eval): string => (isset($translator) && $translator !== null && $translator->has('eval.' . $eval))
+    ? $translator->trans('eval.' . $eval)
+    : $eval;
 ?>
 
 <main class="app-shell report-page--p2" id="main-content" aria-label="<?= htmlspecialchars($tr('report.mobile_title'), ENT_QUOTES, 'UTF-8') ?>">
-    <!-- 1. Match Header Card -->
     <section class="report-header" aria-labelledby="report-heading">
         <div class="report-header__info">
             <div class="report-header__badges">
-                <span class="studio-tag"><?= $match->isHome ? 'HOME' : 'AWAY' ?></span>
+                <span class="studio-tag"><?= htmlspecialchars($match->isHome ? $tr('matches.home_upper') : $tr('matches.away_upper'), ENT_QUOTES, 'UTF-8') ?></span>
                 <span class="studio-tag"><?= htmlspecialchars($match->season, ENT_QUOTES, 'UTF-8') ?></span>
             </div>
             <h1 id="report-heading" class="report-header__title">
@@ -58,7 +71,7 @@ $tr = isset($t) && is_callable($t) ? $t : static fn (string $k, array $p = []): 
 
         <div class="report-header__right">
             <div class="report-final-sets">
-                <span class="report-final-sets__label">FINAL SETS</span>
+                <span class="report-final-sets__label"><?= htmlspecialchars($tr('report.final_sets'), ENT_QUOTES, 'UTF-8') ?></span>
                 <strong class="report-final-sets__value"><?= htmlspecialchars($match->scoreLabel(), ENT_QUOTES, 'UTF-8') ?></strong>
             </div>
 
@@ -98,14 +111,13 @@ $tr = isset($t) && is_callable($t) ? $t : static fn (string $k, array $p = []): 
         </div>
     </section>
 
-    <!-- 2. Set-by-Set Scoreboard -->
     <?php if ($sets !== []): ?>
         <section class="report-card" aria-labelledby="report-sets-heading">
-            <h2 id="report-sets-heading" class="report-card__title">Set-by-Set Scoreboard</h2>
+            <h2 id="report-sets-heading" class="report-card__title"><?= htmlspecialchars($tr('report.set_scoreboard'), ENT_QUOTES, 'UTF-8') ?></h2>
             <div class="report-sets-grid">
                 <?php foreach ($sets as $set): ?>
                     <div class="report-set-box<?= $set->isClubWin() ? ' report-set-box--win' : '' ?>">
-                        <span class="report-set-box__label">SET <?= (int) $set->setNumber ?></span>
+                        <span class="report-set-box__label"><?= htmlspecialchars(mb_strtoupper($tr('matches.set_label', ['n' => (int) $set->setNumber])), ENT_QUOTES, 'UTF-8') ?></span>
                         <strong class="report-set-box__score"><?= htmlspecialchars($set->scoreLabel(), ENT_QUOTES, 'UTF-8') ?></strong>
                     </div>
                 <?php endforeach; ?>
@@ -113,56 +125,56 @@ $tr = isset($t) && is_callable($t) ? $t : static fn (string $k, array $p = []): 
         </section>
     <?php endif; ?>
 
-    <!-- 3. 6-Metric KPI Grid -->
-    <section class="report-kpi-grid" aria-label="Team summary KPIs">
+    <section class="report-kpi-grid" aria-label="<?= htmlspecialchars($tr('report.kpi.aria'), ENT_QUOTES, 'UTF-8') ?>">
         <article class="report-kpi-card">
-            <span class="report-kpi-card__label">Reception % Pos</span>
+            <span class="report-kpi-card__label"><?= htmlspecialchars($tr('report.kpi.rec_pos'), ENT_QUOTES, 'UTF-8') ?></span>
             <strong class="report-kpi-card__value"><?= htmlspecialchars(number_format((float) $teamKpis['receptionPositivePct'], 1), ENT_QUOTES, 'UTF-8') ?>%</strong>
             <span class="report-kpi-card__sub"><?= htmlspecialchars((string) $teamKpis['receptionPositive'], ENT_QUOTES, 'UTF-8') ?> / <?= htmlspecialchars((string) $teamKpis['receptionsTotal'], ENT_QUOTES, 'UTF-8') ?></span>
         </article>
         <article class="report-kpi-card">
-            <span class="report-kpi-card__label">Reception % Perf</span>
+            <span class="report-kpi-card__label"><?= htmlspecialchars($tr('report.kpi.rec_perf'), ENT_QUOTES, 'UTF-8') ?></span>
             <strong class="report-kpi-card__value"><?= htmlspecialchars(number_format((float) $teamKpis['receptionPerfectPct'], 1), ENT_QUOTES, 'UTF-8') ?>%</strong>
-            <span class="report-kpi-card__sub"><?= htmlspecialchars((string) $teamKpis['receptionPerfect'], ENT_QUOTES, 'UTF-8') ?> perfect</span>
+            <span class="report-kpi-card__sub"><?= htmlspecialchars($tr('report.kpi.perfect_sub', ['count' => (string) $teamKpis['receptionPerfect']]), ENT_QUOTES, 'UTF-8') ?></span>
         </article>
         <article class="report-kpi-card">
-            <span class="report-kpi-card__label">Attack % Kill</span>
+            <span class="report-kpi-card__label"><?= htmlspecialchars($tr('report.kpi.att_kill'), ENT_QUOTES, 'UTF-8') ?></span>
             <strong class="report-kpi-card__value"><?= htmlspecialchars(number_format((float) $teamKpis['attackKillPct'], 1), ENT_QUOTES, 'UTF-8') ?>%</strong>
             <span class="report-kpi-card__sub"><?= htmlspecialchars((string) $teamKpis['attackKills'], ENT_QUOTES, 'UTF-8') ?> / <?= htmlspecialchars((string) $teamKpis['attacksTotal'], ENT_QUOTES, 'UTF-8') ?></span>
         </article>
         <article class="report-kpi-card">
-            <span class="report-kpi-card__label">Attack % Net Eff</span>
+            <span class="report-kpi-card__label"><?= htmlspecialchars($tr('report.kpi.att_net'), ENT_QUOTES, 'UTF-8') ?></span>
             <strong class="report-kpi-card__value<?= $netEff < 0 ? ' report-kpi-card__value--negative' : '' ?>"><?= htmlspecialchars(number_format($netEff, 1), ENT_QUOTES, 'UTF-8') ?>%</strong>
-            <span class="report-kpi-card__sub">Err <?= htmlspecialchars((string) $teamKpis['attackErrors'], ENT_QUOTES, 'UTF-8') ?> · Blk <?= htmlspecialchars((string) $teamKpis['attackBlocked'], ENT_QUOTES, 'UTF-8') ?></span>
+            <span class="report-kpi-card__sub"><?= htmlspecialchars($tr('report.kpi.err_blk_sub', ['err' => (string) $teamKpis['attackErrors'], 'blk' => (string) $teamKpis['attackBlocked']]), ENT_QUOTES, 'UTF-8') ?></span>
         </article>
         <article class="report-kpi-card">
-            <span class="report-kpi-card__label">Service Aces</span>
+            <span class="report-kpi-card__label"><?= htmlspecialchars($tr('report.kpi.aces'), ENT_QUOTES, 'UTF-8') ?></span>
             <strong class="report-kpi-card__value"><?= htmlspecialchars((string) $teamKpis['serveAces'], ENT_QUOTES, 'UTF-8') ?></strong>
-            <span class="report-kpi-card__sub"><?= htmlspecialchars((string) $teamKpis['servesTotal'], ENT_QUOTES, 'UTF-8') ?> serves (<?= htmlspecialchars((string) $teamKpis['serveErrors'], ENT_QUOTES, 'UTF-8') ?> err)</span>
+            <span class="report-kpi-card__sub"><?= htmlspecialchars($tr('report.kpi.serves_sub', ['total' => (string) $teamKpis['servesTotal'], 'err' => (string) $teamKpis['serveErrors']]), ENT_QUOTES, 'UTF-8') ?></span>
         </article>
         <article class="report-kpi-card">
-            <span class="report-kpi-card__label">Blocks &amp; Digs</span>
+            <span class="report-kpi-card__label"><?= htmlspecialchars($tr('report.kpi.blocks_digs'), ENT_QUOTES, 'UTF-8') ?></span>
             <strong class="report-kpi-card__value"><?= htmlspecialchars((string) $teamKpis['blocksKill'], ENT_QUOTES, 'UTF-8') ?> / <?= htmlspecialchars((string) $teamKpis['digs'], ENT_QUOTES, 'UTF-8') ?></strong>
-            <span class="report-kpi-card__sub">Stuff blocks / Digs</span>
+            <span class="report-kpi-card__sub"><?= htmlspecialchars($tr('report.kpi.blocks_digs_sub'), ENT_QUOTES, 'UTF-8') ?></span>
         </article>
     </section>
 
-    <!-- 4. Full-Width Setter Distribution Breakdown -->
     <section class="report-card" aria-labelledby="setter-dist-heading">
         <header class="report-card__header">
-            <h2 id="setter-dist-heading" class="report-card__title">Setter Distribution Breakdown</h2>
-            <p class="report-card__subtitle">Share of sets and attack kill efficiency per offensive zone</p>
+            <h2 id="setter-dist-heading" class="report-card__title"><?= htmlspecialchars($tr('report.setter_distribution'), ENT_QUOTES, 'UTF-8') ?></h2>
+            <p class="report-card__subtitle"><?= htmlspecialchars($tr('report.setter_dist_sub'), ENT_QUOTES, 'UTF-8') ?></p>
         </header>
 
         <div class="distribution-list">
             <?php foreach ($setterDistribution as $zone): ?>
                 <div class="distribution-row">
                     <div class="distribution-row__top">
-                        <span class="distribution-row__label"><?= htmlspecialchars((string) $zone['label'], ENT_QUOTES, 'UTF-8') ?></span>
+                        <span class="distribution-row__label"><?= htmlspecialchars($localizeZone($zone), ENT_QUOTES, 'UTF-8') ?></span>
                         <span class="distribution-row__stats">
-                            <?= htmlspecialchars((string) $zone['setsCount'], ENT_QUOTES, 'UTF-8') ?> set(s)
-                            (<?= htmlspecialchars(number_format((float) $zone['sharePct'], 1), ENT_QUOTES, 'UTF-8') ?>%)
-                            · Kill <?= htmlspecialchars(number_format((float) $zone['killPct'], 1), ENT_QUOTES, 'UTF-8') ?>%
+                            <?= htmlspecialchars($tr('report.setter_dist_line', [
+                                'sets' => (string) $zone['setsCount'],
+                                'share' => number_format((float) $zone['sharePct'], 1),
+                                'kill' => number_format((float) $zone['killPct'], 1),
+                            ]), ENT_QUOTES, 'UTF-8') ?>
                         </span>
                     </div>
                     <progress class="report-meter" max="100" value="<?= htmlspecialchars((string) $zone['sharePct'], ENT_QUOTES, 'UTF-8') ?>"></progress>
@@ -171,32 +183,31 @@ $tr = isset($t) && is_callable($t) ? $t : static fn (string $k, array $p = []): 
         </div>
     </section>
 
-    <!-- 5. Full-Width Player Match Box Score (above Video Timeline per Figma) -->
     <section class="report-card" aria-labelledby="boxscore-heading">
         <header class="report-card__header">
-            <h2 id="boxscore-heading" class="report-card__title">Player Match Box Score</h2>
-            <p class="report-card__subtitle">Official per-player match statistics</p>
+            <h2 id="boxscore-heading" class="report-card__title"><?= htmlspecialchars($tr('report.box_score'), ENT_QUOTES, 'UTF-8') ?></h2>
+            <p class="report-card__subtitle"><?= htmlspecialchars($tr('report.box_score_sub'), ENT_QUOTES, 'UTF-8') ?></p>
         </header>
 
         <?php if ($playerStats === []): ?>
-            <p class="matches-empty">No player box score statistics recorded yet.</p>
+            <p class="matches-empty"><?= htmlspecialchars($tr('report.box_score_empty'), ENT_QUOTES, 'UTF-8') ?></p>
         <?php else: ?>
             <div class="report-table-wrap">
                 <table class="report-table">
                     <thead>
                         <tr>
                             <th>#</th>
-                            <th>Player</th>
-                            <th>Pos</th>
-                            <th class="is-num">Sets</th>
-                            <th class="is-num">Pts</th>
-                            <th class="is-num">Srv (Ace/Err)</th>
-                            <th class="is-num">Rec (Pos%/Perf%)</th>
-                            <th class="is-num">Att (Kill/Err/Blk)</th>
-                            <th class="is-num">Att %</th>
-                            <th class="is-num">Net Eff</th>
-                            <th class="is-num">Blk</th>
-                            <th class="is-num">Dig</th>
+                            <th><?= htmlspecialchars($tr('pdf.col.player'), ENT_QUOTES, 'UTF-8') ?></th>
+                            <th><?= htmlspecialchars($tr('pdf.col.pos'), ENT_QUOTES, 'UTF-8') ?></th>
+                            <th class="is-num"><?= htmlspecialchars($tr('pdf.col.sets'), ENT_QUOTES, 'UTF-8') ?></th>
+                            <th class="is-num"><?= htmlspecialchars($tr('pdf.col.pts'), ENT_QUOTES, 'UTF-8') ?></th>
+                            <th class="is-num"><?= htmlspecialchars($tr('pdf.col.srv'), ENT_QUOTES, 'UTF-8') ?> (Ace/Err)</th>
+                            <th class="is-num"><?= htmlspecialchars($tr('pdf.col.rec'), ENT_QUOTES, 'UTF-8') ?> (Pos%/Perf%)</th>
+                            <th class="is-num"><?= htmlspecialchars($tr('pdf.col.att'), ENT_QUOTES, 'UTF-8') ?> (Kill/Err/Blk)</th>
+                            <th class="is-num"><?= htmlspecialchars($tr('players.col.atk_pct'), ENT_QUOTES, 'UTF-8') ?></th>
+                            <th class="is-num">Net %</th>
+                            <th class="is-num"><?= htmlspecialchars($tr('pdf.col.blk'), ENT_QUOTES, 'UTF-8') ?></th>
+                            <th class="is-num"><?= htmlspecialchars($tr('pdf.col.dig'), ENT_QUOTES, 'UTF-8') ?></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -223,11 +234,10 @@ $tr = isset($t) && is_callable($t) ? $t : static fn (string $k, array $p = []): 
         <?php endif; ?>
     </section>
 
-    <!-- 6. Full-Width Clickable Video Timeline -->
     <section class="report-card" aria-labelledby="report-video-heading">
         <header class="report-card__header">
-            <h2 id="report-video-heading" class="report-card__title">Clickable Video Timeline</h2>
-            <p class="report-card__subtitle">Click any event timestamp to seek the embedded player (-2s)</p>
+            <h2 id="report-video-heading" class="report-card__title"><?= htmlspecialchars($tr('report.video_timeline'), ENT_QUOTES, 'UTF-8') ?></h2>
+            <p class="report-card__subtitle"><?= htmlspecialchars($tr('report.video_timeline_sub'), ENT_QUOTES, 'UTF-8') ?></p>
         </header>
 
         <?php if ($firstVideo !== null): ?>
@@ -248,8 +258,8 @@ $tr = isset($t) && is_callable($t) ? $t : static fn (string $k, array $p = []): 
                         <polygon points="6 3 20 12 6 21 6 3"/>
                     </svg>
                 </span>
-                <p class="video-empty-stage__title">No YouTube recording linked yet</p>
-                <p class="video-empty-stage__sub">Attach a video in Matches to enable interactive timeline playback.</p>
+                <p class="video-empty-stage__title"><?= htmlspecialchars($tr('studio.no_video_title'), ENT_QUOTES, 'UTF-8') ?></p>
+                <p class="video-empty-stage__sub"><?= htmlspecialchars($tr('report.video_empty_sub'), ENT_QUOTES, 'UTF-8') ?></p>
             </div>
         <?php endif; ?>
 
@@ -261,31 +271,27 @@ $tr = isset($t) && is_callable($t) ? $t : static fn (string $k, array $p = []): 
             data-club-name="<?= htmlspecialchars($resolvedClubName, ENT_QUOTES, 'UTF-8') ?>"
         >
             <div class="report-filter-field">
-                <label class="report-filter-label" for="report-filter-set">Set</label>
+                <label class="report-filter-label" for="report-filter-set"><?= htmlspecialchars($tr('report.filter_set'), ENT_QUOTES, 'UTF-8') ?></label>
                 <select id="report-filter-set" class="analytics-select" data-report-filter-set>
-                    <option value="">All sets</option>
+                    <option value=""><?= htmlspecialchars($tr('studio.all_sets'), ENT_QUOTES, 'UTF-8') ?></option>
                     <?php for ($s = 1; $s <= 5; $s++): ?>
-                        <option value="<?= $s ?>">Set <?= $s ?></option>
+                        <option value="<?= $s ?>"><?= htmlspecialchars($tr('matches.set_label', ['n' => $s]), ENT_QUOTES, 'UTF-8') ?></option>
                     <?php endfor; ?>
                 </select>
             </div>
             <div class="report-filter-field">
-                <label class="report-filter-label" for="report-filter-skill">Skill</label>
+                <label class="report-filter-label" for="report-filter-skill"><?= htmlspecialchars($tr('report.filter_skill'), ENT_QUOTES, 'UTF-8') ?></label>
                 <select id="report-filter-skill" class="analytics-select" data-report-filter-skill>
-                    <option value="">All skills</option>
-                    <option value="serve">Serve</option>
-                    <option value="reception">Reception</option>
-                    <option value="set">Set</option>
-                    <option value="attack">Attack</option>
-                    <option value="block">Block</option>
-                    <option value="dig">Dig</option>
-                    <option value="freeball">Freeball</option>
+                    <option value=""><?= htmlspecialchars($tr('studio.all_skills'), ENT_QUOTES, 'UTF-8') ?></option>
+                    <?php foreach (['serve', 'reception', 'set', 'attack', 'block', 'dig', 'freeball'] as $sk): ?>
+                        <option value="<?= $sk ?>"><?= htmlspecialchars($tr('skill.' . $sk), ENT_QUOTES, 'UTF-8') ?></option>
+                    <?php endforeach; ?>
                 </select>
             </div>
             <div class="report-filter-field">
-                <label class="report-filter-label" for="report-filter-player">Player</label>
+                <label class="report-filter-label" for="report-filter-player"><?= htmlspecialchars($tr('report.filter_player'), ENT_QUOTES, 'UTF-8') ?></label>
                 <select id="report-filter-player" class="analytics-select" data-report-filter-player>
-                    <option value="">All players</option>
+                    <option value=""><?= htmlspecialchars($tr('studio.all_players'), ENT_QUOTES, 'UTF-8') ?></option>
                     <?php foreach ($players as $player): ?>
                         <option value="<?= htmlspecialchars((string) $player->userId, ENT_QUOTES, 'UTF-8') ?>">
                             #<?= htmlspecialchars((string) ($player->jerseyNumber ?? '?'), ENT_QUOTES, 'UTF-8') ?>
@@ -298,7 +304,7 @@ $tr = isset($t) && is_callable($t) ? $t : static fn (string $k, array $p = []): 
 
         <ul class="timeline-list" data-report-timeline-list>
             <?php if ($events === []): ?>
-                <li class="matches-empty">No rally events recorded for this match yet.</li>
+                <li class="matches-empty"><?= htmlspecialchars($tr('report.events_empty'), ENT_QUOTES, 'UTF-8') ?></li>
             <?php else: ?>
                 <?php foreach ($events as $event): ?>
                     <li class="timeline-item">
@@ -314,8 +320,8 @@ $tr = isset($t) && is_callable($t) ? $t : static fn (string $k, array $p = []): 
                                 <strong class="timeline-item__title">
                                     S<?= htmlspecialchars((string) $event->setNumber, ENT_QUOTES, 'UTF-8') ?>
                                     R<?= htmlspecialchars((string) $event->rallyNumber, ENT_QUOTES, 'UTF-8') ?>
-                                    · <?= htmlspecialchars(strtoupper($event->skill), ENT_QUOTES, 'UTF-8') ?>
-                                    (<?= htmlspecialchars($event->evaluation, ENT_QUOTES, 'UTF-8') ?>)
+                                    · <?= htmlspecialchars(mb_strtoupper($localizeSkill($event->skill)), ENT_QUOTES, 'UTF-8') ?>
+                                    (<?= htmlspecialchars($localizeEval($event->evaluation), ENT_QUOTES, 'UTF-8') ?>)
                                 </strong>
                                 <span class="timeline-item__meta">
                                     <?= htmlspecialchars($event->teamSide === 'opponent' ? $match->opponentName : ($event->playerName ?? $resolvedClubName), ENT_QUOTES, 'UTF-8') ?>

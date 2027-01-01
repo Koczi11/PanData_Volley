@@ -16,9 +16,9 @@ final class PlayerController extends BaseClubController
         $this->renderClubHome(
             user: $user,
             template: 'player/home',
-            pageTitle: 'PanData Volley - Player Portal',
-            sectionTitle: 'Player Portal',
-            sectionDescription: 'Track your personal match performance, seasonal statistics, and tagged video clips.',
+            pageTitle: $this->trans('home.page_title.player'),
+            sectionTitle: $this->trans('home.role_badge.player'),
+            sectionDescription: $this->trans('home.section_desc.player'),
             dashboard: $dashboard,
         );
     }
@@ -26,18 +26,18 @@ final class PlayerController extends BaseClubController
     protected function matchesPageMeta(): array
     {
         return [
-            'pageTitle' => 'PanData Volley - Player Matches',
-            'sectionTitle' => 'Club Matches & Video',
-            'sectionDescription' => 'Browse club fixtures, inspect set results, and watch linked YouTube Unlisted match recordings.',
+            'pageTitle' => $this->trans('matches.page_title'),
+            'sectionTitle' => $this->trans('matches.title'),
+            'sectionDescription' => $this->trans('matches.section_desc'),
         ];
     }
 
     protected function analyticsPageMeta(): array
     {
         return [
-            'pageTitle' => 'PanData Volley - Player Analytics',
-            'sectionTitle' => 'Match Analytics',
-            'sectionDescription' => 'Inspect your personal match cards, seasonal performance metrics, and tagged video clips.',
+            'pageTitle' => $this->trans('analytics.page_title'),
+            'sectionTitle' => $this->trans('analytics.title'),
+            'sectionDescription' => $this->trans('analytics.section_desc'),
         ];
     }
 

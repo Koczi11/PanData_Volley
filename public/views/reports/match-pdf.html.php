@@ -9,6 +9,9 @@ use App\Model\PlayerMatchStat;
 /** @var string $clubName */
 /** @var \DateTimeImmutable $generatedAt */
 
+$tr = isset($t) && is_callable($t) ? $t : static fn (string $k, array $p = []): string => $k;
+$locale = isset($currentLocale) && is_string($currentLocale) ? $currentLocale : 'en';
+
 /** @var MatchEntity $match */
 $match = $reportData['match'];
 /** @var list<MatchSet> $sets */
@@ -21,12 +24,27 @@ $setterDistribution = $reportData['setterDistribution'];
 $teamKpis = $reportData['teamKpis'];
 /** @var list<MatchEvent> $events */
 $events = array_slice($reportData['events'], 0, 30);
+
+$localizeZone = static function (array $zone) use ($translator): string {
+    $key = (string) ($zone['target'] ?? $zone['zone'] ?? '');
+    if ($key !== '' && isset($translator) && $translator !== null && $translator->has('setter_zone.' . $key)) {
+        return $translator->trans('setter_zone.' . $key);
+    }
+
+    return (string) ($zone['label'] ?? '');
+};
+$localizeSkill = static fn (string $skill): string => (isset($translator) && $translator !== null && $translator->has('skill.' . $skill))
+    ? $translator->trans('skill.' . $skill)
+    : strtoupper($skill);
+$localizeEval = static fn (string $eval): string => (isset($translator) && $translator !== null && $translator->has('eval.' . $eval))
+    ? $translator->trans('eval.' . $eval)
+    : $eval;
 ?>
 <!doctype html>
-<html lang="en">
+<html lang="<?= htmlspecialchars($locale, ENT_QUOTES, 'UTF-8') ?>">
 <head>
     <meta charset="UTF-8">
-    <title>Match Report — <?= htmlspecialchars($clubName . ' vs ' . $match->opponentName, ENT_QUOTES, 'UTF-8') ?></title>
+    <title><?= htmlspecialchars($tr('pdf.match_report') . ' — ' . $clubName . ' vs ' . $match->opponentName, ENT_QUOTES, 'UTF-8') ?></title>
     <style>
         body {
             font-family: 'DejaVu Sans', sans-serif;
@@ -36,7 +54,7 @@ $events = array_slice($reportData['events'], 0, 30);
             line-height: 1.4;
         }
         h1 { font-size: 18px; margin: 0 0 4px 0; color: #172033; }
-        h2 { font-size: 12px; margin: 16px 0 6px 0; color: #DE5035; border-bottom: 1px solid #d9e0eb; padding-bottom: 3px; }
+        h2 { font-size: 12px; margin: 16px 0 6px 0; color: #C53E25; border-bottom: 1px solid #d9e0eb; padding-bottom: 3px; }
         .meta { color: #556070; font-size: 9.5px; margin-bottom: 12px; }
         .badge { display: inline-block; padding: 2px 6px; background: #eef2f7; border: 1px solid #d9e0eb; border-radius: 3px; font-weight: bold; }
         table { width: 100%; border-collapse: collapse; margin-top: 6px; }
@@ -45,13 +63,13 @@ $events = array_slice($reportData['events'], 0, 30);
         .num { text-align: right; }
         .kpi-table td { text-align: center; background: #fafbfc; }
         .kpi-val { font-size: 13px; font-weight: bold; color: #172033; display: block; }
-        .footer { margin-top: 16px; font-size: 8.5px; color: #667085; text-align: right; }
+        .footer { margin-top: 16px; font-size: 8.5px; color: #596377; text-align: right; }
     </style>
 </head>
 <body>
     <h1><?= htmlspecialchars($clubName, ENT_QUOTES, 'UTF-8') ?> vs <?= htmlspecialchars($match->opponentName, ENT_QUOTES, 'UTF-8') ?></h1>
     <div class="meta">
-        <span class="badge">Final Score: <?= htmlspecialchars($match->scoreLabel(), ENT_QUOTES, 'UTF-8') ?></span>
+        <span class="badge"><?= htmlspecialchars($tr('pdf.final_score', ['score' => $match->scoreLabel()]), ENT_QUOTES, 'UTF-8') ?></span>
         &nbsp; <?= htmlspecialchars($match->competition . ' · ' . $match->season . ' · ' . $match->matchDate->format('Y-m-d H:i'), ENT_QUOTES, 'UTF-8') ?>
         <?php if ($match->location !== null && $match->location !== ''): ?>
             · <?= htmlspecialchars($match->location, ENT_QUOTES, 'UTF-8') ?>
@@ -59,12 +77,12 @@ $events = array_slice($reportData['events'], 0, 30);
     </div>
 
     <?php if ($sets !== []): ?>
-        <h2>Set Breakdown</h2>
+        <h2><?= htmlspecialchars($tr('pdf.set_breakdown'), ENT_QUOTES, 'UTF-8') ?></h2>
         <table>
             <thead>
                 <tr>
                     <?php foreach ($sets as $set): ?>
-                        <th>Set <?= htmlspecialchars((string) $set->setNumber, ENT_QUOTES, 'UTF-8') ?></th>
+                        <th><?= htmlspecialchars($tr('matches.set_label', ['n' => (int) $set->setNumber]), ENT_QUOTES, 'UTF-8') ?></th>
                     <?php endforeach; ?>
                 </tr>
             </thead>
@@ -78,17 +96,17 @@ $events = array_slice($reportData['events'], 0, 30);
         </table>
     <?php endif; ?>
 
-    <h2>Team Summary KPIs</h2>
+    <h2><?= htmlspecialchars($tr('pdf.team_summary'), ENT_QUOTES, 'UTF-8') ?></h2>
     <table class="kpi-table">
         <thead>
             <tr>
-                <th>Rec % Pos</th>
-                <th>Rec % Perf</th>
-                <th>Attack % Kill</th>
-                <th>Attack Net Eff</th>
-                <th>Aces</th>
-                <th>Stuff Blocks</th>
-                <th>Digs</th>
+                <th><?= htmlspecialchars($tr('report.kpi.rec_pos'), ENT_QUOTES, 'UTF-8') ?></th>
+                <th><?= htmlspecialchars($tr('report.kpi.rec_perf'), ENT_QUOTES, 'UTF-8') ?></th>
+                <th><?= htmlspecialchars($tr('report.kpi.att_kill'), ENT_QUOTES, 'UTF-8') ?></th>
+                <th><?= htmlspecialchars($tr('report.kpi.att_net'), ENT_QUOTES, 'UTF-8') ?></th>
+                <th><?= htmlspecialchars($tr('players.kpi.aces'), ENT_QUOTES, 'UTF-8') ?></th>
+                <th><?= htmlspecialchars($tr('report.player.stuff_blocks'), ENT_QUOTES, 'UTF-8') ?></th>
+                <th><?= htmlspecialchars($tr('report.player.digs'), ENT_QUOTES, 'UTF-8') ?></th>
             </tr>
         </thead>
         <tbody>
@@ -104,22 +122,22 @@ $events = array_slice($reportData['events'], 0, 30);
         </tbody>
     </table>
 
-    <h2>Setter Distribution Breakdown</h2>
+    <h2><?= htmlspecialchars($tr('pdf.setter_distribution'), ENT_QUOTES, 'UTF-8') ?></h2>
     <table>
         <thead>
             <tr>
-                <th>Target Zone</th>
-                <th class="num">Sets</th>
-                <th class="num">Share %</th>
-                <th class="num">Attacks</th>
-                <th class="num">Kills</th>
-                <th class="num">Kill %</th>
+                <th><?= htmlspecialchars($tr('pdf.col.target_zone'), ENT_QUOTES, 'UTF-8') ?></th>
+                <th class="num"><?= htmlspecialchars($tr('pdf.col.sets'), ENT_QUOTES, 'UTF-8') ?></th>
+                <th class="num"><?= htmlspecialchars($tr('pdf.col.share'), ENT_QUOTES, 'UTF-8') ?></th>
+                <th class="num"><?= htmlspecialchars($tr('pdf.col.attacks'), ENT_QUOTES, 'UTF-8') ?></th>
+                <th class="num"><?= htmlspecialchars($tr('pdf.col.kills'), ENT_QUOTES, 'UTF-8') ?></th>
+                <th class="num"><?= htmlspecialchars($tr('pdf.col.kill_pct'), ENT_QUOTES, 'UTF-8') ?></th>
             </tr>
         </thead>
         <tbody>
             <?php foreach ($setterDistribution as $zone): ?>
                 <tr>
-                    <td><?= htmlspecialchars((string) $zone['label'], ENT_QUOTES, 'UTF-8') ?></td>
+                    <td><?= htmlspecialchars($localizeZone($zone), ENT_QUOTES, 'UTF-8') ?></td>
                     <td class="num"><?= htmlspecialchars((string) $zone['setsCount'], ENT_QUOTES, 'UTF-8') ?></td>
                     <td class="num"><?= htmlspecialchars(number_format((float) $zone['sharePct'], 1) . '%', ENT_QUOTES, 'UTF-8') ?></td>
                     <td class="num"><?= htmlspecialchars((string) $zone['attacksCount'], ENT_QUOTES, 'UTF-8') ?></td>
@@ -130,23 +148,23 @@ $events = array_slice($reportData['events'], 0, 30);
         </tbody>
     </table>
 
-    <h2>Player Box Score</h2>
+    <h2><?= htmlspecialchars($tr('pdf.player_box_score'), ENT_QUOTES, 'UTF-8') ?></h2>
     <table>
         <thead>
             <tr>
                 <th>#</th>
-                <th>Player</th>
-                <th>Pos</th>
-                <th class="num">Pts</th>
-                <th class="num">Srv</th>
-                <th class="num">Ace</th>
-                <th class="num">Rec</th>
-                <th class="num">Pos%</th>
-                <th class="num">Att</th>
-                <th class="num">Kill</th>
-                <th class="num">Kill%</th>
-                <th class="num">Blk</th>
-                <th class="num">Dig</th>
+                <th><?= htmlspecialchars($tr('pdf.col.player'), ENT_QUOTES, 'UTF-8') ?></th>
+                <th><?= htmlspecialchars($tr('pdf.col.pos'), ENT_QUOTES, 'UTF-8') ?></th>
+                <th class="num"><?= htmlspecialchars($tr('pdf.col.pts'), ENT_QUOTES, 'UTF-8') ?></th>
+                <th class="num"><?= htmlspecialchars($tr('pdf.col.srv'), ENT_QUOTES, 'UTF-8') ?></th>
+                <th class="num"><?= htmlspecialchars($tr('pdf.col.ace'), ENT_QUOTES, 'UTF-8') ?></th>
+                <th class="num"><?= htmlspecialchars($tr('pdf.col.rec'), ENT_QUOTES, 'UTF-8') ?></th>
+                <th class="num"><?= htmlspecialchars($tr('pdf.col.pos_pct'), ENT_QUOTES, 'UTF-8') ?></th>
+                <th class="num"><?= htmlspecialchars($tr('pdf.col.att'), ENT_QUOTES, 'UTF-8') ?></th>
+                <th class="num"><?= htmlspecialchars($tr('pdf.col.kills'), ENT_QUOTES, 'UTF-8') ?></th>
+                <th class="num"><?= htmlspecialchars($tr('pdf.col.kill_pct'), ENT_QUOTES, 'UTF-8') ?></th>
+                <th class="num"><?= htmlspecialchars($tr('pdf.col.blk'), ENT_QUOTES, 'UTF-8') ?></th>
+                <th class="num"><?= htmlspecialchars($tr('pdf.col.dig'), ENT_QUOTES, 'UTF-8') ?></th>
             </tr>
         </thead>
         <tbody>
@@ -171,16 +189,16 @@ $events = array_slice($reportData['events'], 0, 30);
     </table>
 
     <?php if ($events !== []): ?>
-        <h2>Key Video Timeline Events</h2>
+        <h2><?= htmlspecialchars($tr('pdf.key_events'), ENT_QUOTES, 'UTF-8') ?></h2>
         <table>
             <thead>
                 <tr>
-                    <th>Time</th>
-                    <th>Set/Rally</th>
-                    <th>Player / Side</th>
-                    <th>Skill</th>
-                    <th>Eval</th>
-                    <th>Notes</th>
+                    <th><?= htmlspecialchars($tr('pdf.col.time'), ENT_QUOTES, 'UTF-8') ?></th>
+                    <th><?= htmlspecialchars($tr('pdf.col.set_rally'), ENT_QUOTES, 'UTF-8') ?></th>
+                    <th><?= htmlspecialchars($tr('pdf.col.player_side'), ENT_QUOTES, 'UTF-8') ?></th>
+                    <th><?= htmlspecialchars($tr('pdf.col.skill'), ENT_QUOTES, 'UTF-8') ?></th>
+                    <th><?= htmlspecialchars($tr('pdf.col.eval'), ENT_QUOTES, 'UTF-8') ?></th>
+                    <th><?= htmlspecialchars($tr('pdf.col.notes'), ENT_QUOTES, 'UTF-8') ?></th>
                 </tr>
             </thead>
             <tbody>
@@ -189,8 +207,8 @@ $events = array_slice($reportData['events'], 0, 30);
                         <td><?= htmlspecialchars($event->formattedTimestamp(), ENT_QUOTES, 'UTF-8') ?></td>
                         <td>S<?= htmlspecialchars((string) $event->setNumber, ENT_QUOTES, 'UTF-8') ?> R<?= htmlspecialchars((string) $event->rallyNumber, ENT_QUOTES, 'UTF-8') ?></td>
                         <td><?= htmlspecialchars($event->teamSide === 'opponent' ? $match->opponentName : ($event->playerName ?? $clubName), ENT_QUOTES, 'UTF-8') ?></td>
-                        <td><?= htmlspecialchars(strtoupper($event->skill), ENT_QUOTES, 'UTF-8') ?></td>
-                        <td><?= htmlspecialchars($event->evaluation, ENT_QUOTES, 'UTF-8') ?></td>
+                        <td><?= htmlspecialchars(mb_strtoupper($localizeSkill($event->skill)), ENT_QUOTES, 'UTF-8') ?></td>
+                        <td><?= htmlspecialchars($localizeEval($event->evaluation), ENT_QUOTES, 'UTF-8') ?></td>
                         <td><?= htmlspecialchars((string) ($event->description ?? ''), ENT_QUOTES, 'UTF-8') ?></td>
                     </tr>
                 <?php endforeach; ?>
@@ -199,7 +217,7 @@ $events = array_slice($reportData['events'], 0, 30);
     <?php endif; ?>
 
     <div class="footer">
-        Generated by PanData Volley on <?= htmlspecialchars($generatedAt->format('Y-m-d H:i:s T'), ENT_QUOTES, 'UTF-8') ?>
+        <?= htmlspecialchars($tr('pdf.footer_generated', ['date' => $generatedAt->format('Y-m-d H:i:s T')]), ENT_QUOTES, 'UTF-8') ?>
     </div>
 </body>
 </html>

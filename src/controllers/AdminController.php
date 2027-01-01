@@ -71,9 +71,9 @@ final class AdminController extends BaseClubController
         $this->renderClubHome(
             user: $user,
             template: 'admin/home',
-            pageTitle: 'PanData Volley - Club Admin Home',
-            sectionTitle: 'Club Administration',
-            sectionDescription: 'Manage club operations, staff and player accounts, match schedules, and club analytics.',
+            pageTitle: $this->trans('home.page_title.admin'),
+            sectionTitle: $this->trans('home.role_badge.admin'),
+            sectionDescription: $this->trans('home.section_desc.admin'),
             dashboard: $dashboard,
         );
     }
@@ -240,18 +240,18 @@ final class AdminController extends BaseClubController
     protected function matchesPageMeta(): array
     {
         return [
-            'pageTitle' => 'PanData Volley - Club Matches',
-            'sectionTitle' => 'Club Matches',
-            'sectionDescription' => 'Browse club fixtures, watch linked YouTube Unlisted recordings, and manage match video feeds.',
+            'pageTitle' => $this->trans('matches.page_title'),
+            'sectionTitle' => $this->trans('matches.title'),
+            'sectionDescription' => $this->trans('matches.section_desc'),
         ];
     }
 
     protected function analyticsPageMeta(): array
     {
         return [
-            'pageTitle' => 'PanData Volley - Club Analytics',
-            'sectionTitle' => 'Club Analytics',
-            'sectionDescription' => 'Select a club match to create a guided rally analysis or inspect published match reports.',
+            'pageTitle' => $this->trans('analytics.page_title'),
+            'sectionTitle' => $this->trans('analytics.title'),
+            'sectionDescription' => $this->trans('analytics.section_desc'),
         ];
     }
 
@@ -408,11 +408,33 @@ final class AdminController extends BaseClubController
                     'playerProfiles' => $data['playerProfiles'],
                     'roleCounts' => $data['roleCounts'],
                     'currentUserId' => $user->id,
-                    'managedRoles' => ClubManagementService::MANAGED_ROLES,
-                    'playerPositions' => ClubManagementService::PLAYER_POSITIONS,
-                    'dominantHands' => ClubManagementService::DOMINANT_HANDS,
-                    'playerStatuses' => ClubManagementService::PLAYER_STATUSES,
-                    'supportedLocales' => ClubManagementService::SUPPORTED_LOCALES,
+                    'managedRoles' => [
+                        'coach' => $this->trans('role.coach'),
+                        'analyst' => $this->trans('role.analyst'),
+                        'player' => $this->trans('role.player'),
+                    ],
+                    'playerPositions' => [
+                        'setter' => $this->trans('players.position.setter'),
+                        'outside_hitter' => $this->trans('players.position.outside_hitter'),
+                        'opposite' => $this->trans('players.position.opposite'),
+                        'middle_blocker' => $this->trans('players.position.middle_blocker'),
+                        'libero' => $this->trans('players.position.libero'),
+                    ],
+                    'dominantHands' => [
+                        'right' => $this->trans('players.hand.right'),
+                        'left' => $this->trans('players.hand.left'),
+                        'ambidextrous' => $this->trans('players.hand.ambidextrous'),
+                    ],
+                    'playerStatuses' => [
+                        'active' => $this->trans('players.status.active'),
+                        'injured' => $this->trans('players.status.injured'),
+                        'inactive' => $this->trans('players.status.inactive'),
+                        'suspended' => $this->trans('players.status.suspended'),
+                    ],
+                    'supportedLocales' => [
+                        'en' => $this->trans('common.locale_en'),
+                        'pl' => $this->trans('common.locale_pl'),
+                    ],
                     'formValues' => $formValues,
                     'formErrors' => $formErrors,
                     'openModal' => $openModal,

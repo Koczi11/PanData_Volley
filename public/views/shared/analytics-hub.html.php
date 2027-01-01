@@ -124,14 +124,14 @@ $tr = isset($t) && is_callable($t) ? $t : static fn (string $k, array $p = []): 
                             </div>
                             <span
                                 class="analytics-match-card__score<?= $isClubWin ? ' analytics-match-card__score--win' : '' ?>"
-                                aria-label="Match set score"
+                                aria-label="<?= htmlspecialchars($tr('matches.score_aria'), ENT_QUOTES, 'UTF-8') ?>"
                             >
                                 <?= htmlspecialchars($match->scoreLabel(), ENT_QUOTES, 'UTF-8') ?>
                             </span>
                         </div>
 
                         <?php if ($summary->sets !== []): ?>
-                            <div class="analytics-match-card__sets" aria-label="Set scores">
+                            <div class="analytics-match-card__sets" aria-label="<?= htmlspecialchars($tr('matches.set_scores_aria'), ENT_QUOTES, 'UTF-8') ?>">
                                 <?php foreach ($summary->sets as $set): ?>
                                     <span class="analytics-set-chip<?= $set->isClubWin() ? ' analytics-set-chip--win' : '' ?>">
                                         S<?= (int) $set->setNumber ?>: <?= htmlspecialchars($set->scoreLabel(), ENT_QUOTES, 'UTF-8') ?>

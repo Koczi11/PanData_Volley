@@ -58,14 +58,14 @@ if ($hasAvatarImage) {
     <?php endif; ?>
 
     <!-- Card 1: Identity Header & Avatar Upload -->
-    <section class="profile-card profile-identity" aria-label="Account identity">
+    <section class="profile-card profile-identity" aria-label="<?= htmlspecialchars($tr('profile.aria_identity'), ENT_QUOTES, 'UTF-8') ?>">
         <div class="profile-identity__main">
             <div class="profile-avatar">
                 <?php if ($hasAvatarImage): ?>
                     <img
                         class="profile-avatar__img"
                         src="<?= htmlspecialchars($avatarUrl, ENT_QUOTES, 'UTF-8') ?>"
-                        alt="<?= htmlspecialchars($user->fullName() . ' profile photo', ENT_QUOTES, 'UTF-8') ?>"
+                        alt="<?= htmlspecialchars($tr('home.portrait_alt', ['name' => $user->fullName()]), ENT_QUOTES, 'UTF-8') ?>"
                         width="64"
                         height="64"
                         data-avatar-img
@@ -338,14 +338,14 @@ if ($hasAvatarImage) {
                 <p class="profile-setting-row__desc"><?= htmlspecialchars($tr('profile.appearance_hint'), ENT_QUOTES, 'UTF-8') ?></p>
             </div>
 
-            <div class="profile-theme-switch" role="group" aria-label="Theme preference">
+            <div class="profile-theme-switch" role="group" aria-label="<?= htmlspecialchars($tr('profile.appearance'), ENT_QUOTES, 'UTF-8') ?>">
                 <button
                     type="button"
                     class="profile-theme-switch__btn"
                     data-theme-choice="light"
                     aria-pressed="false"
                 >
-                    Light
+                    <?= htmlspecialchars($tr('profile.theme_light'), ENT_QUOTES, 'UTF-8') ?>
                 </button>
                 <button
                     type="button"
@@ -353,7 +353,7 @@ if ($hasAvatarImage) {
                     data-theme-choice="dark"
                     aria-pressed="false"
                 >
-                    Dark
+                    <?= htmlspecialchars($tr('profile.theme_dark'), ENT_QUOTES, 'UTF-8') ?>
                 </button>
             </div>
         </div>

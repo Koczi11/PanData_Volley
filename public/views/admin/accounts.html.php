@@ -138,7 +138,7 @@ $roleMetaClass = static function (string $roleCode): string {
 };
 ?>
 
-<main class="app-shell accounts-page" id="main-content" aria-label="Club accounts management">
+<main class="app-shell accounts-page" id="main-content" aria-label="<?= htmlspecialchars($tr('accounts.aria.management'), ENT_QUOTES, 'UTF-8') ?>">
     <?php if ($successMessage !== null): ?>
         <div class="club-alert club-alert--success" role="status">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -161,11 +161,11 @@ $roleMetaClass = static function (string $roleCode): string {
     <?php endif; ?>
 
     <!-- Header Card -->
-    <section class="accounts-header" aria-label="Club accounts header">
+    <section class="accounts-header" aria-label="<?= htmlspecialchars($tr('accounts.aria.header'), ENT_QUOTES, 'UTF-8') ?>">
         <div class="accounts-header__body">
-            <h1 class="accounts-header__title">Club Accounts</h1>
+            <h1 class="accounts-header__title"><?= htmlspecialchars($tr('accounts.title'), ENT_QUOTES, 'UTF-8') ?></h1>
             <p class="accounts-header__subtitle">
-                Manage user access and role assignments for <?= htmlspecialchars($club->name, ENT_QUOTES, 'UTF-8') ?>.
+                <?= htmlspecialchars($tr('accounts.subtitle', ['club' => $club->name]), ENT_QUOTES, 'UTF-8') ?>
             </p>
         </div>
 
@@ -176,33 +176,33 @@ $roleMetaClass = static function (string $roleCode): string {
                 <line x1="19" y1="8" x2="19" y2="14"/>
                 <line x1="22" y1="11" x2="16" y2="11"/>
             </svg>
-            <span class="club-btn__label-desktop">Add Account</span>
-            <span class="club-btn__label-mobile">Add</span>
+            <span class="club-btn__label-desktop"><?= htmlspecialchars($tr('accounts.add_account'), ENT_QUOTES, 'UTF-8') ?></span>
+            <span class="club-btn__label-mobile"><?= htmlspecialchars($tr('common.add'), ENT_QUOTES, 'UTF-8') ?></span>
         </button>
     </section>
 
     <!-- 4-Card Role Breakdown Strip -->
-    <section aria-label="Role counts">
+    <section aria-label="<?= htmlspecialchars($tr('accounts.aria.role_counts'), ENT_QUOTES, 'UTF-8') ?>">
         <dl class="accounts-kpi-grid">
             <div class="accounts-kpi-card">
-                <dt class="accounts-kpi-card__label">ADMINS</dt>
+                <dt class="accounts-kpi-card__label"><?= htmlspecialchars($tr('accounts.admins'), ENT_QUOTES, 'UTF-8') ?></dt>
                 <dd class="accounts-kpi-card__value"><?= (int) ($roleCounts['admin'] ?? 0) ?></dd>
             </div>
 
             <div class="accounts-kpi-card">
-                <dt class="accounts-kpi-card__label">COACHES</dt>
+                <dt class="accounts-kpi-card__label"><?= htmlspecialchars($tr('accounts.coaches'), ENT_QUOTES, 'UTF-8') ?></dt>
                 <dd class="accounts-kpi-card__value"><?= (int) ($roleCounts['coach'] ?? 0) ?></dd>
             </div>
 
             <div class="accounts-kpi-card">
-                <dt class="accounts-kpi-card__label">ANALYSTS</dt>
+                <dt class="accounts-kpi-card__label"><?= htmlspecialchars($tr('accounts.analysts'), ENT_QUOTES, 'UTF-8') ?></dt>
                 <dd class="accounts-kpi-card__value accounts-kpi-card__value--analyst">
                     <?= (int) ($roleCounts['analyst'] ?? 0) ?>
                 </dd>
             </div>
 
             <div class="accounts-kpi-card">
-                <dt class="accounts-kpi-card__label">PLAYERS</dt>
+                <dt class="accounts-kpi-card__label"><?= htmlspecialchars($tr('accounts.players'), ENT_QUOTES, 'UTF-8') ?></dt>
                 <dd class="accounts-kpi-card__value accounts-kpi-card__value--players">
                     <?= (int) ($roleCounts['player'] ?? 0) ?>
                 </dd>
@@ -212,19 +212,19 @@ $roleMetaClass = static function (string $roleCode): string {
 
     <?php if ($accounts === []): ?>
         <section class="accounts-empty-card">
-            <p class="accounts-empty-card__text">No accounts found for this club yet.</p>
+            <p class="accounts-empty-card__text"><?= htmlspecialchars($tr('accounts.empty'), ENT_QUOTES, 'UTF-8') ?></p>
         </section>
     <?php else: ?>
         <!-- Desktop 4-Column Table -->
-        <section class="accounts-table-card" aria-label="Club user accounts">
+        <section class="accounts-table-card" aria-label="<?= htmlspecialchars($tr('accounts.aria.table'), ENT_QUOTES, 'UTF-8') ?>">
             <div class="accounts-table-scroll">
                 <table class="accounts-table">
                     <thead>
                         <tr>
-                            <th scope="col">NAME</th>
-                            <th scope="col">EMAIL</th>
-                            <th scope="col">ROLE</th>
-                            <th scope="col" class="accounts-col-action">ACTION</th>
+                            <th scope="col"><?= htmlspecialchars($tr('accounts.col.name'), ENT_QUOTES, 'UTF-8') ?></th>
+                            <th scope="col"><?= htmlspecialchars($tr('accounts.col.email'), ENT_QUOTES, 'UTF-8') ?></th>
+                            <th scope="col"><?= htmlspecialchars($tr('accounts.col.role'), ENT_QUOTES, 'UTF-8') ?></th>
+                            <th scope="col" class="accounts-col-action"><?= htmlspecialchars($tr('accounts.col.action'), ENT_QUOTES, 'UTF-8') ?></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -232,10 +232,10 @@ $roleMetaClass = static function (string $roleCode): string {
                             <?php
                             $roleCode = $account->role->value;
                             $roleLabel = match ($roleCode) {
-                                'admin' => 'Admin',
-                                'coach' => 'Coach',
-                                'analyst' => 'Analyst',
-                                'player' => 'Player',
+                                'admin' => $tr('accounts.role_short.admin'),
+                                'coach' => $tr('accounts.role_short.coach'),
+                                'analyst' => $tr('accounts.role_short.analyst'),
+                                'player' => $tr('accounts.role_short.player'),
                                 default => $account->role->label(),
                             };
                             $profile = $playerProfiles[$account->id] ?? null;
@@ -287,7 +287,7 @@ $roleMetaClass = static function (string $roleCode): string {
                                             <?= htmlspecialchars($roleLabel, ENT_QUOTES, 'UTF-8') ?>
                                         </span>
                                         <?php if (!$account->isActive): ?>
-                                            <span class="accounts-status-pill accounts-status-pill--inactive">Inactive</span>
+                                            <span class="accounts-status-pill accounts-status-pill--inactive"><?= htmlspecialchars($tr('common.inactive'), ENT_QUOTES, 'UTF-8') ?></span>
                                         <?php endif; ?>
                                     </div>
                                 </td>
@@ -300,8 +300,8 @@ $roleMetaClass = static function (string $roleCode): string {
                                                 class="accounts-action-btn accounts-action-btn--edit"
                                                 data-account-edit
                                                 data-account-json="<?= $encodeAccountPayload($account, $profile, $avatarUrl !== null) ?>"
-                                                aria-label="<?= htmlspecialchars('Edit ' . $account->fullName(), ENT_QUOTES, 'UTF-8') ?>"
-                                            >Edit</button>
+                                                aria-label="<?= htmlspecialchars($tr('accounts.edit_aria', ['name' => $account->fullName()]), ENT_QUOTES, 'UTF-8') ?>"
+                                            ><?= htmlspecialchars($tr('common.edit'), ENT_QUOTES, 'UTF-8') ?></button>
 
                                             <form
                                                 class="accounts-toggle-form"
@@ -312,13 +312,13 @@ $roleMetaClass = static function (string $roleCode): string {
                                                 <button
                                                     type="submit"
                                                     class="accounts-action-btn <?= $account->isActive ? 'accounts-action-btn--danger' : 'accounts-action-btn--activate' ?>"
-                                                    aria-label="<?= htmlspecialchars(($account->isActive ? 'Deactivate ' : 'Activate ') . $account->fullName(), ENT_QUOTES, 'UTF-8') ?>"
-                                                ><?= $account->isActive ? 'Deactivate' : 'Activate' ?></button>
+                                                    aria-label="<?= htmlspecialchars($tr($account->isActive ? 'accounts.deactivate_aria' : 'accounts.activate_aria', ['name' => $account->fullName()]), ENT_QUOTES, 'UTF-8') ?>"
+                                                ><?= htmlspecialchars($tr($account->isActive ? 'common.deactivate' : 'common.activate'), ENT_QUOTES, 'UTF-8') ?></button>
                                             </form>
                                         <?php elseif ($isSelf): ?>
-                                            <a class="accounts-action-btn accounts-action-btn--edit" href="/admin/profile">Profile</a>
+                                            <a class="accounts-action-btn accounts-action-btn--edit" href="/admin/profile"><?= htmlspecialchars($tr('accounts.profile_link'), ENT_QUOTES, 'UTF-8') ?></a>
                                         <?php else: ?>
-                                            <span class="accounts-protected-label">Protected</span>
+                                            <span class="accounts-protected-label"><?= htmlspecialchars($tr('accounts.protected'), ENT_QUOTES, 'UTF-8') ?></span>
                                         <?php endif; ?>
                                     </div>
                                 </td>
@@ -330,15 +330,15 @@ $roleMetaClass = static function (string $roleCode): string {
         </section>
 
         <!-- Mobile Stacked Account Cards -->
-        <section class="accounts-mobile-list" aria-label="Club user accounts mobile list">
+        <section class="accounts-mobile-list" aria-label="<?= htmlspecialchars($tr('accounts.aria.mobile_list'), ENT_QUOTES, 'UTF-8') ?>">
             <?php foreach ($accounts as $account): ?>
                 <?php
                 $roleCode = $account->role->value;
                 $roleLabel = match ($roleCode) {
-                    'admin' => 'Admin',
-                    'coach' => 'Coach',
-                    'analyst' => 'Analyst',
-                    'player' => 'Player',
+                    'admin' => $tr('accounts.role_short.admin'),
+                    'coach' => $tr('accounts.role_short.coach'),
+                    'analyst' => $tr('accounts.role_short.analyst'),
+                    'player' => $tr('accounts.role_short.player'),
                     default => $account->role->label(),
                 };
                 $profile = $playerProfiles[$account->id] ?? null;
@@ -347,7 +347,7 @@ $roleMetaClass = static function (string $roleCode): string {
                 $isSelf = $account->id === $currentUserId;
                 $metaLine = $roleLabel . ' · ' . $account->email;
                 if (!$account->isActive) {
-                    $metaLine .= ' · Inactive';
+                    $metaLine .= ' · ' . $tr('common.inactive');
                 }
                 ?>
                 <article class="accounts-mobile-card<?= $account->isActive ? '' : ' is-inactive' ?>">
@@ -365,8 +365,8 @@ $roleMetaClass = static function (string $roleCode): string {
                                 class="accounts-mobile-icon-btn"
                                 data-account-edit
                                 data-account-json="<?= $encodeAccountPayload($account, $profile, $avatarUrl !== null) ?>"
-                                aria-label="<?= htmlspecialchars('Edit ' . $account->fullName(), ENT_QUOTES, 'UTF-8') ?>"
-                                title="Edit account"
+                                aria-label="<?= htmlspecialchars($tr('accounts.edit_aria', ['name' => $account->fullName()]), ENT_QUOTES, 'UTF-8') ?>"
+                                title="<?= htmlspecialchars($tr('accounts.edit_account'), ENT_QUOTES, 'UTF-8') ?>"
                             >
                                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                     <path d="M12 20h9"/>
@@ -383,8 +383,8 @@ $roleMetaClass = static function (string $roleCode): string {
                                 <button
                                     type="submit"
                                     class="accounts-mobile-icon-btn <?= $account->isActive ? 'accounts-mobile-icon-btn--danger' : 'accounts-mobile-icon-btn--activate' ?>"
-                                    aria-label="<?= htmlspecialchars(($account->isActive ? 'Deactivate ' : 'Activate ') . $account->fullName(), ENT_QUOTES, 'UTF-8') ?>"
-                                    title="<?= $account->isActive ? 'Deactivate account' : 'Activate account' ?>"
+                                    aria-label="<?= htmlspecialchars($tr($account->isActive ? 'accounts.deactivate_aria' : 'accounts.activate_aria', ['name' => $account->fullName()]), ENT_QUOTES, 'UTF-8') ?>"
+                                    title="<?= htmlspecialchars($tr($account->isActive ? 'common.deactivate' : 'common.activate'), ENT_QUOTES, 'UTF-8') ?>"
                                 >
                                     <?php if ($account->isActive): ?>
                                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -406,8 +406,8 @@ $roleMetaClass = static function (string $roleCode): string {
                             <a
                                 class="accounts-mobile-icon-btn"
                                 href="/admin/profile"
-                                aria-label="Open your profile"
-                                title="Profile"
+                                aria-label="<?= htmlspecialchars($tr('accounts.open_profile_aria'), ENT_QUOTES, 'UTF-8') ?>"
+                                title="<?= htmlspecialchars($tr('accounts.profile_link'), ENT_QUOTES, 'UTF-8') ?>"
                             >
                                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                     <circle cx="12" cy="8" r="4"/>
@@ -415,7 +415,7 @@ $roleMetaClass = static function (string $roleCode): string {
                                 </svg>
                             </a>
                         <?php else: ?>
-                            <span class="accounts-protected-label">Admin</span>
+                            <span class="accounts-protected-label"><?= htmlspecialchars($tr('accounts.role_short.admin'), ENT_QUOTES, 'UTF-8') ?></span>
                         <?php endif; ?>
                     </div>
                 </article>
@@ -445,7 +445,7 @@ $roleMetaClass = static function (string $roleCode): string {
             <h2 class="accounts-modal__title" id="account-modal-title" data-modal-title>
                 <?= htmlspecialchars($modalTitleText, ENT_QUOTES, 'UTF-8') ?>
             </h2>
-            <button type="button" class="club-icon-btn" data-account-modal-close aria-label="Close modal">
+            <button type="button" class="club-icon-btn" data-account-modal-close aria-label="<?= htmlspecialchars($tr('common.close'), ENT_QUOTES, 'UTF-8') ?>">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M18 6 6 18"/>
                     <path d="m6 6 12 12"/>
@@ -475,8 +475,8 @@ $roleMetaClass = static function (string $roleCode): string {
                         data-account-avatar-input
                         <?= isset($errors['avatar']) ? 'aria-invalid="true" aria-describedby="account-avatar-error"' : '' ?>
                     >
-                    <label for="account-avatar-input" class="club-btn club-btn--secondary">Choose Avatar</label>
-                    <span class="club-logo-filename" data-account-avatar-filename>JPG, PNG, WebP · max 2 MB</span>
+                    <label for="account-avatar-input" class="club-btn club-btn--secondary"><?= htmlspecialchars($tr('accounts.choose_avatar'), ENT_QUOTES, 'UTF-8') ?></label>
+                    <span class="club-logo-filename" data-account-avatar-filename><?= htmlspecialchars($tr('club.upload_hint'), ENT_QUOTES, 'UTF-8') ?></span>
                 </div>
 
                 <label
@@ -491,7 +491,7 @@ $roleMetaClass = static function (string $roleCode): string {
                         data-field-remove-avatar
                         <?= $defaultRemoveAvatar ? 'checked' : '' ?>
                     >
-                    <span>Remove current avatar</span>
+                    <span><?= htmlspecialchars($tr('accounts.remove_avatar'), ENT_QUOTES, 'UTF-8') ?></span>
                 </label>
 
                 <?php if (isset($errors['avatar'])): ?>
@@ -503,7 +503,7 @@ $roleMetaClass = static function (string $roleCode): string {
 
             <div class="accounts-form-grid">
                 <div class="club-field">
-                    <label class="club-label" for="account-first-name">First Name</label>
+                    <label class="club-label" for="account-first-name"><?= htmlspecialchars($tr('profile.first_name'), ENT_QUOTES, 'UTF-8') ?></label>
                     <input
                         id="account-first-name"
                         class="club-input<?= isset($errors['first_name']) ? ' is-invalid' : '' ?>"
@@ -523,7 +523,7 @@ $roleMetaClass = static function (string $roleCode): string {
                 </div>
 
                 <div class="club-field">
-                    <label class="club-label" for="account-last-name">Last Name</label>
+                    <label class="club-label" for="account-last-name"><?= htmlspecialchars($tr('profile.last_name'), ENT_QUOTES, 'UTF-8') ?></label>
                     <input
                         id="account-last-name"
                         class="club-input<?= isset($errors['last_name']) ? ' is-invalid' : '' ?>"
@@ -543,14 +543,14 @@ $roleMetaClass = static function (string $roleCode): string {
                 </div>
 
                 <div class="club-field club-field--full">
-                    <label class="club-label" for="account-email">Work Email</label>
+                    <label class="club-label" for="account-email"><?= htmlspecialchars($tr('profile.work_email'), ENT_QUOTES, 'UTF-8') ?></label>
                     <input
                         id="account-email"
                         class="club-input<?= isset($errors['email']) ? ' is-invalid' : '' ?>"
                         type="email"
                         name="email"
                         maxlength="255"
-                        placeholder="member@club.com"
+                        placeholder="<?= htmlspecialchars($tr('accounts.email_placeholder'), ENT_QUOTES, 'UTF-8') ?>"
                         value="<?= htmlspecialchars($defaultEmail, ENT_QUOTES, 'UTF-8') ?>"
                         required
                         data-field-email
@@ -564,7 +564,7 @@ $roleMetaClass = static function (string $roleCode): string {
                 </div>
 
                 <div class="club-field">
-                    <label class="club-label" for="account-role">Club Role</label>
+                    <label class="club-label" for="account-role"><?= htmlspecialchars($tr('profile.club_role'), ENT_QUOTES, 'UTF-8') ?></label>
                     <select
                         id="account-role"
                         class="club-input<?= isset($errors['role']) ? ' is-invalid' : '' ?>"
@@ -587,7 +587,7 @@ $roleMetaClass = static function (string $roleCode): string {
                 </div>
 
                 <div class="club-field">
-                    <label class="club-label" for="account-locale">Language</label>
+                    <label class="club-label" for="account-locale"><?= htmlspecialchars($tr('accounts.language'), ENT_QUOTES, 'UTF-8') ?></label>
                     <select
                         id="account-locale"
                         class="club-input<?= isset($errors['preferred_locale']) ? ' is-invalid' : '' ?>"
@@ -610,7 +610,7 @@ $roleMetaClass = static function (string $roleCode): string {
 
                 <div class="club-field club-field--full">
                     <label class="club-label" for="account-password" data-password-label>
-                        <?= $activeModalMode === 'edit' ? 'New Password (Optional)' : 'Temporary Password' ?>
+                        <?= htmlspecialchars($activeModalMode === 'edit' ? $tr('accounts.password_new_optional') : $tr('accounts.password_temp'), ENT_QUOTES, 'UTF-8') ?>
                     </label>
                     <input
                         id="account-password"
@@ -620,15 +620,13 @@ $roleMetaClass = static function (string $roleCode): string {
                         autocomplete="new-password"
                         minlength="8"
                         maxlength="128"
-                        placeholder="<?= $activeModalMode === 'edit' ? 'Leave blank to keep current password' : 'Min. 8 chars with letters and numbers' ?>"
+                        placeholder="<?= htmlspecialchars($activeModalMode === 'edit' ? $tr('accounts.password_placeholder_edit') : $tr('accounts.password_placeholder_create'), ENT_QUOTES, 'UTF-8') ?>"
                         data-field-password
                         <?= $activeModalMode === 'create' ? 'required' : '' ?>
                         <?= isset($errors['password']) ? 'aria-invalid="true" aria-describedby="account-password-error"' : '' ?>
                     >
                     <p class="accounts-field-hint" data-password-hint>
-                        <?= $activeModalMode === 'edit'
-                            ? 'Leave blank to keep existing password. Changing it revokes remembered sessions.'
-                            : 'Minimum 8 characters containing at least one letter and one number.' ?>
+                        <?= htmlspecialchars($activeModalMode === 'edit' ? $tr('accounts.password_hint_edit') : $tr('accounts.password_hint_create'), ENT_QUOTES, 'UTF-8') ?>
                     </p>
                     <?php if (isset($errors['password'])): ?>
                         <p class="club-field__error" id="account-password-error" role="alert">
@@ -640,11 +638,11 @@ $roleMetaClass = static function (string $roleCode): string {
 
             <!-- Dynamic Athletic Profile Fields (visible when role = player) -->
             <fieldset class="accounts-player-section" data-player-fields <?= $showPlayerFields ? '' : 'hidden' ?>>
-                <legend class="accounts-player-section__legend">Athletic Player Profile</legend>
+                <legend class="accounts-player-section__legend"><?= htmlspecialchars($tr('accounts.player_section_legend'), ENT_QUOTES, 'UTF-8') ?></legend>
 
                 <div class="accounts-form-grid">
                     <div class="club-field">
-                        <label class="club-label" for="account-position">Position</label>
+                        <label class="club-label" for="account-position"><?= htmlspecialchars($tr('players.position'), ENT_QUOTES, 'UTF-8') ?></label>
                         <select
                             id="account-position"
                             class="club-input<?= isset($errors['position']) ? ' is-invalid' : '' ?>"
@@ -667,7 +665,7 @@ $roleMetaClass = static function (string $roleCode): string {
                     </div>
 
                     <div class="club-field">
-                        <label class="club-label" for="account-jersey">Jersey Number</label>
+                        <label class="club-label" for="account-jersey"><?= htmlspecialchars($tr('accounts.jersey_number'), ENT_QUOTES, 'UTF-8') ?></label>
                         <input
                             id="account-jersey"
                             class="club-input<?= isset($errors['jersey_number']) ? ' is-invalid' : '' ?>"
@@ -688,7 +686,7 @@ $roleMetaClass = static function (string $roleCode): string {
                     </div>
 
                     <div class="club-field">
-                        <label class="club-label" for="account-height">Height (cm)</label>
+                        <label class="club-label" for="account-height"><?= htmlspecialchars($tr('accounts.height_cm'), ENT_QUOTES, 'UTF-8') ?></label>
                         <input
                             id="account-height"
                             class="club-input<?= isset($errors['height_cm']) ? ' is-invalid' : '' ?>"
@@ -709,7 +707,7 @@ $roleMetaClass = static function (string $roleCode): string {
                     </div>
 
                     <div class="club-field">
-                        <label class="club-label" for="account-dominant-hand">Dominant Hand</label>
+                        <label class="club-label" for="account-dominant-hand"><?= htmlspecialchars($tr('accounts.dominant_hand'), ENT_QUOTES, 'UTF-8') ?></label>
                         <select
                             id="account-dominant-hand"
                             class="club-input<?= isset($errors['dominant_hand']) ? ' is-invalid' : '' ?>"
@@ -731,7 +729,7 @@ $roleMetaClass = static function (string $roleCode): string {
                     </div>
 
                     <div class="club-field">
-                        <label class="club-label" for="account-reach-attack">Attack Reach (cm)</label>
+                        <label class="club-label" for="account-reach-attack"><?= htmlspecialchars($tr('accounts.reach_attack_cm'), ENT_QUOTES, 'UTF-8') ?></label>
                         <input
                             id="account-reach-attack"
                             class="club-input<?= isset($errors['reach_attack_cm']) ? ' is-invalid' : '' ?>"
@@ -752,7 +750,7 @@ $roleMetaClass = static function (string $roleCode): string {
                     </div>
 
                     <div class="club-field">
-                        <label class="club-label" for="account-reach-block">Block Reach (cm)</label>
+                        <label class="club-label" for="account-reach-block"><?= htmlspecialchars($tr('accounts.reach_block_cm'), ENT_QUOTES, 'UTF-8') ?></label>
                         <input
                             id="account-reach-block"
                             class="club-input<?= isset($errors['reach_block_cm']) ? ' is-invalid' : '' ?>"
@@ -773,7 +771,7 @@ $roleMetaClass = static function (string $roleCode): string {
                     </div>
 
                     <div class="club-field">
-                        <label class="club-label" for="account-birth-date">Birth Date</label>
+                        <label class="club-label" for="account-birth-date"><?= htmlspecialchars($tr('accounts.birth_date'), ENT_QUOTES, 'UTF-8') ?></label>
                         <input
                             id="account-birth-date"
                             class="club-input<?= isset($errors['birth_date']) ? ' is-invalid' : '' ?>"
@@ -791,7 +789,7 @@ $roleMetaClass = static function (string $roleCode): string {
                     </div>
 
                     <div class="club-field">
-                        <label class="club-label" for="account-player-status">Roster Status</label>
+                        <label class="club-label" for="account-player-status"><?= htmlspecialchars($tr('accounts.roster_status'), ENT_QUOTES, 'UTF-8') ?></label>
                         <select
                             id="account-player-status"
                             class="club-input<?= isset($errors['player_status']) ? ' is-invalid' : '' ?>"
@@ -815,7 +813,7 @@ $roleMetaClass = static function (string $roleCode): string {
             </fieldset>
 
             <div class="accounts-modal__footer">
-                <button type="button" class="club-btn club-btn--secondary" data-account-modal-close>Cancel</button>
+                <button type="button" class="club-btn club-btn--secondary" data-account-modal-close><?= htmlspecialchars($tr('common.cancel'), ENT_QUOTES, 'UTF-8') ?></button>
                 <button type="submit" class="club-btn club-btn--primary" data-modal-submit>
                     <?= htmlspecialchars($modalSubmitText, ENT_QUOTES, 'UTF-8') ?>
                 </button>

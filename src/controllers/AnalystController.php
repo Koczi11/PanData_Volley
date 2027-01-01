@@ -16,9 +16,9 @@ final class AnalystController extends BaseClubController
         $this->renderClubHome(
             user: $user,
             template: 'analyst/home',
-            pageTitle: 'PanData Volley - Analyst Workspace',
-            sectionTitle: 'Analyst Workspace',
-            sectionDescription: 'Code volleyball rallies, synchronize match video timestamps, and publish telemetry reports.',
+            pageTitle: $this->trans('home.page_title.analyst'),
+            sectionTitle: $this->trans('home.role_badge.analyst'),
+            sectionDescription: $this->trans('home.section_desc.analyst'),
             dashboard: $dashboard,
         );
     }
@@ -31,27 +31,27 @@ final class AnalystController extends BaseClubController
     protected function playersPageMeta(): array
     {
         return [
-            'pageTitle' => 'PanData Volley - Analyst Players',
-            'sectionTitle' => 'Squad Roster & Player Cards',
-            'sectionDescription' => 'Review the club roster, player profiles, seasonal KPIs, and per-match statistical history.',
+            'pageTitle' => $this->trans('players.page_title'),
+            'sectionTitle' => $this->trans('players.title'),
+            'sectionDescription' => $this->trans('players.section_desc'),
         ];
     }
 
     protected function matchesPageMeta(): array
     {
         return [
-            'pageTitle' => 'PanData Volley - Analyst Matches',
-            'sectionTitle' => 'Match Recordings & Telemetry',
-            'sectionDescription' => 'Browse club fixtures, watch linked YouTube Unlisted recordings, and manage match video links.',
+            'pageTitle' => $this->trans('matches.page_title'),
+            'sectionTitle' => $this->trans('matches.title'),
+            'sectionDescription' => $this->trans('matches.section_desc'),
         ];
     }
 
     protected function analyticsPageMeta(): array
     {
         return [
-            'pageTitle' => 'PanData Volley - Match Analytics',
-            'sectionTitle' => 'Match Analytics',
-            'sectionDescription' => 'Launch guided rally coding studio sessions and review published match telemetry reports.',
+            'pageTitle' => $this->trans('analytics.page_title'),
+            'sectionTitle' => $this->trans('analytics.title'),
+            'sectionDescription' => $this->trans('analytics.section_desc'),
         ];
     }
 

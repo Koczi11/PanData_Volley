@@ -45,10 +45,10 @@ final class PlatformController extends BaseRoleController
 
         $this->renderPlatformPage(
             template: 'platform/home',
-            pageTitle: 'PanData Volley - Platform Overview',
+            pageTitle: 'PanData Volley - ' . $this->trans('platform.overview_title'),
             activeNav: 'home',
-            sectionTitle: 'Platform Overview',
-            sectionDescription: 'Global system telemetry aggregated from v_club_overview and recent platform audit events.',
+            sectionTitle: $this->trans('platform.overview_title'),
+            sectionDescription: $this->trans('platform.section_desc.overview'),
             extraVariables: [
                 'summary' => $summary,
                 'clubOverviews' => $clubOverviews,
@@ -272,10 +272,10 @@ final class PlatformController extends BaseRoleController
 
         $this->renderPlatformPage(
             template: 'platform/users',
-            pageTitle: 'PanData Volley - Platform Users',
+            pageTitle: 'PanData Volley - ' . $this->trans('platform.users_title'),
             activeNav: 'users',
-            sectionTitle: 'Global Users Directory',
-            sectionDescription: 'Inspect all platform accounts across clubs and manage activation status.',
+            sectionTitle: $this->trans('platform.users_title'),
+            sectionDescription: $this->trans('platform.section_desc.users'),
             extraVariables: [
                 'usersList' => $usersList,
                 'allClubs' => $allClubs,
@@ -311,10 +311,10 @@ final class PlatformController extends BaseRoleController
 
         $this->renderPlatformPage(
             template: 'platform/audit',
-            pageTitle: 'PanData Volley - Platform Audit Logs',
+            pageTitle: 'PanData Volley - ' . $this->trans('platform.audit_title'),
             activeNav: 'audit',
-            sectionTitle: 'Security Audit Logs',
-            sectionDescription: 'Filter and review authentication, tenant lifecycle, and administrative events across the platform.',
+            sectionTitle: $this->trans('platform.audit_title'),
+            sectionDescription: $this->trans('platform.section_desc.audit'),
             extraVariables: [
                 'auditEntries' => $entries,
                 'distinctActions' => $distinctActions,
@@ -442,10 +442,10 @@ final class PlatformController extends BaseRoleController
 
         $this->renderPlatformPage(
             template: 'platform/clubs',
-            pageTitle: 'PanData Volley - Platform Clubs',
+            pageTitle: 'PanData Volley - ' . $this->trans('platform.clubs_title'),
             activeNav: 'clubs',
-            sectionTitle: 'Clubs Management',
-            sectionDescription: 'Search tenant clubs, provision a club with its initial Club Admin atomically, and toggle club availability.',
+            sectionTitle: $this->trans('platform.clubs_title'),
+            sectionDescription: $this->trans('platform.section_desc.clubs'),
             extraVariables: [
                 'clubOverviews' => $clubOverviews,
                 'summary' => $summary,
@@ -503,7 +503,7 @@ final class PlatformController extends BaseRoleController
             pageTitle: sprintf('PanData Volley - %s', $club->name),
             activeNav: 'clubs',
             sectionTitle: $club->name,
-            sectionDescription: sprintf('Tenant profile, club staff & player roster, and recent audit activity (%s).', $club->slug),
+            sectionDescription: $this->trans('platform.section_desc.club_detail', ['slug' => $club->slug]),
             extraVariables: [
                 'club' => $club,
                 'clubOverview' => $clubOverview,
@@ -554,10 +554,10 @@ final class PlatformController extends BaseRoleController
 
         $this->renderPlatformPage(
             template: 'platform/admins',
-            pageTitle: 'PanData Volley - Club Administrators',
+            pageTitle: 'PanData Volley - ' . $this->trans('platform.admins_title'),
             activeNav: 'admins',
-            sectionTitle: 'Club Administrators',
-            sectionDescription: 'Provision additional Club Admin accounts for existing clubs and manage administrator access.',
+            sectionTitle: $this->trans('platform.admins_title'),
+            sectionDescription: $this->trans('platform.section_desc.admins'),
             extraVariables: [
                 'clubAdmins' => $clubAdmins,
                 'allClubs' => $allClubs,

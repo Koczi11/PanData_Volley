@@ -486,17 +486,17 @@ abstract class BaseClubController extends BaseRoleController
         $this->renderClubPage(
             user: $user,
             template: 'shared/analysis-studio',
-            pageTitle: sprintf('PanData Volley - Analysis Studio vs %s', $opponentName),
+            pageTitle: sprintf('%s — vs %s', $this->trans('studio.page_title'), $opponentName),
             activeNav: 'analytics',
-            sectionTitle: sprintf('Guided Rally Studio — vs %s', $opponentName),
-            sectionDescription: 'Synchronize YouTube playback with sequential volleyball rally coding, rotation tracking, and live PostgreSQL telemetry.',
+            sectionTitle: sprintf('%s — vs %s', $this->trans('studio.page_title_short'), $opponentName),
+            sectionDescription: $this->trans('studio.section_desc'),
             extraVariables: [
                 'stylesheets' => ['/css/app-shell.css', '/css/matches.css', '/css/analysis-studio.css'],
                 'scripts' => ['/js/app-nav.js', '/js/analysis-studio.js'],
                 'mobileBackHref' => $this->routePrefix() . '/analytics',
-                'mobileBackLabel' => 'Back to Analytics',
+                'mobileBackLabel' => $this->trans('nav.back_to_analytics'),
                 'mobileHeaderTitle' => 'vs ' . $opponentName,
-                'mobileHeaderMeta' => sprintf('SET %d · %d:%d · R%d', $currentSet, $clubPts, $oppPts, $currentRotation),
+                'mobileHeaderMeta' => sprintf('%s %d · %d:%d · R%d', $this->trans('js.studio.set_label'), $currentSet, $clubPts, $oppPts, $currentRotation),
                 'hideMobileBottomNav' => false,
                 'routePrefix' => $this->routePrefix(),
                 'studioState' => $studioState,
@@ -518,12 +518,12 @@ abstract class BaseClubController extends BaseRoleController
             user: $user,
             template: $isPlayerView ? 'player/analysis-report' : 'shared/analysis-report',
             pageTitle: $isPlayerView
-                ? sprintf('PanData Volley - Player Card vs %s', $match->opponentName)
-                : sprintf('PanData Volley - Match Report vs %s', $match->opponentName),
+                ? sprintf('%s — vs %s', $this->trans('report.player_card_title'), $match->opponentName)
+                : sprintf('%s — vs %s', $this->trans('report.page_title'), $match->opponentName),
             activeNav: 'analytics',
             sectionTitle: $isPlayerView
-                ? sprintf('Personal Player Card — vs %s', $match->opponentName)
-                : sprintf('Match Telemetry Report — vs %s', $match->opponentName),
+                ? sprintf('%s — vs %s', $this->trans('report.mobile_player_title'), $match->opponentName)
+                : sprintf('%s — vs %s', $this->trans('report.mobile_title'), $match->opponentName),
             sectionDescription: sprintf(
                 '%s · %s · %s',
                 $match->competition,
@@ -534,8 +534,10 @@ abstract class BaseClubController extends BaseRoleController
                 'stylesheets' => ['/css/app-shell.css', '/css/matches.css', '/css/analysis-studio.css'],
                 'scripts' => ['/js/app-nav.js', '/js/analysis-report.js'],
                 'headerBackHref' => $this->routePrefix() . '/analytics',
-                'headerBackLabel' => 'Back to Analytics',
-                'headerBackTitle' => $isPlayerView ? 'Player Card' : 'Match Report',
+                'headerBackLabel' => $this->trans('nav.back_to_analytics'),
+                'headerBackTitle' => $isPlayerView
+                    ? $this->trans('report.mobile_player_title')
+                    : $this->trans('report.mobile_title'),
                 'hideMobileBottomNav' => true,
                 'routePrefix' => $this->routePrefix(),
                 'canCreateAnalysis' => $this->canCreateAnalysis(),
@@ -618,9 +620,11 @@ abstract class BaseClubController extends BaseRoleController
     protected function schedulePageMeta(): array
     {
         return [
-            'pageTitle' => 'PanData Volley - Team Schedule',
-            'sectionTitle' => 'Team Schedule',
-            'sectionDescription' => 'Weekly and monthly calendar of team trainings, video sessions, recovery days, and fixtures.',
+            'pageTitle' => $this->trans('schedule.page_title'),
+            'sectionTitle' => $this->trans('schedule.title'),
+            'sectionDescription' => $this->canEditSchedule()
+                ? $this->trans('schedule.subtitle')
+                : $this->trans('schedule.subtitle_readonly'),
         ];
     }
 
@@ -630,9 +634,9 @@ abstract class BaseClubController extends BaseRoleController
     protected function matchesPageMeta(): array
     {
         return [
-            'pageTitle' => 'PanData Volley - Club Matches',
-            'sectionTitle' => 'Club Matches & Video Library',
-            'sectionDescription' => 'Browse club fixtures, filter by season or status, and watch linked YouTube Unlisted recordings.',
+            'pageTitle' => $this->trans('matches.page_title'),
+            'sectionTitle' => $this->trans('matches.title'),
+            'sectionDescription' => $this->trans('matches.section_desc'),
         ];
     }
 
@@ -642,9 +646,9 @@ abstract class BaseClubController extends BaseRoleController
     protected function playersPageMeta(): array
     {
         return [
-            'pageTitle' => 'PanData Volley - Club Players',
-            'sectionTitle' => 'Squad Roster & Player Cards',
-            'sectionDescription' => 'Browse club players, filter by position or status, and inspect season and per-match performance.',
+            'pageTitle' => $this->trans('players.page_title'),
+            'sectionTitle' => $this->trans('players.title'),
+            'sectionDescription' => $this->trans('players.section_desc'),
         ];
     }
 
@@ -728,8 +732,19 @@ abstract class BaseClubController extends BaseRoleController
                 'filterQuery' => $search,
                 'filterPosition' => $position,
                 'filterStatus' => $status,
-                'positionLabels' => self::PLAYER_POSITION_LABELS,
-                'statusLabels' => self::PLAYER_STATUS_LABELS,
+                'positionLabels' => [
+                    'setter' => $this->trans('players.position.setter'),
+                    'outside_hitter' => $this->trans('players.position.outside_hitter'),
+                    'opposite' => $this->trans('players.position.opposite'),
+                    'middle_blocker' => $this->trans('players.position.middle_blocker'),
+                    'libero' => $this->trans('players.position.libero'),
+                ],
+                'statusLabels' => [
+                    'active' => $this->trans('players.status.active'),
+                    'injured' => $this->trans('players.status.injured'),
+                    'inactive' => $this->trans('players.status.inactive'),
+                    'suspended' => $this->trans('players.status.suspended'),
+                ],
             ],
         );
     }
@@ -740,9 +755,9 @@ abstract class BaseClubController extends BaseRoleController
     protected function analyticsPageMeta(): array
     {
         return [
-            'pageTitle' => 'PanData Volley - Match Analytics',
-            'sectionTitle' => 'Match Analytics Hub',
-            'sectionDescription' => 'Select a club match to inspect rally reports or launch the guided video analysis studio.',
+            'pageTitle' => $this->trans('analytics.page_title'),
+            'sectionTitle' => $this->trans('analytics.title'),
+            'sectionDescription' => $this->trans('analytics.section_desc'),
         ];
     }
 
@@ -808,7 +823,14 @@ abstract class BaseClubController extends BaseRoleController
                 'clubName' => $user->clubName ?? 'Club',
                 'scheduleData' => $scheduleData,
                 'canEditSchedule' => $canEdit,
-                'eventTypes' => ScheduleService::EVENT_TYPE_LABELS,
+                'eventTypes' => [
+                    'training' => $this->trans('schedule.type.training'),
+                    'match' => $this->trans('schedule.type.match'),
+                    'video_session' => $this->trans('schedule.type.video_session'),
+                    'gym' => $this->trans('schedule.type.gym'),
+                    'rest' => $this->trans('schedule.type.rest'),
+                    'other' => $this->trans('schedule.type.other'),
+                ],
                 'scheduleCreateCsrfToken' => $canEdit ? $this->csrf->getToken('schedule_create') : '',
                 'scheduleUpdateCsrfToken' => $canEdit ? $this->csrf->getToken('schedule_update') : '',
                 'scheduleDeleteCsrfToken' => $canEdit ? $this->csrf->getToken('schedule_delete') : '',

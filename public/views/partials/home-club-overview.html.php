@@ -26,13 +26,13 @@ if ($hasClubLogo) {
 }
 ?>
 
-<section class="home-club-card" aria-label="Club overview">
+<section class="home-club-card" aria-label="<?= htmlspecialchars($tr('home.aria.club_overview'), ENT_QUOTES, 'UTF-8') ?>">
     <div class="home-club-card__crest">
         <?php if ($hasClubLogo): ?>
             <img
                 class="home-club-card__crest-img"
                 src="<?= htmlspecialchars($logoUrl, ENT_QUOTES, 'UTF-8') ?>"
-                alt="<?= htmlspecialchars($overviewClubName . ' crest', ENT_QUOTES, 'UTF-8') ?>"
+                alt="<?= htmlspecialchars($tr('home.crest_alt', ['name' => $overviewClubName]), ENT_QUOTES, 'UTF-8') ?>"
                 width="196"
                 height="196"
                 decoding="async"

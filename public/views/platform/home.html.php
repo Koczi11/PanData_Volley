@@ -20,7 +20,7 @@ $tr = isset($t) && is_callable($t) ? $t : static fn (string $k, array $p = []): 
         <div class="platform-quick-bar__actions">
             <a class="platform-btn platform-btn--primary" href="/platform/clubs#create-club">
                 <i class="fa-solid fa-plus" aria-hidden="true"></i>
-                <span>New Club + Admin</span>
+                <span><?= htmlspecialchars($tr('platform.new_club_admin'), ENT_QUOTES, 'UTF-8') ?></span>
             </a>
             <a class="platform-btn platform-btn--secondary" href="/platform/admins">
                 <i class="fa-solid fa-user-shield" aria-hidden="true"></i>
@@ -33,18 +33,17 @@ $tr = isset($t) && is_callable($t) ? $t : static fn (string $k, array $p = []): 
         </div>
     </div>
 
-    <section class="platform-kpi-grid" aria-label="Platform statistics">
+    <section class="platform-kpi-grid" aria-label="<?= htmlspecialchars($tr('platform.overview_title'), ENT_QUOTES, 'UTF-8') ?>">
         <article class="platform-kpi-card">
-            <span class="platform-kpi-card__label">Active Clubs</span>
+            <span class="platform-kpi-card__label"><?= htmlspecialchars($tr('platform.kpi.active_clubs'), ENT_QUOTES, 'UTF-8') ?></span>
             <strong class="platform-kpi-card__value"><?= htmlspecialchars((string) $summary->activeClubsCount, ENT_QUOTES, 'UTF-8') ?></strong>
             <span class="platform-kpi-card__sub">
-                <?= htmlspecialchars((string) $summary->clubsTotal, ENT_QUOTES, 'UTF-8') ?> total &middot;
-                <?= htmlspecialchars((string) $summary->inactiveClubsCount, ENT_QUOTES, 'UTF-8') ?> inactive
+                <?= htmlspecialchars($tr('platform.kpi.total_inactive', ['total' => (string) $summary->clubsTotal, 'inactive' => (string) $summary->inactiveClubsCount]), ENT_QUOTES, 'UTF-8') ?>
             </span>
         </article>
 
         <article class="platform-kpi-card">
-            <span class="platform-kpi-card__label">Platform Users</span>
+            <span class="platform-kpi-card__label"><?= htmlspecialchars($tr('platform.kpi.platform_users'), ENT_QUOTES, 'UTF-8') ?></span>
             <strong class="platform-kpi-card__value"><?= htmlspecialchars((string) $summary->usersTotal, ENT_QUOTES, 'UTF-8') ?></strong>
             <div class="platform-role-pills">
                 <span class="platform-pill">SA <?= htmlspecialchars((string) $summary->superAdminsCount, ENT_QUOTES, 'UTF-8') ?></span>
@@ -56,15 +55,15 @@ $tr = isset($t) && is_callable($t) ? $t : static fn (string $k, array $p = []): 
         </article>
 
         <article class="platform-kpi-card">
-            <span class="platform-kpi-card__label">Recorded Matches</span>
+            <span class="platform-kpi-card__label"><?= htmlspecialchars($tr('platform.kpi.recorded_matches'), ENT_QUOTES, 'UTF-8') ?></span>
             <strong class="platform-kpi-card__value"><?= htmlspecialchars((string) $summary->matchesCount, ENT_QUOTES, 'UTF-8') ?></strong>
-            <span class="platform-kpi-card__sub">Across all registered tenant clubs</span>
+            <span class="platform-kpi-card__sub"><?= htmlspecialchars($tr('platform.kpi.recorded_matches_sub'), ENT_QUOTES, 'UTF-8') ?></span>
         </article>
 
         <article class="platform-kpi-card">
-            <span class="platform-kpi-card__label">YouTube Recordings</span>
+            <span class="platform-kpi-card__label"><?= htmlspecialchars($tr('platform.kpi.youtube_recordings'), ENT_QUOTES, 'UTF-8') ?></span>
             <strong class="platform-kpi-card__value"><?= htmlspecialchars((string) $summary->videosCount, ENT_QUOTES, 'UTF-8') ?></strong>
-            <span class="platform-kpi-card__sub">Linked match camera feeds</span>
+            <span class="platform-kpi-card__sub"><?= htmlspecialchars($tr('platform.kpi.youtube_recordings_sub'), ENT_QUOTES, 'UTF-8') ?></span>
         </article>
     </section>
 
@@ -72,25 +71,25 @@ $tr = isset($t) && is_callable($t) ? $t : static fn (string $k, array $p = []): 
         <section class="platform-card" aria-labelledby="overview-clubs-heading">
             <header class="platform-card__header">
                 <div>
-                    <h2 id="overview-clubs-heading" class="platform-card__title">Clubs Overview</h2>
-                    <p class="platform-card__subtitle">Tenant breakdown from <code>v_club_overview</code></p>
+                    <h2 id="overview-clubs-heading" class="platform-card__title"><?= htmlspecialchars($tr('platform.clubs_overview'), ENT_QUOTES, 'UTF-8') ?></h2>
+                    <p class="platform-card__subtitle"><?= htmlspecialchars($tr('platform.clubs_overview_sub'), ENT_QUOTES, 'UTF-8') ?> <code>v_club_overview</code></p>
                 </div>
-                <a class="platform-link" href="/platform/clubs">Manage all clubs &rarr;</a>
+                <a class="platform-link" href="/platform/clubs"><?= htmlspecialchars($tr('platform.manage_all_clubs'), ENT_QUOTES, 'UTF-8') ?> &rarr;</a>
             </header>
 
             <?php if ($clubOverviews === []): ?>
-                <p class="platform-empty">No clubs registered yet.</p>
+                <p class="platform-empty"><?= htmlspecialchars($tr('platform.no_clubs'), ENT_QUOTES, 'UTF-8') ?></p>
             <?php else: ?>
                 <div class="platform-table-wrap">
                     <table class="platform-table">
                         <thead>
                             <tr>
-                                <th>Club</th>
-                                <th>Status</th>
-                                <th>Roles (A/C/An/P)</th>
-                                <th>Matches</th>
-                                <th>Videos</th>
-                                <th>Last Activity</th>
+                                <th><?= htmlspecialchars($tr('platform.col.club'), ENT_QUOTES, 'UTF-8') ?></th>
+                                <th><?= htmlspecialchars($tr('common.status'), ENT_QUOTES, 'UTF-8') ?></th>
+                                <th><?= htmlspecialchars($tr('platform.col.roles_compact'), ENT_QUOTES, 'UTF-8') ?></th>
+                                <th><?= htmlspecialchars($tr('platform.col.matches'), ENT_QUOTES, 'UTF-8') ?></th>
+                                <th><?= htmlspecialchars($tr('platform.col.videos'), ENT_QUOTES, 'UTF-8') ?></th>
+                                <th><?= htmlspecialchars($tr('platform.col.last_activity'), ENT_QUOTES, 'UTF-8') ?></th>
                             </tr>
                         </thead>
                         <tbody>
@@ -109,7 +108,7 @@ $tr = isset($t) && is_callable($t) ? $t : static fn (string $k, array $p = []): 
                                     </td>
                                     <td>
                                         <span class="platform-badge <?= $clubItem->isActive ? 'platform-badge--success' : 'platform-badge--muted' ?>">
-                                            <?= $clubItem->isActive ? 'Active' : 'Inactive' ?>
+                                            <?= htmlspecialchars($tr($clubItem->isActive ? 'common.active' : 'common.inactive'), ENT_QUOTES, 'UTF-8') ?>
                                         </span>
                                     </td>
                                     <td class="platform-mono">
@@ -134,14 +133,14 @@ $tr = isset($t) && is_callable($t) ? $t : static fn (string $k, array $p = []): 
         <section class="platform-card" aria-labelledby="overview-audit-heading">
             <header class="platform-card__header">
                 <div>
-                    <h2 id="overview-audit-heading" class="platform-card__title">Recent Audit Events</h2>
-                    <p class="platform-card__subtitle">Latest 10 entries in <code>audit_logs</code></p>
+                    <h2 id="overview-audit-heading" class="platform-card__title"><?= htmlspecialchars($tr('platform.recent_audit'), ENT_QUOTES, 'UTF-8') ?></h2>
+                    <p class="platform-card__subtitle"><?= htmlspecialchars($tr('platform.recent_audit_sub'), ENT_QUOTES, 'UTF-8') ?> <code>audit_logs</code></p>
                 </div>
-                <a class="platform-link" href="/platform/audit">View all events &rarr;</a>
+                <a class="platform-link" href="/platform/audit"><?= htmlspecialchars($tr('platform.view_all_events'), ENT_QUOTES, 'UTF-8') ?> &rarr;</a>
             </header>
 
             <?php if ($recentAuditLogs === []): ?>
-                <p class="platform-empty">No audit events recorded yet.</p>
+                <p class="platform-empty"><?= htmlspecialchars($tr('platform.no_audit'), ENT_QUOTES, 'UTF-8') ?></p>
             <?php else: ?>
                 <ul class="platform-audit-list">
                     <?php foreach ($recentAuditLogs as $entry): ?>
@@ -156,18 +155,18 @@ $tr = isset($t) && is_callable($t) ? $t : static fn (string $k, array $p = []): 
                             </div>
                             <div class="platform-audit-list__meta">
                                 <span>
-                                    Actor:
-                                    <strong><?= htmlspecialchars($entry->actorEmail ?? 'System', ENT_QUOTES, 'UTF-8') ?></strong>
+                                    <?= htmlspecialchars($tr('platform.actor'), ENT_QUOTES, 'UTF-8') ?>
+                                    <strong><?= htmlspecialchars($entry->actorEmail ?? $tr('platform.system'), ENT_QUOTES, 'UTF-8') ?></strong>
                                 </span>
                                 <span>&middot;</span>
                                 <span>
-                                    Scope:
+                                    <?= htmlspecialchars($tr('platform.scope'), ENT_QUOTES, 'UTF-8') ?>
                                     <?php if ($entry->clubId !== null): ?>
                                         <a href="/platform/clubs/<?= htmlspecialchars((string) $entry->clubId, ENT_QUOTES, 'UTF-8') ?>">
-                                            <?= htmlspecialchars($entry->clubName ?? ('Club #' . $entry->clubId), ENT_QUOTES, 'UTF-8') ?>
+                                            <?= htmlspecialchars($entry->clubName ?? ($tr('platform.col.club') . ' #' . $entry->clubId), ENT_QUOTES, 'UTF-8') ?>
                                         </a>
                                     <?php else: ?>
-                                        Global
+                                        <?= htmlspecialchars($tr('platform.global'), ENT_QUOTES, 'UTF-8') ?>
                                     <?php endif; ?>
                                 </span>
                                 <span>&middot;</span>

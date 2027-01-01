@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\Http\ForbiddenException;
+use App\I18n\Translator;
 use App\Model\User;
 use App\Repository\ClubRepositoryInterface;
 use App\Repository\MatchAnalysisRepositoryInterface;
@@ -21,7 +22,17 @@ final class ClubDashboardService
         private readonly ScheduleRepositoryInterface $scheduleEvents,
         private readonly MatchAnalysisRepositoryInterface $matchAnalysis,
         private readonly ScheduleService $scheduleService,
+        private readonly ?Translator $translator = null,
     ) {
+    }
+
+    private function t(string $key, array $params = [], string $fallback = ''): string
+    {
+        if ($this->translator !== null) {
+            return $this->translator->trans($key, $params);
+        }
+
+        return $fallback !== '' ? $fallback : $key;
     }
 
     /**
@@ -37,22 +48,29 @@ final class ClubDashboardService
         $overview = $this->clubs->findOverviewById($clubId);
         $activeUsersCount = count($this->users->findFiltered(clubId: $clubId, isActive: true));
 
+        $roleLabel = $this->t('role.admin', [], 'Club Admin');
+        $activeUsersSubtitle = $this->t(
+            $activeUsersCount === 1 ? 'home.shortcut.active_user_one' : 'home.shortcut.active_user_other',
+            ['count' => $activeUsersCount],
+            sprintf('%d Active %s', $activeUsersCount, $activeUsersCount === 1 ? 'User' : 'Users'),
+        );
+
         return [
             'hero' => [
-                'badge' => 'CLUB ADMINISTRATION',
+                'badge' => mb_strtoupper($this->t('home.role_badge.admin', [], 'CLUB ADMINISTRATION')),
                 'desktopTitle' => 'Welcome, ' . $user->fullName(),
                 'mobileTitle' => $user->fullName(),
-                'mobileSubtitle' => 'Club Admin · ' . $clubName,
+                'mobileSubtitle' => $roleLabel . ' · ' . $clubName,
                 'metaTiles' => [
                     [
-                        'label' => 'ROLE',
-                        'value' => 'Club Admin',
+                        'label' => $this->t('home.meta.role', [], 'ROLE'),
+                        'value' => $roleLabel,
                         'href' => null,
                         'accent' => false,
                         'muted' => false,
                     ],
                     [
-                        'label' => 'CLUB',
+                        'label' => $this->t('home.meta.club', [], 'CLUB'),
                         'value' => $clubName,
                         'href' => null,
                         'accent' => false,
@@ -71,22 +89,22 @@ final class ClubDashboardService
             ],
             'desktopShortcuts' => [
                 [
-                    'category' => 'MATCHES',
-                    'title' => 'Watch Match Video',
+                    'category' => $this->t('home.shortcut.cat.matches', [], 'MATCHES'),
+                    'title' => $this->t('home.shortcut.title.matches', [], 'Watch Match Video'),
                     'href' => '/admin/matches',
                     'icon' => 'matches',
                     'tone' => 'info',
                 ],
                 [
-                    'category' => 'ANALYTICS',
-                    'title' => 'Match Report',
+                    'category' => $this->t('home.shortcut.cat.analytics', [], 'ANALYTICS'),
+                    'title' => $this->t('home.shortcut.title.analytics', [], 'Match Report'),
                     'href' => '/admin/analytics',
                     'icon' => 'analytics',
                     'tone' => 'secondary',
                 ],
                 [
-                    'category' => 'ACCOUNTS',
-                    'title' => 'Manage Club Accounts',
+                    'category' => $this->t('home.shortcut.cat.accounts', [], 'ACCOUNTS'),
+                    'title' => $this->t('home.shortcut.title.accounts', [], 'Manage Club Accounts'),
                     'href' => '/admin/accounts',
                     'icon' => 'accounts',
                     'tone' => 'primary',
@@ -94,29 +112,29 @@ final class ClubDashboardService
             ],
             'mobileShortcuts' => [
                 [
-                    'title' => 'Club Info',
+                    'title' => $this->t('home.shortcut.club_info', [], 'Club Info'),
                     'subtitle' => $clubName,
                     'href' => '/admin/club',
                     'icon' => 'club',
                     'tone' => 'primary',
                 ],
                 [
-                    'title' => 'Accounts',
-                    'subtitle' => sprintf('%d Active %s', $activeUsersCount, $activeUsersCount === 1 ? 'User' : 'Users'),
+                    'title' => $this->t('home.shortcut.accounts', [], 'Accounts'),
+                    'subtitle' => $activeUsersSubtitle,
                     'href' => '/admin/accounts',
                     'icon' => 'accounts',
                     'tone' => 'info',
                 ],
                 [
-                    'title' => 'Matches',
-                    'subtitle' => 'Watch Match Video',
+                    'title' => $this->t('home.shortcut.matches', [], 'Matches'),
+                    'subtitle' => $this->t('home.shortcut.title.matches', [], 'Watch Match Video'),
                     'href' => '/admin/matches',
                     'icon' => 'matches',
                     'tone' => 'primary',
                 ],
                 [
-                    'title' => 'Analytics',
-                    'subtitle' => 'Match Report',
+                    'title' => $this->t('home.shortcut.analytics', [], 'Analytics'),
+                    'subtitle' => $this->t('home.shortcut.title.analytics', [], 'Match Report'),
                     'href' => '/admin/analytics',
                     'icon' => 'analytics',
                     'tone' => 'secondary',
@@ -134,22 +152,24 @@ final class ClubDashboardService
         $club = $this->clubs->findById($clubId);
         $clubName = $club?->name ?? $user->clubName ?? 'Club';
 
+        $roleLabel = $this->t('role.coach', [], 'Coach');
+
         return [
             'hero' => [
-                'badge' => 'COACH CONSOLE',
+                'badge' => mb_strtoupper($this->t('home.role_badge.coach', [], 'COACH CONSOLE')),
                 'desktopTitle' => 'Welcome, ' . $user->fullName(),
                 'mobileTitle' => $user->fullName(),
-                'mobileSubtitle' => 'Coach · ' . $clubName,
+                'mobileSubtitle' => $roleLabel . ' · ' . $clubName,
                 'metaTiles' => [
                     [
-                        'label' => 'ROLE',
-                        'value' => 'Coach',
+                        'label' => $this->t('home.meta.role', [], 'ROLE'),
+                        'value' => $roleLabel,
                         'href' => null,
                         'accent' => false,
                         'muted' => false,
                     ],
                     [
-                        'label' => 'CLUB',
+                        'label' => $this->t('home.meta.club', [], 'CLUB'),
                         'value' => $clubName,
                         'href' => null,
                         'accent' => false,
@@ -159,7 +179,7 @@ final class ClubDashboardService
                 ],
             ],
             'weeklySchedule' => $this->buildWeeklySchedule($clubId, $clubName),
-            'desktopShortcuts' => $this->buildStandardDesktopShortcuts('/coach', 'Match Report'),
+            'desktopShortcuts' => $this->buildStandardDesktopShortcuts('/coach', $this->t('home.shortcut.title.analytics', [], 'Match Report')),
             'mobileShortcuts' => $this->buildStandardMobileShortcuts('/coach'),
         ];
     }
@@ -173,22 +193,24 @@ final class ClubDashboardService
         $club = $this->clubs->findById($clubId);
         $clubName = $club?->name ?? $user->clubName ?? 'Club';
 
+        $roleLabel = $this->t('role.analyst', [], 'Analyst');
+
         return [
             'hero' => [
-                'badge' => 'ANALYST',
+                'badge' => mb_strtoupper($this->t('home.role_badge.analyst', [], 'ANALYST')),
                 'desktopTitle' => 'Welcome, ' . $user->fullName(),
                 'mobileTitle' => $user->fullName(),
-                'mobileSubtitle' => 'Analyst · ' . $clubName,
+                'mobileSubtitle' => $roleLabel . ' · ' . $clubName,
                 'metaTiles' => [
                     [
-                        'label' => 'ROLE',
-                        'value' => 'Analyst',
+                        'label' => $this->t('home.meta.role', [], 'ROLE'),
+                        'value' => $roleLabel,
                         'href' => null,
                         'accent' => false,
                         'muted' => false,
                     ],
                     [
-                        'label' => 'CLUB',
+                        'label' => $this->t('home.meta.club', [], 'CLUB'),
                         'value' => $clubName,
                         'href' => null,
                         'accent' => false,
@@ -197,7 +219,7 @@ final class ClubDashboardService
                 ],
             ],
             'weeklySchedule' => $this->buildWeeklySchedule($clubId, $clubName),
-            'desktopShortcuts' => $this->buildStandardDesktopShortcuts('/analyst', 'Match Report'),
+            'desktopShortcuts' => $this->buildStandardDesktopShortcuts('/analyst', $this->t('home.shortcut.title.analytics', [], 'Match Report')),
             'mobileShortcuts' => $this->buildStandardMobileShortcuts('/analyst'),
         ];
     }
@@ -215,24 +237,26 @@ final class ClubDashboardService
         $jerseySuffix = ($player !== null && $player->jerseyNumber !== null)
             ? sprintf(' (#%d)', $player->jerseyNumber)
             : '';
-        $positionLabel = $player?->positionLabel() ?? 'Player';
+        $positionLabel = $player !== null
+            ? $this->t('players.position.' . $player->position, [], $player->positionLabel())
+            : $this->t('role.player', [], 'Player');
 
         return [
             'hero' => [
-                'badge' => 'PLAYER PORTAL',
+                'badge' => mb_strtoupper($this->t('home.role_badge.player', [], 'PLAYER PORTAL')),
                 'desktopTitle' => 'Welcome, ' . $user->fullName() . $jerseySuffix,
                 'mobileTitle' => $user->fullName() . $jerseySuffix,
                 'mobileSubtitle' => $positionLabel . ' · ' . $clubName,
                 'metaTiles' => [
                     [
-                        'label' => 'POSITION',
+                        'label' => $this->t('home.meta.position', [], 'POSITION'),
                         'value' => $positionLabel,
                         'href' => null,
                         'accent' => false,
                         'muted' => false,
                     ],
                     [
-                        'label' => 'CLUB',
+                        'label' => $this->t('home.meta.club', [], 'CLUB'),
                         'value' => $clubName,
                         'href' => null,
                         'accent' => false,
@@ -241,7 +265,7 @@ final class ClubDashboardService
                 ],
             ],
             'weeklySchedule' => $this->buildWeeklySchedule($clubId, $clubName),
-            'desktopShortcuts' => $this->buildStandardDesktopShortcuts('/player', 'Personal Match Report'),
+            'desktopShortcuts' => $this->buildStandardDesktopShortcuts('/player', $this->t('home.shortcut.title.player_analytics', [], 'Personal Match Report')),
             'mobileShortcuts' => $this->buildStandardMobileShortcuts('/player'),
         ];
     }
@@ -263,10 +287,12 @@ final class ClubDashboardService
         $tz = new \DateTimeZone(ScheduleService::DISPLAY_TIMEZONE);
         $now = new \DateTimeImmutable('now', $tz);
 
+        $nextLabel = $this->t('home.meta.next_match', [], 'NEXT MATCH');
+
         $upcomingMatch = $this->matches->findNextUpcomingForClub($clubId, $now);
         if ($upcomingMatch !== null) {
             return [
-                'label' => 'NEXT MATCH',
+                'label' => $nextLabel,
                 'value' => 'vs ' . $upcomingMatch->opponentName,
                 'href' => sprintf('%s/matches/%d', $routePrefix, $upcomingMatch->id),
                 'accent' => true,
@@ -279,7 +305,7 @@ final class ClubDashboardService
             $eventDate = $nextMatchEvent->startsAt->setTimezone($tz)->format('Y-m-d');
 
             return [
-                'label' => 'NEXT MATCH',
+                'label' => $nextLabel,
                 'value' => $nextMatchEvent->title,
                 'href' => sprintf('%s/schedule?view=week&date=%s', $routePrefix, $eventDate),
                 'accent' => true,
@@ -288,8 +314,8 @@ final class ClubDashboardService
         }
 
         return [
-            'label' => 'NEXT MATCH',
-            'value' => 'No match scheduled',
+            'label' => $nextLabel,
+            'value' => $this->t('home.meta.no_match', [], 'No match scheduled'),
             'href' => null,
             'accent' => false,
             'muted' => true,
@@ -329,7 +355,9 @@ final class ClubDashboardService
             'rangeLabel' => $weekData['rangeLabel'],
             'clubName' => $clubName,
             'todayDate' => $todayDate,
-            'todayDisplayDate' => $today->format('M j, Y'),
+            'todayDisplayDate' => $this->translator !== null
+                ? $this->translator->formatDisplayDate($today)
+                : $today->format('M j, Y'),
             'days' => $days,
             'todayDay' => $todayDay,
             'nextUpcomingDay' => $nextUpcomingDay,
@@ -343,21 +371,21 @@ final class ClubDashboardService
     {
         return [
             [
-                'category' => 'SCHEDULE',
-                'title' => 'Training & Match Plan',
+                'category' => $this->t('home.shortcut.cat.schedule', [], 'SCHEDULE'),
+                'title' => $this->t('home.shortcut.title.schedule', [], 'Training & Match Plan'),
                 'href' => $prefix . '/schedule',
                 'icon' => 'schedule',
                 'tone' => 'primary',
             ],
             [
-                'category' => 'MATCHES',
-                'title' => 'Watch Match Video',
+                'category' => $this->t('home.shortcut.cat.matches', [], 'MATCHES'),
+                'title' => $this->t('home.shortcut.title.matches', [], 'Watch Match Video'),
                 'href' => $prefix . '/matches',
                 'icon' => 'matches',
                 'tone' => 'info',
             ],
             [
-                'category' => 'ANALYTICS',
+                'category' => $this->t('home.shortcut.cat.analytics', [], 'ANALYTICS'),
                 'title' => $analyticsTitle,
                 'href' => $prefix . '/analytics',
                 'icon' => 'analytics',
@@ -373,15 +401,15 @@ final class ClubDashboardService
     {
         return [
             [
-                'title' => 'Matches',
-                'subtitle' => 'Watch Match Video',
+                'title' => $this->t('home.shortcut.matches', [], 'Matches'),
+                'subtitle' => $this->t('home.shortcut.title.matches', [], 'Watch Match Video'),
                 'href' => $prefix . '/matches',
                 'icon' => 'matches',
                 'tone' => 'primary',
             ],
             [
-                'title' => 'Analytics',
-                'subtitle' => 'Match Report',
+                'title' => $this->t('home.shortcut.analytics', [], 'Analytics'),
+                'subtitle' => $this->t('home.shortcut.title.analytics', [], 'Match Report'),
                 'href' => $prefix . '/analytics',
                 'icon' => 'analytics',
                 'tone' => 'secondary',

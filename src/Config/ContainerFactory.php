@@ -244,6 +244,7 @@ final class ContainerFactory
                 scheduleEvents: $c->get(ScheduleRepositoryInterface::class),
                 matches: $c->get(MatchRepositoryInterface::class),
                 auditLogs: $c->get(AuditLogRepositoryInterface::class),
+                translator: $c->get(Translator::class),
             )
         );
 
@@ -256,6 +257,7 @@ final class ContainerFactory
                 scheduleEvents: $c->get(ScheduleRepositoryInterface::class),
                 matchAnalysis: $c->get(MatchAnalysisRepositoryInterface::class),
                 scheduleService: $c->get(ScheduleService::class),
+                translator: $c->get(Translator::class),
             )
         );
 

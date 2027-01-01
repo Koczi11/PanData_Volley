@@ -18,13 +18,14 @@ use App\Model\User;
 /** @var string $updateClubCsrfToken */
 /** @var string $createAdminCsrfToken */
 /** @var string $toggleCsrfToken */
+$tr = isset($t) && is_callable($t) ? $t : static fn (string $k, array $p = []): string => $k;
 ?>
 
-<main class="app-shell platform-page" id="main-content" aria-label="Club details">
+<main class="app-shell platform-page" id="main-content" aria-label="<?= htmlspecialchars($tr('platform.club_details_title'), ENT_QUOTES, 'UTF-8') ?>">
     <nav class="platform-breadcrumb" aria-label="Breadcrumb">
-        <a href="/platform">Platform</a>
+        <a href="/platform"><?= htmlspecialchars($tr('platform.breadcrumb_platform'), ENT_QUOTES, 'UTF-8') ?></a>
         <span aria-hidden="true">/</span>
-        <a href="/platform/clubs">Clubs</a>
+        <a href="/platform/clubs"><?= htmlspecialchars($tr('platform.breadcrumb_clubs'), ENT_QUOTES, 'UTF-8') ?></a>
         <span aria-hidden="true">/</span>
         <span><?= htmlspecialchars($club->name, ENT_QUOTES, 'UTF-8') ?></span>
     </nav>
@@ -37,7 +38,7 @@ use App\Model\User;
                     class="platform-badge <?= $club->isActive ? 'platform-badge--success' : 'platform-badge--muted' ?>"
                     data-club-status-badge="<?= htmlspecialchars((string) $club->id, ENT_QUOTES, 'UTF-8') ?>"
                 >
-                    <?= $club->isActive ? 'Active' : 'Inactive' ?>
+                    <?= htmlspecialchars($tr($club->isActive ? 'common.active' : 'common.inactive'), ENT_QUOTES, 'UTF-8') ?>
                 </span>
             </div>
             <h1 class="platform-page-header__title"><?= htmlspecialchars($club->name, ENT_QUOTES, 'UTF-8') ?></h1>
@@ -59,9 +60,9 @@ use App\Model\User;
                 data-active="<?= $club->isActive ? '1' : '0' ?>"
                 data-csrf-token="<?= htmlspecialchars($toggleCsrfToken, ENT_QUOTES, 'UTF-8') ?>"
             >
-                <?= $club->isActive ? 'Deactivate Club' : 'Activate Club' ?>
+                <?= htmlspecialchars($tr($club->isActive ? 'platform.deactivate_club' : 'platform.activate_club'), ENT_QUOTES, 'UTF-8') ?>
             </button>
-            <a class="platform-btn platform-btn--ghost" href="/platform/clubs">&larr; Back to Clubs</a>
+            <a class="platform-btn platform-btn--ghost" href="/platform/clubs">&larr; <?= htmlspecialchars($tr('platform.back_to_clubs'), ENT_QUOTES, 'UTF-8') ?></a>
         </div>
     </section>
 
@@ -81,9 +82,9 @@ use App\Model\User;
 
     <?php require __DIR__ . '/_credentials-banner.html.php'; ?>
 
-    <section class="platform-kpi-grid platform-kpi-grid--compact" aria-label="Club overview metrics">
+    <section class="platform-kpi-grid platform-kpi-grid--compact" aria-label="<?= htmlspecialchars($tr('platform.club_details_title'), ENT_QUOTES, 'UTF-8') ?>">
         <article class="platform-kpi-card">
-            <span class="platform-kpi-card__label">Total Users</span>
+            <span class="platform-kpi-card__label"><?= htmlspecialchars($tr('platform.kpi.platform_users'), ENT_QUOTES, 'UTF-8') ?></span>
             <strong class="platform-kpi-card__value"><?= htmlspecialchars((string) $clubOverview->usersTotal, ENT_QUOTES, 'UTF-8') ?></strong>
             <div class="platform-role-pills">
                 <span class="platform-pill">ADM <?= htmlspecialchars((string) $clubOverview->adminsCount, ENT_QUOTES, 'UTF-8') ?></span>
@@ -93,15 +94,15 @@ use App\Model\User;
             </div>
         </article>
         <article class="platform-kpi-card">
-            <span class="platform-kpi-card__label">Matches</span>
+            <span class="platform-kpi-card__label"><?= htmlspecialchars($tr('platform.col.matches'), ENT_QUOTES, 'UTF-8') ?></span>
             <strong class="platform-kpi-card__value"><?= htmlspecialchars((string) $clubOverview->matchesCount, ENT_QUOTES, 'UTF-8') ?></strong>
         </article>
         <article class="platform-kpi-card">
-            <span class="platform-kpi-card__label">YouTube Videos</span>
+            <span class="platform-kpi-card__label"><?= htmlspecialchars($tr('platform.col.videos'), ENT_QUOTES, 'UTF-8') ?></span>
             <strong class="platform-kpi-card__value"><?= htmlspecialchars((string) $clubOverview->videosCount, ENT_QUOTES, 'UTF-8') ?></strong>
         </article>
         <article class="platform-kpi-card">
-            <span class="platform-kpi-card__label">Last Activity</span>
+            <span class="platform-kpi-card__label"><?= htmlspecialchars($tr('platform.col.last_activity'), ENT_QUOTES, 'UTF-8') ?></span>
             <strong class="platform-kpi-card__value platform-kpi-card__value--sm platform-mono">
                 <?= $clubOverview->lastActivityAt !== null ? htmlspecialchars($clubOverview->lastActivityAt->format('Y-m-d H:i'), ENT_QUOTES, 'UTF-8') : '—' ?>
             </strong>
@@ -112,8 +113,8 @@ use App\Model\User;
         <section class="platform-card" aria-labelledby="edit-club-heading">
             <header class="platform-card__header">
                 <div>
-                    <h2 id="edit-club-heading" class="platform-card__title">Club Metadata</h2>
-                    <p class="platform-card__subtitle">Update club identity, slug, and league details.</p>
+                    <h2 id="edit-club-heading" class="platform-card__title"><?= htmlspecialchars($tr('platform.club_metadata_title'), ENT_QUOTES, 'UTF-8') ?></h2>
+                    <p class="platform-card__subtitle"><?= htmlspecialchars($tr('club.section_desc'), ENT_QUOTES, 'UTF-8') ?></p>
                 </div>
             </header>
 
@@ -122,7 +123,7 @@ use App\Model\User;
 
                 <div class="platform-form__grid">
                     <div class="platform-field">
-                        <label for="edit-club-name">Club Name *</label>
+                        <label for="edit-club-name"><?= htmlspecialchars($tr('club.name'), ENT_QUOTES, 'UTF-8') ?> *</label>
                         <input
                             id="edit-club-name"
                             type="text"
@@ -137,7 +138,7 @@ use App\Model\User;
                     </div>
 
                     <div class="platform-field">
-                        <label for="edit-club-short">Short Code *</label>
+                        <label for="edit-club-short"><?= htmlspecialchars($tr('club.short_name'), ENT_QUOTES, 'UTF-8') ?> *</label>
                         <input
                             id="edit-club-short"
                             type="text"
@@ -152,7 +153,7 @@ use App\Model\User;
                     </div>
 
                     <div class="platform-field">
-                        <label for="edit-club-slug">Slug *</label>
+                        <label for="edit-club-slug"><?= htmlspecialchars($tr('platform.slug'), ENT_QUOTES, 'UTF-8') ?> *</label>
                         <input
                             id="edit-club-slug"
                             type="text"
@@ -167,7 +168,7 @@ use App\Model\User;
                     </div>
 
                     <div class="platform-field">
-                        <label for="edit-club-city">City *</label>
+                        <label for="edit-club-city"><?= htmlspecialchars($tr('club.city'), ENT_QUOTES, 'UTF-8') ?> *</label>
                         <input
                             id="edit-club-city"
                             type="text"
@@ -182,7 +183,7 @@ use App\Model\User;
                     </div>
 
                     <div class="platform-field">
-                        <label for="edit-club-league">League</label>
+                        <label for="edit-club-league"><?= htmlspecialchars($tr('club.league'), ENT_QUOTES, 'UTF-8') ?></label>
                         <input
                             id="edit-club-league"
                             type="text"
@@ -197,7 +198,7 @@ use App\Model\User;
                 </div>
 
                 <div class="platform-form__footer">
-                    <button type="submit" class="platform-btn platform-btn--primary">Save Club Changes</button>
+                    <button type="submit" class="platform-btn platform-btn--primary"><?= htmlspecialchars($tr('common.save_changes'), ENT_QUOTES, 'UTF-8') ?></button>
                 </div>
             </form>
         </section>
@@ -205,8 +206,8 @@ use App\Model\User;
         <section class="platform-card" aria-labelledby="add-club-admin-heading">
             <header class="platform-card__header">
                 <div>
-                    <h2 id="add-club-admin-heading" class="platform-card__title">Add Club Admin</h2>
-                    <p class="platform-card__subtitle">Provision an additional <code>admin</code> account scoped to this club.</p>
+                    <h2 id="add-club-admin-heading" class="platform-card__title"><?= htmlspecialchars($tr('platform.add_club_admin'), ENT_QUOTES, 'UTF-8') ?></h2>
+                    <p class="platform-card__subtitle"><?= htmlspecialchars($tr('platform.provision_admin_sub'), ENT_QUOTES, 'UTF-8') ?></p>
                 </div>
             </header>
 
@@ -217,7 +218,7 @@ use App\Model\User;
 
                 <div class="platform-form__grid">
                     <div class="platform-field">
-                        <label for="detail-admin-first">First Name *</label>
+                        <label for="detail-admin-first"><?= htmlspecialchars($tr('profile.first_name'), ENT_QUOTES, 'UTF-8') ?> *</label>
                         <input
                             id="detail-admin-first"
                             type="text"
@@ -232,7 +233,7 @@ use App\Model\User;
                     </div>
 
                     <div class="platform-field">
-                        <label for="detail-admin-last">Last Name *</label>
+                        <label for="detail-admin-last"><?= htmlspecialchars($tr('profile.last_name'), ENT_QUOTES, 'UTF-8') ?> *</label>
                         <input
                             id="detail-admin-last"
                             type="text"
@@ -247,7 +248,7 @@ use App\Model\User;
                     </div>
 
                     <div class="platform-field">
-                        <label for="detail-admin-email">Work Email *</label>
+                        <label for="detail-admin-email"><?= htmlspecialchars($tr('profile.work_email'), ENT_QUOTES, 'UTF-8') ?> *</label>
                         <input
                             id="detail-admin-email"
                             type="email"
@@ -262,11 +263,11 @@ use App\Model\User;
                     </div>
 
                     <div class="platform-field">
-                        <label for="detail-admin-locale">Preferred Language</label>
+                        <label for="detail-admin-locale"><?= htmlspecialchars($tr('accounts.preferred_locale'), ENT_QUOTES, 'UTF-8') ?></label>
                         <?php $selectedAdminLocale = (string) ($adminFormValues['preferred_locale'] ?? 'pl'); ?>
                         <select id="detail-admin-locale" name="preferred_locale">
-                            <option value="pl" <?= $selectedAdminLocale === 'pl' ? 'selected' : '' ?>>Polish (pl)</option>
-                            <option value="en" <?= $selectedAdminLocale === 'en' ? 'selected' : '' ?>>English (en)</option>
+                            <option value="pl" <?= $selectedAdminLocale === 'pl' ? 'selected' : '' ?>><?= htmlspecialchars($tr('common.locale_pl'), ENT_QUOTES, 'UTF-8') ?></option>
+                            <option value="en" <?= $selectedAdminLocale === 'en' ? 'selected' : '' ?>><?= htmlspecialchars($tr('common.locale_en'), ENT_QUOTES, 'UTF-8') ?></option>
                         </select>
                         <?php if (!empty($adminFormErrors['preferred_locale'])): ?>
                             <span class="platform-field__error"><?= htmlspecialchars($adminFormErrors['preferred_locale'], ENT_QUOTES, 'UTF-8') ?></span>
@@ -275,7 +276,7 @@ use App\Model\User;
                 </div>
 
                 <div class="platform-form__footer">
-                    <button type="submit" class="platform-btn platform-btn--secondary">Provision Club Admin</button>
+                    <button type="submit" class="platform-btn platform-btn--secondary"><?= htmlspecialchars($tr('platform.provision_admin_title'), ENT_QUOTES, 'UTF-8') ?></button>
                 </div>
             </form>
         </section>
@@ -284,23 +285,23 @@ use App\Model\User;
     <section class="platform-card" aria-labelledby="club-users-heading">
         <header class="platform-card__header">
             <div>
-                <h2 id="club-users-heading" class="platform-card__title">Club Accounts (<?= htmlspecialchars((string) count($clubUsers), ENT_QUOTES, 'UTF-8') ?>)</h2>
-                <p class="platform-card__subtitle">All administrators, coaches, analysts, and players assigned to this club.</p>
+                <h2 id="club-users-heading" class="platform-card__title"><?= htmlspecialchars($tr('platform.club_users_title'), ENT_QUOTES, 'UTF-8') ?> (<?= htmlspecialchars((string) count($clubUsers), ENT_QUOTES, 'UTF-8') ?>)</h2>
+                <p class="platform-card__subtitle"><?= htmlspecialchars($tr('platform.club_users_sub'), ENT_QUOTES, 'UTF-8') ?></p>
             </div>
         </header>
 
         <?php if ($clubUsers === []): ?>
-            <p class="platform-empty">No user accounts are assigned to this club.</p>
+            <p class="platform-empty"><?= htmlspecialchars($tr('platform.no_users'), ENT_QUOTES, 'UTF-8') ?></p>
         <?php else: ?>
             <div class="platform-table-wrap">
                 <table class="platform-table">
                     <thead>
                         <tr>
-                            <th>User</th>
-                            <th>Role</th>
-                            <th>Last Login</th>
-                            <th>Status</th>
-                            <th>Action</th>
+                            <th><?= htmlspecialchars($tr('platform.col.user'), ENT_QUOTES, 'UTF-8') ?></th>
+                            <th><?= htmlspecialchars($tr('platform.col.role'), ENT_QUOTES, 'UTF-8') ?></th>
+                            <th><?= htmlspecialchars($tr('platform.col.last_login'), ENT_QUOTES, 'UTF-8') ?></th>
+                            <th><?= htmlspecialchars($tr('common.status'), ENT_QUOTES, 'UTF-8') ?></th>
+                            <th><?= htmlspecialchars($tr('common.actions'), ENT_QUOTES, 'UTF-8') ?></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -311,22 +312,22 @@ use App\Model\User;
                                     <div class="platform-table__sub platform-mono"><?= htmlspecialchars($account->email, ENT_QUOTES, 'UTF-8') ?></div>
                                 </td>
                                 <td>
-                                    <span class="platform-pill"><?= htmlspecialchars($account->role->label(), ENT_QUOTES, 'UTF-8') ?></span>
+                                    <span class="platform-pill"><?= htmlspecialchars($tr('role.' . $account->role->value), ENT_QUOTES, 'UTF-8') ?></span>
                                 </td>
                                 <td class="platform-mono">
-                                    <?= $account->lastLoginAt !== null ? htmlspecialchars($account->lastLoginAt->format('Y-m-d H:i'), ENT_QUOTES, 'UTF-8') : 'Never' ?>
+                                    <?= $account->lastLoginAt !== null ? htmlspecialchars($account->lastLoginAt->format('Y-m-d H:i'), ENT_QUOTES, 'UTF-8') : htmlspecialchars($tr('platform.never'), ENT_QUOTES, 'UTF-8') ?>
                                 </td>
                                 <td>
                                     <span
                                         class="platform-badge <?= $account->isActive ? 'platform-badge--success' : 'platform-badge--muted' ?>"
                                         data-user-status-badge="<?= htmlspecialchars((string) $account->id, ENT_QUOTES, 'UTF-8') ?>"
                                     >
-                                        <?= $account->isActive ? 'Active' : 'Inactive' ?>
+                                        <?= htmlspecialchars($tr($account->isActive ? 'common.active' : 'common.inactive'), ENT_QUOTES, 'UTF-8') ?>
                                     </span>
                                 </td>
                                 <td>
                                     <?php if ($account->id === $currentUserId): ?>
-                                        <span class="platform-pill">Current session</span>
+                                        <span class="platform-pill"><?= htmlspecialchars($tr('platform.self_label'), ENT_QUOTES, 'UTF-8') ?></span>
                                     <?php else: ?>
                                         <button
                                             type="button"
@@ -336,7 +337,7 @@ use App\Model\User;
                                             data-active="<?= $account->isActive ? '1' : '0' ?>"
                                             data-csrf-token="<?= htmlspecialchars($toggleCsrfToken, ENT_QUOTES, 'UTF-8') ?>"
                                         >
-                                            <?= $account->isActive ? 'Deactivate' : 'Activate' ?>
+                                            <?= htmlspecialchars($tr($account->isActive ? 'common.deactivate' : 'common.activate'), ENT_QUOTES, 'UTF-8') ?>
                                         </button>
                                     <?php endif; ?>
                                 </td>
@@ -351,24 +352,24 @@ use App\Model\User;
     <section class="platform-card" aria-labelledby="club-audit-heading">
         <header class="platform-card__header">
             <div>
-                <h2 id="club-audit-heading" class="platform-card__title">Club Audit Logs</h2>
-                <p class="platform-card__subtitle">Recent security and administrative events for this club.</p>
+                <h2 id="club-audit-heading" class="platform-card__title"><?= htmlspecialchars($tr('platform.club_audit_title'), ENT_QUOTES, 'UTF-8') ?></h2>
+                <p class="platform-card__subtitle"><?= htmlspecialchars($tr('platform.club_audit_sub'), ENT_QUOTES, 'UTF-8') ?></p>
             </div>
-            <a class="platform-link" href="/platform/audit?club_id=<?= htmlspecialchars((string) $club->id, ENT_QUOTES, 'UTF-8') ?>">Filter in full audit log &rarr;</a>
+            <a class="platform-link" href="/platform/audit?club_id=<?= htmlspecialchars((string) $club->id, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($tr('platform.view_all_events'), ENT_QUOTES, 'UTF-8') ?> &rarr;</a>
         </header>
 
         <?php if ($clubAuditLogs === []): ?>
-            <p class="platform-empty">No audit events recorded for this club.</p>
+            <p class="platform-empty"><?= htmlspecialchars($tr('platform.no_audit'), ENT_QUOTES, 'UTF-8') ?></p>
         <?php else: ?>
             <div class="platform-table-wrap">
                 <table class="platform-table">
                     <thead>
                         <tr>
-                            <th>Timestamp</th>
-                            <th>Action</th>
-                            <th>Actor</th>
-                            <th>Entity</th>
-                            <th>IP Address</th>
+                            <th><?= htmlspecialchars($tr('platform.col.time'), ENT_QUOTES, 'UTF-8') ?></th>
+                            <th><?= htmlspecialchars($tr('platform.col.action'), ENT_QUOTES, 'UTF-8') ?></th>
+                            <th><?= htmlspecialchars($tr('platform.col.actor'), ENT_QUOTES, 'UTF-8') ?></th>
+                            <th><?= htmlspecialchars($tr('platform.col.entity'), ENT_QUOTES, 'UTF-8') ?></th>
+                            <th><?= htmlspecialchars($tr('platform.col.ip'), ENT_QUOTES, 'UTF-8') ?></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -376,7 +377,7 @@ use App\Model\User;
                             <tr>
                                 <td class="platform-mono"><?= htmlspecialchars($entry->createdAt->format('Y-m-d H:i:s'), ENT_QUOTES, 'UTF-8') ?></td>
                                 <td><span class="platform-badge platform-badge--action"><?= htmlspecialchars($entry->action, ENT_QUOTES, 'UTF-8') ?></span></td>
-                                <td><?= htmlspecialchars($entry->actorEmail ?? 'System', ENT_QUOTES, 'UTF-8') ?></td>
+                                <td><?= htmlspecialchars($entry->actorEmail ?? $tr('platform.system'), ENT_QUOTES, 'UTF-8') ?></td>
                                 <td class="platform-mono">
                                     <?= htmlspecialchars($entry->entityType, ENT_QUOTES, 'UTF-8') ?><?= $entry->entityId !== null ? '#' . htmlspecialchars((string) $entry->entityId, ENT_QUOTES, 'UTF-8') : '' ?>
                                 </td>
