@@ -250,6 +250,28 @@ final class SecurityController extends AppController
         $this->redirect('/login', 303);
     }
 
+    public function privacy(): void
+    {
+        $user = $this->auth->currentUser(
+            $this->request->cookie(AuthService::REMEMBER_COOKIE_NAME),
+            $this->request->clientIp,
+        );
+
+        $backHref = $user !== null ? $user->role->homePath() : '/login';
+        $backLabel = $user !== null
+            ? $this->trans('nav.back_to_workspace')
+            : $this->trans('auth.back_to_sign_in');
+
+        $this->render('privacy', [
+            'pageTitle' => $this->trans('privacy.page_title'),
+            'pageLang' => $this->currentLocale(),
+            'backHref' => $backHref,
+            'backLabel' => $backLabel,
+            'hideDefaultThemeToggle' => true,
+            'bodyClass' => 'is-auth-page',
+        ]);
+    }
+
     public function me(): void
     {
         $user = $this->guard->requireAuthenticated(redirectBrowser: false);

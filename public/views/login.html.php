@@ -218,7 +218,7 @@ if ($hasBrandPngs) {
             <footer class="auth-footer">
                 <small class="auth-footer__copy"><?= htmlspecialchars($tr('common.footer_copy'), ENT_QUOTES, 'UTF-8') ?></small>
                 <nav class="auth-footer__nav" aria-label="<?= htmlspecialchars($tr('common.legal'), ENT_QUOTES, 'UTF-8') ?>">
-                    <a class="auth-footer__link" href="#privacy">
+                    <a class="auth-footer__link" href="/privacy">
                         <span class="auth-desktop-only"><?= htmlspecialchars($tr('common.privacy_policy'), ENT_QUOTES, 'UTF-8') ?></span>
                         <span class="auth-mobile-only"><?= htmlspecialchars($tr('common.privacy'), ENT_QUOTES, 'UTF-8') ?></span>
                     </a>

@@ -33,6 +33,7 @@ $routing->get('/forgot-password', SecurityController::class, 'forgotPassword');
 $routing->post('/forgot-password', SecurityController::class, 'sendPasswordReset');
 $routing->get('/reset-password', SecurityController::class, 'resetPassword');
 $routing->post('/reset-password', SecurityController::class, 'processPasswordReset');
+$routing->get('/privacy', SecurityController::class, 'privacy');
 $routing->get('/api/auth/me', SecurityController::class, 'me');
 
 $routing->get('/platform', PlatformController::class, 'index');
