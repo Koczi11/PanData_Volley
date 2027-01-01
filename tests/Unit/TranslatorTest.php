@@ -65,4 +65,48 @@ final class TranslatorTest extends TestCase
         self::assertSame('Sign In', $translator->trans('auth.heading'));
         self::assertSame('Zaloguj się', $polish->trans('auth.heading'));
     }
+
+    public function testLocalizedDateAndWeekdayHelpers(): void
+    {
+        $en = new Translator($this->translationsDir, 'en');
+        $pl = new Translator($this->translationsDir, 'pl');
+
+        $jan = new \DateTimeImmutable('2027-01-11'); // Monday
+        $janEnd = new \DateTimeImmutable('2027-01-17');
+        $crossEnd = new \DateTimeImmutable('2027-02-02');
+
+        self::assertSame('MON', $en->weekdayShort(1));
+        self::assertSame('PON', $pl->weekdayShort(1));
+        self::assertSame('ŚR', $pl->weekdayShort(3));
+        self::assertSame('NDZ', $pl->weekdayShort(7));
+
+        self::assertSame('W', $en->weekdayLetter(3));
+        self::assertSame('Ś', $pl->weekdayLetter(3));
+
+        self::assertSame('January', $en->monthName(1));
+        self::assertSame('Styczeń', $pl->monthName(1));
+        self::assertSame('Październik', $pl->monthName(10));
+
+        self::assertSame('Jan', $en->monthShort(1));
+        self::assertSame('sty', $pl->monthShort(1));
+        self::assertSame('paź', $pl->monthShort(10));
+
+        self::assertSame('January 2027', $en->formatMonthYear($jan));
+        self::assertSame('Styczeń 2027', $pl->formatMonthYear($jan));
+
+        self::assertSame('JAN 2027', $en->formatShortMonthYear($jan));
+        self::assertSame('STY 2027', $pl->formatShortMonthYear($jan));
+
+        self::assertSame('Jan 11', $en->formatShortMonthDay($jan));
+        self::assertSame('11 sty', $pl->formatShortMonthDay($jan));
+
+        self::assertSame('Jan 11, 2027', $en->formatDisplayDate($jan));
+        self::assertSame('11 sty 2027', $pl->formatDisplayDate($jan));
+
+        self::assertSame('Jan 11 – 17, 2027', $en->formatWeekRange($jan, $janEnd));
+        self::assertSame('11–17 sty 2027', $pl->formatWeekRange($jan, $janEnd));
+
+        self::assertSame('Jan 11 – Feb 2, 2027', $en->formatWeekRange($jan, $crossEnd));
+        self::assertSame('11 sty – 2 lut 2027', $pl->formatWeekRange($jan, $crossEnd));
+    }
 }
