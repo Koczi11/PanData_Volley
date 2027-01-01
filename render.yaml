@@ -1,0 +1,47 @@
+services:
+  - type: web
+    name: pandata-volley
+    runtime: docker
+    dockerfilePath: ./docker/production/Dockerfile
+    dockerContext: .
+    plan: starter
+    healthCheckPath: /login
+    autoDeploy: true
+    disk:
+      name: pandata-uploads
+      mountPath: /app/public/uploads
+      sizeGB: 1
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: APP_URL
+        sync: false
+      - key: DB_AUTO_INIT
+        value: "true"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: pandata-volley-db
+          property: connectionString
+      - key: MAIL_HOST
+        sync: false
+      - key: MAIL_PORT
+        value: "587"
+      - key: MAIL_USERNAME
+        sync: false
+      - key: MAIL_PASSWORD
+        sync: false
+      - key: MAIL_ENCRYPTION
+        value: tls
+      - key: MAIL_FROM_ADDRESS
+        value: no-reply@pandatavolley.com
+      - key: MAIL_FROM_NAME
+        value: PanData Volley
+      - key: CRON_AUDIT_RETENTION_DAYS
+        value: "90"
+
+databases:
+  - name: pandata-volley-db
+    databaseName: pandata_volley
+    user: pandata
+    postgresMajorVersion: "16"
+    plan: free
