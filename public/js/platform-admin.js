@@ -99,8 +99,8 @@ document.querySelectorAll('[data-toggle-club]').forEach((button) => {
 
             button.setAttribute('data-active', isNowActive ? '1' : '0');
             button.textContent = isNowActive
-                ? (isDetailButton ? `${tr('platform.deactivate', 'Deactivate')} Club` : tr('platform.deactivate', 'Deactivate'))
-                : (isDetailButton ? `${tr('platform.activate', 'Activate')} Club` : tr('platform.activate', 'Activate'));
+                ? tr(isDetailButton ? 'platform.deactivate_club' : 'platform.deactivate', isDetailButton ? 'Deactivate Club' : 'Deactivate')
+                : tr(isDetailButton ? 'platform.activate_club' : 'platform.activate', isDetailButton ? 'Activate Club' : 'Activate');
             button.classList.toggle('platform-btn--danger-outline', isNowActive);
             button.classList.toggle('platform-btn--success-outline', !isNowActive);
 
@@ -111,7 +111,7 @@ document.querySelectorAll('[data-toggle-club]').forEach((button) => {
             });
 
             updateClubKpiCounters(wasActive, isNowActive);
-            showPlatformToast(payload?.message ?? 'Club status updated.');
+            showPlatformToast(payload?.message ?? tr('platform.club_updated', 'Club status updated.'));
         } catch (error) {
             showPlatformToast(error instanceof Error ? error.message : tr('platform.toggle_failed', 'Unable to toggle club status.'), true);
         } finally {
@@ -144,7 +144,7 @@ document.querySelectorAll('[data-toggle-user]').forEach((button) => {
                 badge.classList.toggle('platform-badge--muted', !isNowActive);
             });
 
-            showPlatformToast(payload?.message ?? 'Account status updated.');
+            showPlatformToast(payload?.message ?? tr('platform.account_updated', 'Account status updated.'));
         } catch (error) {
             showPlatformToast(error instanceof Error ? error.message : tr('platform.toggle_failed', 'Unable to toggle account status.'), true);
         } finally {
@@ -182,9 +182,9 @@ document.querySelectorAll('[data-copy-value]').forEach((button) => {
 
         try {
             await navigator.clipboard.writeText(value);
-            showPlatformToast('Copied to clipboard.');
+            showPlatformToast(tr('common.copied', 'Copied'));
         } catch {
-            showPlatformToast('Clipboard copy failed.', true);
+            showPlatformToast(tr('common.error_generic', 'Clipboard copy failed.'), true);
         }
     });
 });

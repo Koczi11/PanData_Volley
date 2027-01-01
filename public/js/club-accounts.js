@@ -1,4 +1,8 @@
 (() => {
+    function t(key, params, fallback) {
+        return window.PanDataI18n ? window.PanDataI18n.t(key, params || null, fallback) : fallback;
+    }
+
     const modal = document.getElementById('account-modal');
     if (!(modal instanceof HTMLElement)) {
         return;
@@ -39,7 +43,7 @@
     const updateActionTemplate = modal.dataset.updateActionTemplate || '/admin/accounts/__ID__';
     const createCsrf = modal.dataset.createCsrf || '';
     const updateCsrf = modal.dataset.updateCsrf || '';
-    const defaultAvatarHint = 'JPG, PNG, WebP · max 2 MB';
+    const defaultAvatarHint = t('accounts.avatar_hint', null, 'JPG, PNG, WebP · max 2 MB');
 
     let lastTrigger = null;
 
@@ -105,10 +109,10 @@
             csrfInput.value = createCsrf;
         }
         if (modalTitle) {
-            modalTitle.textContent = 'Add Account';
+            modalTitle.textContent = t('accounts.add_title', null, 'Add Account');
         }
         if (submitButton) {
-            submitButton.textContent = 'Create Account';
+            submitButton.textContent = t('accounts.submit_create', null, 'Create');
         }
         if (firstNameInput instanceof HTMLInputElement) {
             firstNameInput.value = '';
@@ -128,13 +132,13 @@
         if (passwordInput instanceof HTMLInputElement) {
             passwordInput.value = '';
             passwordInput.required = true;
-            passwordInput.placeholder = 'Min. 8 chars with letters and numbers';
+            passwordInput.placeholder = t('accounts.password_ph_create', null, 'Min. 8 chars with letters and numbers');
         }
         if (passwordLabel) {
-            passwordLabel.textContent = 'Temporary Password';
+            passwordLabel.textContent = t('accounts.password_temp', null, 'Temporary Password');
         }
         if (passwordHint) {
-            passwordHint.textContent = 'Minimum 8 characters containing at least one letter and one number.';
+            passwordHint.textContent = t('accounts.password_hint_create', null, 'Minimum 8 characters containing at least one letter and one number.');
         }
         if (removeAvatarWrap instanceof HTMLElement) {
             removeAvatarWrap.hidden = true;
@@ -180,10 +184,10 @@
             csrfInput.value = updateCsrf;
         }
         if (modalTitle) {
-            modalTitle.textContent = 'Edit Account';
+            modalTitle.textContent = t('accounts.edit_title', null, 'Edit Account');
         }
         if (submitButton) {
-            submitButton.textContent = 'Save Changes';
+            submitButton.textContent = t('accounts.submit_edit', null, 'Save Changes');
         }
         if (firstNameInput instanceof HTMLInputElement) {
             firstNameInput.value = payload.firstName || '';
@@ -203,13 +207,13 @@
         if (passwordInput instanceof HTMLInputElement) {
             passwordInput.value = '';
             passwordInput.required = false;
-            passwordInput.placeholder = 'Leave blank to keep current password';
+            passwordInput.placeholder = t('accounts.password_ph_edit', null, 'Leave blank to keep current password');
         }
         if (passwordLabel) {
-            passwordLabel.textContent = 'New Password (Optional)';
+            passwordLabel.textContent = t('accounts.password_new_opt', null, 'New Password (Optional)');
         }
         if (passwordHint) {
-            passwordHint.textContent = 'Leave blank to keep existing password. Changing it revokes remembered sessions.';
+            passwordHint.textContent = t('accounts.password_hint_edit', null, 'Leave blank to keep existing password. Changing it revokes remembered sessions.');
         }
         if (removeAvatarWrap instanceof HTMLElement) {
             removeAvatarWrap.hidden = !payload.hasAvatar;

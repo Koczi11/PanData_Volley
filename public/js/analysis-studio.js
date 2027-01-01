@@ -1,4 +1,8 @@
 (function () {
+    function t(key, params, fallback) {
+        return window.PanDataI18n ? window.PanDataI18n.t(key, params || null, fallback) : fallback;
+    }
+
     const root = document.querySelector('[data-analysis-studio]');
     const initialStateEl = document.getElementById('studio-initial-state');
     if (!(root instanceof HTMLElement) || !(initialStateEl instanceof HTMLScriptElement)) {
@@ -438,7 +442,7 @@
             }
             const currentVal = lineup[`p${z}`] ? String(lineup[`p${z}`]) : zoneSelect.value;
             zoneSelect.textContent = '';
-            zoneSelect.appendChild(el('option', '', `Select P${z}...`)).value = '';
+            zoneSelect.appendChild(el('option', '', t('studio.select_zone', { zone: String(z) }, `Select P${z}...`))).value = '';
             activePlayers.forEach((p) => {
                 const opt = el('option', '', `#${p.jerseyNumber ?? '?'} ${p.fullName} (${p.positionShort})`);
                 opt.value = String(p.userId);
@@ -452,7 +456,7 @@
         if (setterEl instanceof HTMLSelectElement) {
             const currentSetter = lineup.setter_user_id ? String(lineup.setter_user_id) : setterEl.value;
             setterEl.textContent = '';
-            setterEl.appendChild(el('option', '', 'Select setter...')).value = '';
+            setterEl.appendChild(el('option', '', t('studio.select_setter', null, 'Select setter...'))).value = '';
             activePlayers.forEach((p) => {
                 const opt = el('option', '', `#${p.jerseyNumber ?? '?'} ${p.fullName} (${p.positionShort})`);
                 opt.value = String(p.userId);
@@ -466,7 +470,7 @@
         if (liberoEl instanceof HTMLSelectElement) {
             const currentLibero = lineup.libero_user_id ? String(lineup.libero_user_id) : liberoEl.value;
             liberoEl.textContent = '';
-            liberoEl.appendChild(el('option', '', 'No Libero')).value = '';
+            liberoEl.appendChild(el('option', '', t('studio.no_libero', null, 'No Libero'))).value = '';
             activePlayers.forEach((p) => {
                 const opt = el('option', '', `#${p.jerseyNumber ?? '?'} ${p.fullName} (${p.positionShort})`);
                 opt.value = String(p.userId);
@@ -552,16 +556,15 @@
         if (!(setupForm instanceof HTMLFormElement)) {
             return;
         }
-        const activePlayers = getActivePlayers();
         if (activePlayers.length < 6) {
-            setSetupModalError('At least 6 active club players are required.');
+            setSetupModalError(t('studio.auto_fill_error', null, 'At least 6 active players are required to auto-fill the court.'));
             return;
         }
 
         const libero = activePlayers.find((p) => p.position === 'libero') || null;
         const courtPool = activePlayers.filter((p) => !libero || p.userId !== libero.userId);
         if (courtPool.length < 6) {
-            setSetupModalError('Need 6 non-libero active players for P1–P6.');
+            setSetupModalError(t('studio.auto_fill_non_libero_error', null, 'Need 6 non-libero active players for P1–P6.'));
             return;
         }
 
@@ -633,18 +636,18 @@
             scoreOppEl.textContent = String(oppPts);
         }
         if (scoreSetLabelEl instanceof HTMLElement) {
-            scoreSetLabelEl.textContent = `SET ${currentSet}`;
+            scoreSetLabelEl.textContent = `${t('studio.set_label', null, 'SET')} ${currentSet}`;
         }
         if (scoreMatchSetsEl instanceof HTMLElement) {
-            scoreMatchSetsEl.textContent = `SETS ${state.match?.scoreLabel || '0:0'}`;
+            scoreMatchSetsEl.textContent = `${t('studio.sets_label', null, 'SETS')} ${state.match?.scoreLabel || '0:0'}`;
         }
         if (scoreServerPillEl instanceof HTMLElement) {
             scoreServerPillEl.textContent = currentServer === 'club'
-                ? `Serve: ${clubName}`
-                : `Serve: ${opponentName}`;
+                ? `${t('studio.serve_label', null, 'Serve:')} ${clubName}`
+                : `${t('studio.serve_label', null, 'Serve:')} ${opponentName}`;
         }
         if (mobileStudioMetaEl instanceof HTMLElement) {
-            mobileStudioMetaEl.textContent = `SET ${currentSet} · ${clubPts}:${oppPts} · R${currentRotation}`;
+            mobileStudioMetaEl.textContent = `${t('studio.set_label', null, 'SET')} ${currentSet} · ${clubPts}:${oppPts} · R${currentRotation}`;
         }
         if (courtRotationNumEl instanceof HTMLElement) {
             courtRotationNumEl.textContent = String(currentRotation);
@@ -674,7 +677,7 @@
                 zoneCard.classList.toggle('court-zone--active', isActive);
             }
             if (nameEl instanceof HTMLElement) {
-                nameEl.textContent = player ? `#${player.jerseyNumber ?? '?'} ${player.lastName}` : 'Unassigned';
+                nameEl.textContent = player ? `#${player.jerseyNumber ?? '?'} ${player.lastName}` : t('studio.unassigned', null, 'Unassigned');
             }
             if (mobileLabelEl instanceof HTMLElement) {
                 mobileLabelEl.textContent = player ? `Z${z} #${player.jerseyNumber ?? '?'}` : `Z${z} —`;
@@ -696,7 +699,7 @@
 
         if (courtLiberoEl instanceof HTMLElement) {
             const lib = positions.libero;
-            courtLiberoEl.textContent = lib ? `#${lib.jerseyNumber ?? '?'} ${lib.fullName}` : 'None assigned';
+            courtLiberoEl.textContent = lib ? `#${lib.jerseyNumber ?? '?'} ${lib.fullName}` : t('studio.libero_none', null, 'None assigned');
         }
     }
 
@@ -762,7 +765,7 @@
             const isHi = highlightIds.includes(p.userId);
             const isSel = selectedId === p.userId;
             const label = `#${p.jerseyNumber ?? '?'} ${p.fullName}`;
-            const sub = `${p.positionShort}${p.courtZone ? ` · Z${p.courtZone}` : ''}${isHi ? ' · Recommended' : ''}`;
+            const sub = `${p.positionShort}${p.courtZone ? ` · Z${p.courtZone}` : ''}${isHi ? ` · ${t('studio.recommended', null, 'Recommended')}` : ''}`;
             const btn = renderActionButton(label, sub, isSel ? 'is-selected' : '', () => onSelect(p));
             grid.appendChild(btn);
         });
@@ -781,22 +784,28 @@
             startPanel.hidden = active;
         }
         if (startTitleEl instanceof HTMLElement) {
-            startTitleEl.textContent = completed ? 'Analysis Saved' : 'Ready to Code Rallies';
+            startTitleEl.textContent = completed
+                ? t('studio.complete_title', null, 'Analysis Saved')
+                : t('studio.ready_title', null, 'Ready to Code Rallies');
         }
         if (startSubtitleEl instanceof HTMLElement) {
             startSubtitleEl.textContent = completed
-                ? 'Start a new analysis session for the next set.'
-                : 'Configure starting lineup, rotation, and first server to begin.';
+                ? t('studio.complete_sub', null, 'Start a new analysis session for the next set.')
+                : t('studio.ready_sub', null, 'Configure starting lineup, rotation, and first server to begin.');
         }
         if (startBtnEl instanceof HTMLElement) {
-            startBtnEl.textContent = completed ? 'Start Next Set Analysis' : 'Start Analysis';
+            startBtnEl.textContent = completed
+                ? t('studio.complete_btn', null, 'Start Next Set Analysis')
+                : t('studio.start_btn', null, 'Start Analysis');
         }
         if (completeBtn instanceof HTMLButtonElement) {
             completeBtn.disabled = !active;
         }
         rallyPanel.hidden = !active;
         if (setupSubmitBtn instanceof HTMLButtonElement) {
-            setupSubmitBtn.textContent = active ? 'Save Lineup' : 'Save & Start Analysis';
+            setupSubmitBtn.textContent = active
+                ? t('studio.save_lineup', null, 'Save Lineup')
+                : t('studio.save_start', null, 'Save & Start Analysis');
         }
 
         if (!active) {
@@ -807,8 +816,9 @@
             nextRallyNumEl.textContent = String(state.nextRallyNumber || 1);
         }
         if (rallyContextEl instanceof HTMLElement) {
-            const srv = state.session.currentServer === 'club' ? `${clubName} serving` : `${opponentName} serving`;
-            rallyContextEl.textContent = `Set ${state.session.currentSet} · R${state.session.currentRotation} · ${srv}`;
+            const servingText = t('studio.serving', null, 'serving');
+            const srv = state.session.currentServer === 'club' ? `${clubName} (${servingText})` : `${opponentName} (${servingText})`;
+            rallyContextEl.textContent = `${t('studio.set_label', null, 'Set')} ${state.session.currentSet} · R${state.session.currentRotation} · ${srv}`;
         }
 
         if (rallyChainEl instanceof HTMLElement) {
@@ -844,13 +854,13 @@
 
         if (rallyDraft.phase === 'rally_complete') {
             const winnerName = rallyDraft.pointWinner === 'club' ? clubName : opponentName;
-            rallyStepHostEl.appendChild(el('p', 'studio-step-prompt', `Point: ${winnerName}`));
+            rallyStepHostEl.appendChild(el('p', 'studio-step-prompt', t('studio.point_winner', { team: winnerName }, `Point: ${winnerName}`)));
             renderScoreboardAndCourt();
             return;
         }
 
         if (rallyDraft.phase === 'opp_serve') {
-            rallyStepHostEl.appendChild(el('p', 'studio-step-prompt', `1. ${opponentName} Serve`));
+            rallyStepHostEl.appendChild(el('p', 'studio-step-prompt', t('studio.step_opp_serve', { opponent: opponentName }, `1. ${opponentName} Serve`)));
             const grid = el('div', 'studio-grade-grid');
             grid.appendChild(renderGradeButton('! In Play', 'Reception', 'neu', () => {
                 pushStep({
@@ -912,7 +922,7 @@
             }
 
             rallyStepHostEl.appendChild(
-                el('p', 'studio-step-prompt', `1. Our Serve (${rallyDraft.temp.servePlayerLabel || 'P1'})`)
+                el('p', 'studio-step-prompt', `${t('studio.step_our_serve', null, '1. Our Serve')} (${rallyDraft.temp.servePlayerLabel || 'P1'})`)
             );
 
             const typeGrid = el('div', 'studio-option-grid');
@@ -929,7 +939,7 @@
             rallyStepHostEl.appendChild(typeGrid);
 
             const zoneRow = el('div', 'studio-controls__group');
-            zoneRow.appendChild(el('span', 'studio-section-label', 'Target Zone'));
+            zoneRow.appendChild(el('span', 'studio-section-label', t('studio.target_zone', null, 'Target Zone')));
             for (let z = 1; z <= 9; z += 1) {
                 const zBtn = el('button', `studio-speed-btn ${rallyDraft.temp.serveZoneTo === z ? 'is-active' : ''}`, `Z${z}`);
                 zBtn.type = 'button';
@@ -1005,7 +1015,7 @@
                 rallyDraft.temp.receiver = libero || onCourt.find((p) => p.courtZone === 6) || onCourt[0] || null;
             }
 
-            rallyStepHostEl.appendChild(el('p', 'studio-step-prompt', '2. Our Reception — Passer & Outcome Grade'));
+            rallyStepHostEl.appendChild(el('p', 'studio-step-prompt', t('studio.step_our_reception', null, '2. Our Reception — Passer & Outcome Grade')));
             rallyStepHostEl.appendChild(
                 renderPlayerPickerGrid(allCourtWithLibero, backRowIds, rallyDraft.temp.receiver?.userId || null, (p) => {
                     rallyDraft.temp.receiver = p;
@@ -1057,7 +1067,9 @@
             }
 
             rallyStepHostEl.appendChild(
-                el('p', 'studio-step-prompt', isSystem ? '3. Setter Distribution' : '3. Out-of-System Set or Freeball')
+                el('p', 'studio-step-prompt', isSystem
+                    ? t('studio.step_setter_dist', null, '3. Setter Distribution')
+                    : t('studio.step_oos_freeball', null, '3. Out-of-System Set or Freeball'))
             );
 
             rallyStepHostEl.appendChild(
@@ -1205,7 +1217,7 @@
                 rallyDraft.temp.shotDirection = 'cross';
             }
 
-            rallyStepHostEl.appendChild(el('p', 'studio-step-prompt', 'Step 4: Our Attack — Attacker, Shot Direction & Outcome'));
+            rallyStepHostEl.appendChild(el('p', 'studio-step-prompt', t('studio.step_our_attack', null, 'Step 4: Our Attack — Attacker, Shot Direction & Outcome')));
             rallyStepHostEl.appendChild(
                 renderPlayerPickerGrid(onCourt, recommendedIds, rallyDraft.temp.attacker?.userId || null, (p) => {
                     rallyDraft.temp.attacker = p;
@@ -1267,7 +1279,7 @@
             }
             const frontRowIds = onCourt.filter((p) => [2, 3, 4].includes(p.courtZone)).map((p) => p.userId);
 
-            rallyStepHostEl.appendChild(el('p', 'studio-step-prompt', 'Opponent Attack / Our Defense'));
+            rallyStepHostEl.appendChild(el('p', 'studio-step-prompt', t('studio.step_opp_defense', null, 'Opponent Attack / Our Defense')));
 
             rallyStepHostEl.appendChild(
                 renderPlayerPickerGrid(allCourtWithLibero, frontRowIds, rallyDraft.temp.defender?.userId || null, (p) => {
@@ -1376,12 +1388,12 @@
         }
         if (timelineCountEl instanceof HTMLElement) {
             timelineCountEl.textContent = filtered.length === allEvents.length
-                ? `${allEvents.length} events`
-                : `${filtered.length} of ${allEvents.length} events`;
+                ? t('studio.events_count_plain', { count: String(allEvents.length) }, `${allEvents.length} events`)
+                : t('studio.events_count_filtered', { visible: String(filtered.length), total: String(allEvents.length) }, `${filtered.length} of ${allEvents.length} events`);
         }
 
         if (reversed.length === 0) {
-            timelineListEl.appendChild(el('li', 'matches-empty', 'No rally events match the current filter.'));
+            timelineListEl.appendChild(el('li', 'matches-empty', t('studio.no_events', null, 'No rally events recorded yet.')));
             return;
         }
 
@@ -1419,7 +1431,7 @@
             left.appendChild(body);
             li.appendChild(left);
 
-            const delBtn = el('button', 'studio-btn studio-btn--control studio-btn--xs', 'Delete');
+            const delBtn = el('button', 'studio-btn studio-btn--control studio-btn--xs', t('matches.delete', null, 'Delete'));
             delBtn.type = 'button';
             delBtn.addEventListener('click', () => handleDeleteRally(ev.id));
             li.appendChild(delBtn);
@@ -1473,9 +1485,9 @@
             closeSetupModal();
             rallyDraft = createEmptyDraft();
             renderAll();
-            showFeedback('Lineup saved.');
+            showFeedback(t('studio.saved_setup', null, 'Lineup and starting rotation saved.'));
         } catch (error) {
-            setSetupModalError(error instanceof Error ? error.message : 'Unable to save setup.');
+            setSetupModalError(error instanceof Error ? error.message : t('common.error_generic', null, 'Unable to save setup.'));
         } finally {
             if (setupSubmitBtn instanceof HTMLButtonElement) {
                 setupSubmitBtn.disabled = false;
@@ -1514,15 +1526,15 @@
         };
 
         try {
-            showFeedback('Saving rally...');
+            showFeedback(t('common.loading', null, 'Saving rally...'));
             const res = await apiRequest(`/api/analytics/${matchId}/rallies`, 'POST', payload);
             state = res.state;
             rallyDraft = createEmptyDraft();
             renderAll();
             const rotNote = res.sideOutRotated ? ' Side-out!' : '';
-            showFeedback(`Rally #${res.rallyNumber} saved.${rotNote}`);
+            showFeedback(`${t('studio.saved_rally', null, 'Rally saved.')} (#${res.rallyNumber})${rotNote}`);
         } catch (error) {
-            showFeedback(error instanceof Error ? error.message : 'Failed to save rally.', true);
+            showFeedback(error instanceof Error ? error.message : t('common.error_generic', null, 'Failed to save rally.'), true);
             if (rallySaveBtn instanceof HTMLButtonElement) {
                 rallySaveBtn.disabled = false;
             }
@@ -1534,14 +1546,14 @@
             return;
         }
         try {
-            showFeedback('Undoing rally...');
+            showFeedback(t('common.loading', null, 'Undoing rally...'));
             const res = await apiRequest(`/api/analytics/${matchId}/events/${eventId}`, 'DELETE');
             state = res.state;
             rallyDraft = createEmptyDraft();
             renderAll();
-            showFeedback('Rally removed.');
+            showFeedback(t('studio.undone', null, 'Last event removed.'));
         } catch (error) {
-            showFeedback(error instanceof Error ? error.message : 'Failed to undo rally.', true);
+            showFeedback(error instanceof Error ? error.message : t('studio.undo_error', null, 'Failed to undo rally.'), true);
         }
     }
 
@@ -1650,12 +1662,12 @@
             state = res.state;
             rallyDraft = createEmptyDraft();
             renderAll();
-            showFeedback('Analysis saved. Ready for the next set.');
+            showFeedback(t('studio.completed', null, 'Analysis marked as completed.'));
         } catch (error) {
             if (completeBtn instanceof HTMLButtonElement) {
                 completeBtn.disabled = !isSessionActive();
             }
-            showFeedback(error instanceof Error ? error.message : 'Unable to complete analysis.', true);
+            showFeedback(error instanceof Error ? error.message : t('common.error_generic', null, 'Unable to complete analysis.'), true);
         }
     }
 

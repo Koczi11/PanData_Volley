@@ -46,6 +46,7 @@
         }
 
         const file = logoInput.files && logoInput.files.length > 0 ? logoInput.files[0] : null;
-        logoFilename.textContent = file ? file.name : 'JPG, PNG, WebP · max 2 MB';
+        const hint = window.PanDataI18n ? window.PanDataI18n.t('club.logo_hint', null, 'JPG, PNG, WebP · max 2 MB') : 'JPG, PNG, WebP · max 2 MB';
+        logoFilename.textContent = file ? file.name : hint;
     });
 })();

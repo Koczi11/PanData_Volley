@@ -13,10 +13,15 @@
         && rosterCountEl.dataset.hasServerFilter === 'true';
 
     function formatCount(visibleCount, query) {
+        const i18n = window.PanDataI18n;
         if (hasServerFilter || query !== '') {
-            return `${visibleCount} / ${totalClubPlayers} Players`;
+            return i18n
+                ? i18n.t('players.count_filtered', { visible: String(visibleCount), total: String(totalClubPlayers) }, `${visibleCount} / ${totalClubPlayers} Players`)
+                : `${visibleCount} / ${totalClubPlayers} Players`;
         }
-        return `${totalClubPlayers} ${totalClubPlayers === 1 ? 'Player' : 'Players'}`;
+        return i18n
+            ? i18n.t(totalClubPlayers === 1 ? 'players.count_one' : 'players.count_other', { count: String(totalClubPlayers) }, `${totalClubPlayers} ${totalClubPlayers === 1 ? 'Player' : 'Players'}`)
+            : `${totalClubPlayers} ${totalClubPlayers === 1 ? 'Player' : 'Players'}`;
     }
 
     function applyLiveSearch() {

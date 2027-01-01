@@ -103,8 +103,8 @@
             timelineList.textContent = '';
             if (data.events.length === 0) {
                 const emptyText = window.PanDataI18n
-                    ? window.PanDataI18n.t('report.no_events', null, 'No events match the selected filters.')
-                    : 'No events match the selected filters.';
+                    ? window.PanDataI18n.t('report.no_events', null, 'No events match the current filters.')
+                    : 'No events match the current filters.';
                 timelineList.appendChild(el('li', 'matches-empty', emptyText));
                 return;
             }

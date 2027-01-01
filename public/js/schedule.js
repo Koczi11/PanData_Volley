@@ -1,4 +1,8 @@
 (() => {
+    function t(key, params, fallback) {
+        return window.PanDataI18n ? window.PanDataI18n.t(key, params || null, fallback) : fallback;
+    }
+
     const mobileDayButtons = document.querySelectorAll('[data-mobile-day-btn]');
     const mobileDayPanels = document.querySelectorAll('[data-mobile-day-panel]');
 
@@ -103,10 +107,10 @@
                 csrfInput.value = createCsrf;
             }
             if (modalTitleEl) {
-                modalTitleEl.textContent = 'Add Session';
+                modalTitleEl.textContent = t('schedule.create_title', null, 'Add Event');
             }
             if (modalSubmitEl) {
-                modalSubmitEl.textContent = 'Save Session';
+                modalSubmitEl.textContent = t('schedule.create_submit', null, 'Create Event');
             }
             if (titleInput instanceof HTMLInputElement) {
                 titleInput.value = '';
@@ -146,10 +150,10 @@
                 csrfInput.value = updateCsrf;
             }
             if (modalTitleEl) {
-                modalTitleEl.textContent = 'Edit Session';
+                modalTitleEl.textContent = t('schedule.edit_title', null, 'Edit Event');
             }
             if (modalSubmitEl) {
-                modalSubmitEl.textContent = 'Update Session';
+                modalSubmitEl.textContent = t('schedule.edit_submit', null, 'Save Event');
             }
             if (titleInput instanceof HTMLInputElement) {
                 titleInput.value = String(payload.title || '');
@@ -206,10 +210,7 @@
         });
 
         deleteForm?.addEventListener('submit', (event) => {
-            const titleLabel = titleInput instanceof HTMLInputElement && titleInput.value.trim() !== ''
-                ? `"${titleInput.value.trim()}"`
-                : 'this session';
-            if (!window.confirm(`Remove ${titleLabel} from the team schedule?`)) {
+            if (!window.confirm(t('schedule.confirm_delete', null, 'Delete this schedule event?'))) {
                 event.preventDefault();
             }
         });
@@ -255,10 +256,10 @@
 
                 lastTrigger = btn;
                 if (detailTypeEl) {
-                    detailTypeEl.textContent = String(payload.event_type_label || 'Session');
+                    detailTypeEl.textContent = String(payload.event_type_label || t('schedule.view_title', null, 'Event Details'));
                 }
                 if (detailTitleEl) {
-                    detailTitleEl.textContent = String(payload.title || 'Session');
+                    detailTitleEl.textContent = String(payload.title || t('schedule.view_title', null, 'Event Details'));
                 }
                 if (detailDateEl) {
                     detailDateEl.textContent = String(payload.event_date || '—');
@@ -268,7 +269,7 @@
                 }
                 if (detailLocationEl) {
                     const loc = String(payload.location || '').trim();
-                    detailLocationEl.textContent = loc !== '' ? loc : 'Not specified';
+                    detailLocationEl.textContent = loc !== '' ? loc : '—';
                 }
 
                 const notes = String(payload.notes || '').trim();

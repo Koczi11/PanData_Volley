@@ -37,7 +37,8 @@ avatarInput?.addEventListener('change', () => {
 
     const file = avatarInput.files && avatarInput.files.length > 0 ? avatarInput.files[0] : null;
     if (avatarFilename) {
-        avatarFilename.textContent = file ? file.name : 'JPG, PNG, WebP · max 2 MB';
+        const hint = window.PanDataI18n ? window.PanDataI18n.t('accounts.avatar_hint', null, 'JPG, PNG, WebP · max 2 MB') : 'JPG, PNG, WebP · max 2 MB';
+        avatarFilename.textContent = file ? file.name : hint;
     }
     avatarSubmit?.classList.toggle('is-ready', Boolean(file));
 });

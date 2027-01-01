@@ -1,4 +1,8 @@
 (function () {
+    function t(key, params, fallback) {
+        return window.PanDataI18n ? window.PanDataI18n.t(key, params || null, fallback) : fallback;
+    }
+
     function createEl(tag, className, text) {
         const el = document.createElement(tag);
         if (className) {
@@ -38,7 +42,7 @@
 
         const baseChip = chipBaseClass || 'match-set-chip';
         const wrap = createEl('div', containerClass || 'match-card__sets');
-        wrap.setAttribute('aria-label', 'Set scores');
+        wrap.setAttribute('aria-label', t('matches.set_scores', null, 'Set scores'));
 
         sets.forEach((setItem) => {
             const chipClass = setItem.isClubWin ? `${baseChip} ${baseChip}--win` : baseChip;
@@ -117,27 +121,27 @@
 
         const actions = createEl('div', 'analytics-match-card__actions');
         if (canCreateAnalysis && matchItem.studioUrl) {
-            const studioLink = createEl('a', 'analytics-btn analytics-btn--primary analytics-btn--card', 'Create Analysis');
+            const studioLink = createEl('a', 'analytics-btn analytics-btn--primary analytics-btn--card', t('matches.create_analysis', null, 'Create Analysis'));
             studioLink.href = matchItem.studioUrl;
             actions.appendChild(studioLink);
 
-            const reportLink = createEl('a', 'analytics-btn analytics-btn--control analytics-btn--card', 'View Analysis');
+            const reportLink = createEl('a', 'analytics-btn analytics-btn--control analytics-btn--card', t('matches.view_analysis', null, 'View Analysis'));
             reportLink.href = matchItem.reportUrl;
             actions.appendChild(reportLink);
 
             const videoLink = createEl(
                 'a',
                 'analytics-btn analytics-btn--control analytics-btn--card analytics-btn--desktop-only',
-                'Watch Video'
+                t('matches.watch_video', null, 'Watch Video')
             );
             videoLink.href = matchItem.matchUrl;
             actions.appendChild(videoLink);
         } else {
-            const reportLink = createEl('a', 'analytics-btn analytics-btn--primary analytics-btn--card', 'View Analysis');
+            const reportLink = createEl('a', 'analytics-btn analytics-btn--primary analytics-btn--card', t('matches.view_analysis', null, 'View Analysis'));
             reportLink.href = matchItem.reportUrl;
             actions.appendChild(reportLink);
 
-            const videoLink = createEl('a', 'analytics-btn analytics-btn--control analytics-btn--card', 'Watch Video');
+            const videoLink = createEl('a', 'analytics-btn analytics-btn--control analytics-btn--card', t('matches.watch_video', null, 'Watch Video'));
             videoLink.href = matchItem.matchUrl;
             actions.appendChild(videoLink);
         }
@@ -158,8 +162,8 @@
             ? 'match-select-card__eyebrow match-select-card__eyebrow--selected'
             : (hasVideos ? 'match-select-card__eyebrow match-select-card__eyebrow--ready' : 'match-select-card__eyebrow match-select-card__eyebrow--muted');
         const eyebrowText = isSelected
-            ? (hasVideos ? 'SELECTED · YOUTUBE FEED' : 'SELECTED · NO VIDEO')
-            : (hasVideos ? 'YOUTUBE FEED' : 'NO VIDEO');
+            ? (hasVideos ? t('matches.selected_youtube', null, 'SELECTED · YOUTUBE FEED') : t('matches.selected_no_video', null, 'SELECTED · NO VIDEO'))
+            : (hasVideos ? t('matches.youtube_feed', null, 'YOUTUBE FEED') : t('matches.no_video', null, 'NO VIDEO'));
         top.appendChild(createEl('span', eyebrowClass, eyebrowText));
         const dateLabel = matchItem.matchDateDay ?? String(matchItem.matchDateFormatted ?? '').slice(0, 10);
         top.appendChild(createEl('span', 'match-select-card__date', dateLabel));
@@ -205,7 +209,7 @@
             const footer = createEl('div', 'match-select-card__footer');
             const staffActions = createEl('div', 'match-select-card__staff-actions');
 
-            const editBtn = createEl('button', 'match-control-btn match-control-btn--xs', 'Edit');
+            const editBtn = createEl('button', 'match-control-btn match-control-btn--xs', t('matches.edit', null, 'Edit'));
             editBtn.type = 'button';
             editBtn.setAttribute('data-open-edit-match', '');
             editBtn.setAttribute('data-match-payload', buildEditPayload(matchItem));
@@ -217,7 +221,7 @@
                 delForm.action = `${ctx.routePrefix}/matches/${matchItem.id}/delete`;
                 delForm.setAttribute(
                     'data-confirm-delete',
-                    'Delete this match along with all linked videos, events, and statistics?'
+                    t('matches.confirm_delete', null, 'Delete this match and all its linked recordings?')
                 );
 
                 const tokenInput = createEl('input');
@@ -228,9 +232,9 @@
 
                 const delBtn = createEl('button', 'match-delete-btn');
                 delBtn.type = 'submit';
-                delBtn.setAttribute('aria-label', `Delete match vs ${matchItem.opponentName}`);
+                delBtn.setAttribute('aria-label', `${t('matches.delete', null, 'Delete')} vs ${matchItem.opponentName}`);
                 delBtn.appendChild(createTrashSvg());
-                delBtn.appendChild(createEl('span', '', 'Delete'));
+                delBtn.appendChild(createEl('span', '', t('matches.delete', null, 'Delete')));
                 delForm.appendChild(delBtn);
                 staffActions.appendChild(delForm);
             }
@@ -333,7 +337,7 @@
 
                 const payload = await response.json().catch(() => null);
                 if (!response.ok || !payload || !Array.isArray(payload.matches)) {
-                    const errMsg = payload?.error?.message ?? `Unable to load matches (HTTP ${response.status}).`;
+                    const errMsg = payload?.error?.message ?? t('matches.error_loading', null, `Unable to load matches (HTTP ${response.status}).`);
                     throw new Error(errMsg);
                 }
 
@@ -341,7 +345,7 @@
                 if (payload.matches.length === 0) {
                     const emptyClass = viewMode === 'analytics' ? 'matches-empty analytics-empty' : 'matches-empty';
                     const emptyBox = createEl('div', emptyClass);
-                    emptyBox.appendChild(createEl('p', '', 'No club matches matched the selected filters.'));
+                    emptyBox.appendChild(createEl('p', '', t('matches.empty', null, 'No matches found for the selected filters.')));
                     container.appendChild(emptyBox);
                 } else {
                     const fragment = document.createDocumentFragment();
@@ -372,11 +376,7 @@
                     countEl.textContent = String(totalCount);
                 }
                 if (subtitleEl instanceof HTMLElement) {
-                    if (viewMode === 'analytics') {
-                        subtitleEl.textContent = `Showing ${totalCount} matching club match(es)`;
-                    } else {
-                        subtitleEl.textContent = `${totalCount} ${totalCount === 1 ? 'match' : 'matches'}`;
-                    }
+                    subtitleEl.textContent = `${totalCount} ${totalCount === 1 ? t('matches.count_one', null, 'match') : t('matches.count_other', null, 'matches')}`;
                 }
 
                 const urlParams = new URLSearchParams(params);
@@ -516,7 +516,7 @@
             form.action = `${routePrefix}/matches/${data.id}/edit`;
 
             if (titleEl instanceof HTMLElement) {
-                titleEl.textContent = `Edit Match & Sets — vs ${data.opponentName ?? ''}`;
+                titleEl.textContent = `${t('matches.edit_match_title', null, 'Edit Match & Sets')} — vs ${data.opponentName ?? ''}`;
             }
 
             setFieldValue('opponent_name', data.opponentName ?? '');
@@ -603,7 +603,7 @@
             if (!(target instanceof HTMLFormElement) || !target.hasAttribute('data-confirm-delete')) {
                 return;
             }
-            const message = target.getAttribute('data-confirm-delete') ?? 'Confirm removal?';
+            const message = target.getAttribute('data-confirm-delete') ?? t('common.confirm_delete', null, 'Are you sure you want to delete this item?');
             if (!window.confirm(message)) {
                 event.preventDefault();
             }
