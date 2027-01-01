@@ -190,6 +190,119 @@ final class Translator
         return $this->trans('console.' . $role->value);
     }
 
+    public function weekdayShort(int $isoDayOfWeek): string
+    {
+        $map = $this->locale === 'pl'
+            ? [1 => 'PON', 2 => 'WT', 3 => 'ŚR', 4 => 'CZW', 5 => 'PT', 6 => 'SOB', 7 => 'NDZ']
+            : [1 => 'MON', 2 => 'TUE', 3 => 'WED', 4 => 'THU', 5 => 'FRI', 6 => 'SAT', 7 => 'SUN'];
+
+        return $map[$isoDayOfWeek] ?? 'DAY';
+    }
+
+    public function weekdayLetter(int $isoDayOfWeek): string
+    {
+        $map = $this->locale === 'pl'
+            ? [1 => 'P', 2 => 'W', 3 => 'Ś', 4 => 'C', 5 => 'P', 6 => 'S', 7 => 'N']
+            : [1 => 'M', 2 => 'T', 3 => 'W', 4 => 'T', 5 => 'F', 6 => 'S', 7 => 'S'];
+
+        return $map[$isoDayOfWeek] ?? 'D';
+    }
+
+    public function monthName(int $month): string
+    {
+        $map = $this->locale === 'pl'
+            ? [
+                1 => 'Styczeń', 2 => 'Luty', 3 => 'Marzec', 4 => 'Kwiecień',
+                5 => 'Maj', 6 => 'Czerwiec', 7 => 'Lipiec', 8 => 'Sierpień',
+                9 => 'Wrzesień', 10 => 'Październik', 11 => 'Listopad', 12 => 'Grudzień',
+            ]
+            : [
+                1 => 'January', 2 => 'February', 3 => 'March', 4 => 'April',
+                5 => 'May', 6 => 'June', 7 => 'July', 8 => 'August',
+                9 => 'September', 10 => 'October', 11 => 'November', 12 => 'December',
+            ];
+
+        return $map[$month] ?? '';
+    }
+
+    public function monthShort(int $month): string
+    {
+        $map = $this->locale === 'pl'
+            ? [
+                1 => 'sty', 2 => 'lut', 3 => 'mar', 4 => 'kwi',
+                5 => 'maj', 6 => 'cze', 7 => 'lip', 8 => 'sie',
+                9 => 'wrz', 10 => 'paź', 11 => 'lis', 12 => 'gru',
+            ]
+            : [
+                1 => 'Jan', 2 => 'Feb', 3 => 'Mar', 4 => 'Apr',
+                5 => 'May', 6 => 'Jun', 7 => 'Jul', 8 => 'Aug',
+                9 => 'Sep', 10 => 'Oct', 11 => 'Nov', 12 => 'Dec',
+            ];
+
+        return $map[$month] ?? '';
+    }
+
+    public function formatMonthYear(\DateTimeInterface $date): string
+    {
+        return sprintf('%s %s', $this->monthName((int) $date->format('n')), $date->format('Y'));
+    }
+
+    public function formatShortMonthYear(\DateTimeInterface $date): string
+    {
+        return mb_strtoupper(sprintf('%s %s', $this->monthShort((int) $date->format('n')), $date->format('Y')));
+    }
+
+    public function formatShortMonthDay(\DateTimeInterface $date): string
+    {
+        $month = $this->monthShort((int) $date->format('n'));
+        $day = $date->format('j');
+
+        return $this->locale === 'pl'
+            ? sprintf('%s %s', $day, $month)
+            : sprintf('%s %s', $month, $day);
+    }
+
+    public function formatDisplayDate(\DateTimeInterface $date): string
+    {
+        $month = $this->monthShort((int) $date->format('n'));
+        $day = $date->format('j');
+        $year = $date->format('Y');
+
+        return $this->locale === 'pl'
+            ? sprintf('%s %s %s', $day, $month, $year)
+            : sprintf('%s %s, %s', $month, $day, $year);
+    }
+
+    public function formatWeekRange(\DateTimeInterface $start, \DateTimeInterface $end): string
+    {
+        $sm = (int) $start->format('n');
+        $em = (int) $end->format('n');
+        $sy = $start->format('Y');
+        $ey = $end->format('Y');
+        $sd = $start->format('j');
+        $ed = $end->format('j');
+
+        if ($this->locale === 'pl') {
+            if ($sm === $em && $sy === $ey) {
+                return sprintf('%s–%s %s %s', $sd, $ed, $this->monthShort($sm), $sy);
+            }
+            if ($sy === $ey) {
+                return sprintf('%s %s – %s %s %s', $sd, $this->monthShort($sm), $ed, $this->monthShort($em), $sy);
+            }
+
+            return sprintf('%s %s %s – %s %s %s', $sd, $this->monthShort($sm), $sy, $ed, $this->monthShort($em), $ey);
+        }
+
+        if ($sm === $em && $sy === $ey) {
+            return sprintf('%s %s – %s, %s', $this->monthShort($sm), $sd, $ed, $sy);
+        }
+        if ($sy === $ey) {
+            return sprintf('%s %s – %s %s, %s', $this->monthShort($sm), $sd, $this->monthShort($em), $ed, $sy);
+        }
+
+        return sprintf('%s %s, %s – %s %s, %s', $this->monthShort($sm), $sd, $sy, $this->monthShort($em), $ed, $ey);
+    }
+
     public static function normalizeLocale(?string $locale): ?string
     {
         if ($locale === null) {
