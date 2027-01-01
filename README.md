@@ -406,6 +406,7 @@ Zsynchronizowana z [`public/index.php`](./public/index.php):
 | `POST` | `/locale` | `LocaleController::switchLocale` | Publiczny/Zalogowany + CSRF (`pl`/`en`) |
 | `GET`/`POST` | `/forgot-password` | `SecurityController::forgotPassword` / `sendPasswordReset` | Publiczny (+ CSRF dla `POST`) |
 | `GET`/`POST` | `/reset-password` | `SecurityController::resetPassword` / `processPasswordReset` | Token jednorazowy (+ CSRF dla `POST`) |
+| `GET` | `/privacy` | `SecurityController::privacy` | Publiczny (PL/EN) |
 | `GET` | `/api/auth/me` | `SecurityController::me` | Zalogowany (`401` JSON) |
 
 ### Panel Super Admina (`/platform/*`, rola `super_admin`)
