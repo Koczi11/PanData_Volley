@@ -16,7 +16,7 @@ use App\Model\User;
 /** @var string $toggleCsrfToken */
 ?>
 
-<main class="app-shell platform-page" aria-label="Club administrators management">
+<main class="app-shell platform-page" id="main-content" aria-label="Club administrators management">
     <section class="platform-page-header">
         <div>
             <span class="workspace-banner__badge">CLUB ADMINISTRATORS</span>

@@ -14,7 +14,7 @@ use App\Model\PlatformSummary;
 /** @var string $toggleCsrfToken */
 ?>
 
-<main class="app-shell platform-page" aria-label="Clubs management">
+<main class="app-shell platform-page" id="main-content" aria-label="Clubs management">
     <section class="platform-page-header">
         <div>
             <span class="workspace-banner__badge">TENANT MANAGEMENT</span>

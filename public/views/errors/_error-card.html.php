@@ -3,7 +3,7 @@
         <?php require dirname(__DIR__) . '/partials/lang-switcher.html.php'; ?>
     </div>
 <?php endif; ?>
-<main class="error-page">
+<main class="error-page" id="main-content">
     <section class="error-card" aria-labelledby="error-heading">
         <p class="error-card__code"><?= (int) ($statusCode ?? 500) ?></p>
         <h1 id="error-heading" class="error-card__title">

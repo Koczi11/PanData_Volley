@@ -73,6 +73,7 @@ if (!empty($bodyClass) && is_string($bodyClass)) {
 $bodyClassAttr = $bodyClasses !== [] ? ' class="' . implode(' ', $bodyClasses) . '"' : '';
 ?>
 <body<?= $bodyClassAttr ?>>
+    <a class="skip-link" href="#main-content"><?= htmlspecialchars(isset($t) && is_callable($t) ? (string) $t('common.skip_to_content') : 'Skip to main content', ENT_QUOTES, 'UTF-8') ?></a>
     <?php if (!empty($useAppNavbar)): ?>
         <?php require __DIR__ . '/partials/app-navbar.html.php'; ?>
     <?php elseif (empty($hideDefaultThemeToggle)): ?>

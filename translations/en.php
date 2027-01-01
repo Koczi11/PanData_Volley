@@ -47,8 +47,8 @@ return [
     'lang.switcher_label' => 'Language',
     'lang.pl' => 'PL',
     'lang.en' => 'EN',
-    'lang.switch_to_pl' => 'Switch language to Polish',
-    'lang.switch_to_en' => 'Switch language to English',
+    'lang.switch_to_pl' => 'PL — Switch language to Polish',
+    'lang.switch_to_en' => 'EN — Switch language to English',
     'theme.enable_dark' => 'Enable dark mode',
     'theme.enable_light' => 'Enable light mode',
     'theme.toggle_title' => 'Toggle theme',
@@ -96,6 +96,7 @@ return [
     'common.privacy' => 'Privacy',
     'common.privacy_policy' => 'Privacy Policy',
     'common.footer_copy' => '© 2026 Pandata Volley',
+    'common.skip_to_content' => 'Skip to main content',
     'common.locale_en' => 'English (EN)',
     'common.locale_pl' => 'Polish (PL)',
 

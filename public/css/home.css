@@ -370,7 +370,6 @@ html[data-theme="light"] .home-club-card__stat {
 .home-day-col__empty {
     font-size: 0.75rem;
     color: var(--color-muted);
-    opacity: 0.55;
     padding: 0.375rem 0.125rem;
 }
 

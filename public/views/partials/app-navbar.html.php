@@ -173,7 +173,7 @@ if ($hasBrandPngs) {
             <a
                 class="app-navbar__avatar<?= $currentNav === 'profile' ? ' is-active' : '' ?>"
                 href="<?= htmlspecialchars($profileUrl, ENT_QUOTES, 'UTF-8') ?>"
-                aria-label="<?= htmlspecialchars($tr('nav.account_profile_aria', ['name' => $signedInName, 'role' => $roleBadge]), ENT_QUOTES, 'UTF-8') ?>"
+                aria-label="<?= htmlspecialchars(($hasAvatarImage ? '' : ($initials . ' — ')) . $tr('nav.account_profile_aria', ['name' => $signedInName, 'role' => $roleBadge]), ENT_QUOTES, 'UTF-8') ?>"
                 title="<?= htmlspecialchars($pillTitle !== '' ? $pillTitle : $roleBadge, ENT_QUOTES, 'UTF-8') ?>"
                 <?= $currentNav === 'profile' ? 'aria-current="page"' : '' ?>
             >

@@ -282,7 +282,7 @@ html[data-theme="dark"] .auth-badge {
 .auth-role-option:has(.auth-role-option__input:checked) {
     border-color: var(--color-primary);
     background-color: var(--color-primary-soft);
-    color: var(--color-primary);
+    color: var(--color-accent-text);
     font-weight: 600;
 }
 

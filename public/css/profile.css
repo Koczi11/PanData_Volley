@@ -151,7 +151,7 @@ html[data-theme="dark"] .profile-alert--success {
 }
 
 .profile-avatar-submit {
-    opacity: 0.88;
+    opacity: 1;
 }
 
 .profile-avatar-submit.is-ready {

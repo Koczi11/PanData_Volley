@@ -61,7 +61,7 @@ if ($hasBrandPngs) {
         </div>
     </header>
 
-    <main class="auth-main">
+    <main class="auth-main" id="main-content">
         <section class="auth-hero" aria-labelledby="reset-hero-heading">
             <p class="auth-eyebrow"><?= htmlspecialchars($tr('auth.eyebrow'), ENT_QUOTES, 'UTF-8') ?></p>
             <h1 id="reset-hero-heading" class="auth-hero__title">

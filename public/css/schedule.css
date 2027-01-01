@@ -385,7 +385,6 @@ html[data-theme="dark"] .schedule-btn--primary {
 .schedule-day-col__empty {
     font-size: 0.75rem;
     color: var(--color-muted);
-    opacity: 0.55;
     padding: 0.5rem 0.25rem;
 }
 
@@ -512,7 +511,7 @@ html[data-theme="dark"] .schedule-event-card--gym .schedule-event-card__time {
 }
 
 .schedule-month-cell.is-outside {
-    opacity: 0.55;
+    background-color: var(--color-surface-muted);
 }
 
 .schedule-month-cell.is-today {
@@ -630,7 +629,7 @@ html[data-theme="dark"] .schedule-month-pill--gym {
 }
 
 html[data-theme="dark"] .schedule-month-pill--gym .schedule-month-pill__meta {
-    color: #52B788;
+    color: #74C69D;
 }
 
 /* ==========================================================================

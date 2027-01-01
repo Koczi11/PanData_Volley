@@ -14,7 +14,7 @@ use App\Model\User;
 /** @var string $toggleCsrfToken */
 ?>
 
-<main class="app-shell platform-page" aria-label="Global users directory">
+<main class="app-shell platform-page" id="main-content" aria-label="Global users directory">
     <section class="platform-page-header">
         <div>
             <span class="workspace-banner__badge">GLOBAL DIRECTORY</span>

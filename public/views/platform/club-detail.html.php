@@ -20,7 +20,7 @@ use App\Model\User;
 /** @var string $toggleCsrfToken */
 ?>
 
-<main class="app-shell platform-page" aria-label="Club details">
+<main class="app-shell platform-page" id="main-content" aria-label="Club details">
     <nav class="platform-breadcrumb" aria-label="Breadcrumb">
         <a href="/platform">Platform</a>
         <span aria-hidden="true">/</span>

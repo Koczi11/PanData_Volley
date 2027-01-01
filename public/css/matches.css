@@ -266,6 +266,11 @@ html[data-theme="dark"] .matches-alert--success {
     color: #ffffff;
 }
 
+html[data-theme="dark"] .matches-btn--primary,
+html[data-theme="dark"] .matches-btn--primary:hover {
+    color: #16191D;
+}
+
 .matches-btn--secondary {
     background-color: var(--color-surface-muted);
     border-color: var(--color-border);
@@ -274,7 +279,7 @@ html[data-theme="dark"] .matches-alert--success {
 
 .matches-btn--secondary:hover {
     border-color: var(--color-primary);
-    color: var(--color-primary);
+    color: var(--color-accent-text);
 }
 
 .matches-btn--ghost {

@@ -9,7 +9,7 @@ use App\Model\PlatformSummary;
 $tr = isset($t) && is_callable($t) ? $t : static fn (string $k, array $p = []): string => $k;
 ?>
 
-<main class="app-shell platform-page" aria-label="<?= htmlspecialchars($tr('platform.overview_title'), ENT_QUOTES, 'UTF-8') ?>">
+<main class="app-shell platform-page" id="main-content" aria-label="<?= htmlspecialchars($tr('platform.overview_title'), ENT_QUOTES, 'UTF-8') ?>">
     <?php require dirname(__DIR__) . '/partials/workspace-banner.html.php'; ?>
 
     <div class="platform-quick-bar">

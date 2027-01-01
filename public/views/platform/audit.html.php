@@ -11,7 +11,7 @@ use App\Model\Club;
 /** @var int $filterLimit */
 ?>
 
-<main class="app-shell platform-page" aria-label="Security audit logs">
+<main class="app-shell platform-page" id="main-content" aria-label="Security audit logs">
     <section class="platform-page-header">
         <div>
             <span class="workspace-banner__badge">SECURITY AUDIT</span>
