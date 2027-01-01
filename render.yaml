@@ -4,13 +4,9 @@ services:
     runtime: docker
     dockerfilePath: ./docker/production/Dockerfile
     dockerContext: .
-    plan: starter
+    plan: free
     healthCheckPath: /login
     autoDeploy: true
-    disk:
-      name: pandata-uploads
-      mountPath: /app/public/uploads
-      sizeGB: 1
     envVars:
       - key: APP_ENV
         value: production
