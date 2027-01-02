@@ -1,5 +1,7 @@
 # PanData Volley — Platforma analizy i telemetrii siatkarskiej
 
+**Język / Language:** [Polski](#pandata-volley--platforma-analizy-i-telemetrii-siatkarskiej) | [English](#english-version)
+
 > Projekt semestralny z przedmiotu **WdPAI** (Wprowadzenie do Projektowania Aplikacji Internetowych).  
 > Wielodostępna (multi-tenant) aplikacja SaaS w **czystym PHP 8.3** (własna architektura MVC + kontener DI, bez frameworka PHP), **PostgreSQL 16**, **Nginx**, **Vanilla JS** oraz **CSS3**, uruchamiana w **Docker Compose**.  
 > **Live Demo (Render):** https://pandata-volley.onrender.com/
@@ -650,3 +652,662 @@ Repozytorium zawiera gotową konfigurację jedno-kontenerowego wdrożenia (Nginx
 2. Na **Render** wybierz *New → Blueprint* i wskaż plik `render.yaml` (utworzy Web Service i bazę PostgreSQL 16 na planie `free`).
 3. Uzupełnij zmienne oznaczone jako `sync: false` (`APP_URL`, `MAIL_HOST`, `MAIL_USERNAME`, `MAIL_PASSWORD`).
 4. Zweryfikuj endpoint `/login` (health check), logowanie dla ról demo (`Demo1234!`), `/privacy`, odtwarzacz YouTube, eksport PDF, upload obrazków i wysyłkę e-maili.
+
+---
+
+<a id="english-version"></a>
+
+# PanData Volley — Volleyball Video & Telemetry Analysis Platform
+
+**Language / Język:** [Polski](#pandata-volley--platforma-analizy-i-telemetrii-siatkarskiej) | [English](#english-version)
+
+> Semester project for the **WdPAI** (Introduction to Web Application Design) course.  
+> Multi-tenant SaaS application built with **pure PHP 8.3** (custom MVC + DI container, no PHP framework), **PostgreSQL 16**, **Nginx**, **Vanilla JS**, and **CSS3**, containerized with **Docker Compose**.  
+> **Live Demo (Render):** https://pandata-volley.onrender.com/
+
+---
+
+## 1. Author & Responsibilities
+
+| Author | Scope of Responsibilities |
+|---|---|
+| **Kacper Koczera** | MVC/DI architecture, PostgreSQL 16 schema (14 tables, views, triggers, seed), security (RBAC, anti-IDOR, CSRF, sessions, uploads, bcrypt), backend modules (`src/`), frontend (HTML5/CSS3/Vanilla JS, Light/Dark theme, PL/EN i18n), volleyball rally analysis engine, PDF export (Dompdf), email delivery (PHPMailer/Mailpit), CRON, PHPUnit tests, WCAG 2.1 AA audit, documentation, and deployment setup. |
+
+---
+
+## 2. Problem Statement & Core Features
+
+Volleyball clubs often scatter video analysis, statistical spreadsheets, team schedules, and user permissions across multiple disconnected tools. **PanData Volley** consolidates these workflows into a single, tenant-isolated platform:
+
+- **Multi-tenant architecture & 5 RBAC-isolated roles (`AccessGuard`):** `super_admin` (`/platform/*`), `admin` (`/admin/*`), `coach` (`/coach/*`), `analyst` (`/analyst/*`), `player` (`/player/*`).
+- **Match library & YouTube Unlisted player:** live filtering (`GET /api/matches`), multiple camera angles per match, strict URL validation (`YouTubeService`), embedded exclusively via `https://www.youtube-nocookie.com/embed/...`.
+- **Interactive Analysis Studio (split-screen):** left pane — YouTube video with `-5s/+5s` seek and `0.5x–1.5x` playback speed controls; right pane — guided rally coding state machine (*serve → reception → set → attack → block/defense*), `P1–P6` rotation tracking, automatic set score recalculation (PostgreSQL trigger) and `player_match_stats`, plus *Undo* for the last rally.
+- **Match analysis report, Player Card & PDF export (`Dompdf`):** team KPIs, setter distribution, full box score, clickable video timeline (`-2s`), dedicated personal Player Card for the `player` role with season average comparisons, and downloadable PDF reports (`DejaVu Sans` with full Polish diacritics support).
+- **Weekly & monthly team schedule (`Schedule`):** full CRUD for the `coach` role, read-only view for analysts and players, automatic merging with fixtures from the `matches` table.
+- **Club & account management (`Club Admin`):** club metadata editing + secure crest and avatar uploads (`FileUploadService`, `finfo_file()` MIME check, `2 MB` limit, random hex filenames), club member CRUD, and athletic player profiles (`player_profiles`).
+- **Super Admin console (`/platform/*`):** transactional club creation together with its initial `club_admin`, Fetch API active/inactive toggling for clubs and accounts, global user directory, and filterable audit logs (`audit_logs`).
+- **Cross-cutting WdPAI features:** **PL / EN** localization (persisted in session, cookie, and DB), account invitations and password resets (**PHPMailer + Mailpit/Mailtrap**), scheduled token and audit log cleanup (**CRON**), isolated unit test suite (**PHPUnit**), and anti-FOUC **Light / Dark** theme switching.
+
+---
+
+## 3. Screenshots (Desktop & Mobile)
+
+### Desktop Views (`1440×900`)
+
+| Sign In (`/login`, Dark) | Super Admin Console (`/platform`, Dark) |
+|---|---|
+| ![Sign In Desktop](./docs/screenshots/desktop-01-login.png) | ![Super Admin Desktop](./docs/screenshots/desktop-02-platform-overview.png) |
+
+| Club Admin — Club (`/admin/club`, Dark) | Coach Schedule (`/coach/schedule`, Dark) |
+|---|---|
+| ![Club Admin Desktop](./docs/screenshots/desktop-03-admin-club.png) | ![Coach Schedule Desktop](./docs/screenshots/desktop-04-coach-schedule.png) |
+
+| Matches & YouTube Video (`/analyst/matches?match=1`, Dark) | Analysis Studio (`/analyst/analytics/1/studio`, Dark) |
+|---|---|
+| ![Matches and Video Desktop](./docs/screenshots/desktop-05-matches-video.png) | ![Analysis Studio Desktop](./docs/screenshots/desktop-06-analysis-studio.png) |
+
+| Match Analysis Report (`/analyst/analytics/1/report`, Dark) | Player Card (`/player/analytics/1/report`, Light) |
+|---|---|
+| ![Match Analysis Report Desktop](./docs/screenshots/desktop-07-analysis-report.png) | ![Player Card Light Desktop](./docs/screenshots/desktop-08-player-card-light.png) |
+
+### Mobile Views (`375×812`)
+
+| Sign In | Coach Home (bottom tab bar) | Schedule |
+|---|---|---|
+| ![Sign In Mobile](./docs/screenshots/mobile-01-login.png) | ![Coach Home Mobile](./docs/screenshots/mobile-02-coach-home.png) | ![Schedule Mobile](./docs/screenshots/mobile-03-schedule.png) |
+
+| Matches & Video | Analysis Studio | Report (Light theme) |
+|---|---|---|
+| ![Matches Mobile](./docs/screenshots/mobile-04-matches-video.png) | ![Analysis Studio Mobile](./docs/screenshots/mobile-05-analysis-studio.png) | ![Report Mobile Light](./docs/screenshots/mobile-06-analysis-report.png) |
+
+---
+
+## 4. Application Architecture
+
+The application follows a layered **MVC + DI + Service + Repository** architecture with `public/index.php` as the single HTTP entry point:
+
+```mermaid
+flowchart TD
+    Browser["Browser (HTML5 / CSS3 / Vanilla JS / Fetch API)"]
+    Nginx["Nginx (server_tokens off, security headers, /uploads/*.php blocked)"]
+    Front["public/index.php (Front Controller)"]
+    Router["App\Routing (GET/POST/PUT/PATCH/DELETE, {id}, {param:regex})"]
+    Ctrl["Controllers (src/controllers/* — thin layer)"]
+    Sec["Security (AccessGuard, AuthService, SessionManager, CsrfTokenManager)"]
+    Svc["Domain Services (src/Service/* — transactions & validation)"]
+    Repo["Repositories (*RepositoryInterface + Pdo*Repository)"]
+    Model["Readonly Entities (src/Model/*)"]
+    DB[("PostgreSQL 16 (14 tables, 2 views, 3 triggers)")]
+    View["PHP Views (public/views/* + layout.html.php + partials)"]
+    Err["ErrorResponder (HTML / JSON 400–500)"]
+
+    Browser --> Nginx --> Front --> Router --> Ctrl
+    Router --> Err
+    Ctrl --> Sec
+    Ctrl --> Svc
+    Ctrl --> Repo
+    Ctrl --> View
+    Svc --> Repo
+    Svc --> Model
+    Repo --> Model
+    Repo --> DB
+    View --> Browser
+    Ctrl -.-> Err
+```
+
+### Directory Structure
+
+```text
+.
+├── bin/
+│   └── cron-cleanup.php            # CLI CRON purging expired tokens and old audit_logs
+├── database/
+│   └── init.sql                    # idempotent schema (14 tables, triggers, views, seed)
+├── docker/
+│   ├── cron/crontab                # CRON schedule (daily at 03:00)
+│   ├── db/Dockerfile               # PostgreSQL 16
+│   ├── nginx/                      # dev Nginx (server_tokens off, security headers)
+│   ├── php/                        # PHP 8.3 FPM + extensions + pandata.ini
+│   └── production/                 # single-container Dockerfile + nginx template + entrypoint
+├── docs/
+│   ├── screenshots/                # 8 desktop + 6 mobile screenshots
+│   └── wcag/                       # wcag-report.md, audit-results.json, lighthouse PNG
+├── public/                         # single public document root
+│   ├── assets/brand/               # light/dark brand logos
+│   ├── css/                        # external stylesheets (zero inline style="")
+│   ├── js/                         # modular Vanilla JS (Fetch API, studio, schedule, i18n)
+│   ├── uploads/                    # avatars/, clubs/ (PHP execution blocked in Nginx)
+│   ├── views/                      # layout, partials, errors, platform, admin, coach, analyst, player, shared, reports
+│   └── index.php                   # front controller and route definitions
+├── src/
+│   ├── Config/                     # Env, Database (discrete + DATABASE_URL), ContainerFactory
+│   ├── controllers/                # Security, Locale, Platform, Admin, Coach, Analyst, Player, MatchApi, AnalyticsApi
+│   ├── Enum/UserRole.php           # 5 system roles
+│   ├── Http/                       # Request, ErrorResponder, HTTP exceptions
+│   ├── I18n/Translator.php         # PL/EN localization
+│   ├── Model/                      # immutable readonly classes
+│   ├── Repository/                 # interfaces + PDO implementations (prepared statements)
+│   ├── Security/                   # SessionManager, CsrfTokenManager, AuthService, AccessGuard
+│   ├── Service/                    # business logic, YouTube, PDF, Mailer, FileUpload, RallyAnalysis, CRON
+│   ├── Container.php               # lightweight DI container
+│   └── Routing.php                 # router
+├── storage/logs/cron.log           # CRON execution log
+├── tests/Unit/                     # isolated PHPUnit unit tests
+├── translations/                   # en.php and pl.php catalogs
+├── .env.example                    # environment variables template
+├── composer.json
+├── docker-compose.yaml
+├── phpunit.xml
+└── render.yaml                     # Render deployment blueprint
+```
+
+---
+
+## 5. Database ERD (Mermaid)
+
+The schema matches the final [`database/init.sql`](./database/init.sql) (**14 tables** in 3NF with `RESTRICT`/`CASCADE`/`SET NULL` foreign keys, `CHECK` constraints, and indexes).
+
+```mermaid
+erDiagram
+    ROLES ||--o{ USERS : "assigns role"
+    CLUBS ||--o{ USERS : "scopes tenant"
+    CLUBS ||--o{ MATCHES : "owns"
+    CLUBS ||--o{ CLUB_SCHEDULE_EVENTS : "schedules"
+    CLUBS ||--o{ AUDIT_LOGS : "records scope"
+
+    USERS ||--o| PLAYER_PROFILES : "extends player"
+    USERS ||--o{ USER_TOKENS : "has tokens"
+    USERS ||--o{ CLUBS : "created_by"
+    USERS ||--o{ USERS : "created_by"
+    USERS ||--o{ MATCHES : "created_by"
+    USERS ||--o{ MATCH_VIDEOS : "uploaded_by"
+    USERS ||--o{ MATCH_IMPORTS : "uploaded_by"
+    USERS ||--o{ MATCH_EVENTS : "created_by"
+    USERS ||--o{ MATCH_ANALYSIS_SESSIONS : "updated_by"
+    USERS ||--o{ CLUB_SCHEDULE_EVENTS : "created_by"
+    USERS ||--o{ AUDIT_LOGS : "actor"
+
+    PLAYER_PROFILES ||--o{ PLAYER_MATCH_STATS : "tracked in"
+    PLAYER_PROFILES ||--o{ MATCH_EVENTS : "performs"
+
+    MATCHES ||--o{ MATCH_SETS : "contains"
+    MATCHES ||--o{ MATCH_VIDEOS : "links"
+    MATCHES ||--o{ MATCH_IMPORTS : "imports"
+    MATCHES ||--o{ PLAYER_MATCH_STATS : "aggregates"
+    MATCHES ||--o{ MATCH_EVENTS : "logs"
+    MATCHES ||--o| MATCH_ANALYSIS_SESSIONS : "has session"
+
+    MATCH_VIDEOS ||--o{ MATCH_EVENTS : "synchronizes"
+    MATCH_VIDEOS ||--o{ MATCH_ANALYSIS_SESSIONS : "active video"
+
+    ROLES {
+        int id PK
+        varchar code UK
+        varchar name
+        varchar description
+    }
+
+    CLUBS {
+        int id PK
+        varchar name
+        varchar short_name
+        varchar slug UK
+        varchar city
+        varchar league
+        varchar logo_path
+        boolean is_active
+        int created_by FK
+        timestamptz created_at
+        timestamptz updated_at
+        varchar home_venue
+        varchar contact_email
+        varchar current_season
+    }
+
+    USERS {
+        int id PK
+        int role_id FK
+        int club_id FK
+        varchar email UK
+        varchar password_hash
+        varchar first_name
+        varchar last_name
+        varchar avatar_path
+        varchar preferred_locale
+        boolean is_active
+        timestamptz last_login_at
+        int created_by FK
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    PLAYER_PROFILES {
+        int user_id PK,FK
+        smallint jersey_number
+        varchar position
+        smallint height_cm
+        smallint reach_attack_cm
+        smallint reach_block_cm
+        varchar dominant_hand
+        date birth_date
+        varchar status
+    }
+
+    USER_TOKENS {
+        int id PK
+        int user_id FK
+        varchar token_type
+        varchar selector UK
+        varchar token_hash
+        timestamptz expires_at
+        timestamptz used_at
+        timestamptz created_at
+    }
+
+    MATCHES {
+        int id PK
+        int club_id FK
+        varchar opponent_name
+        varchar competition
+        varchar season
+        timestamptz match_date
+        varchar location
+        boolean is_home
+        varchar status
+        smallint club_sets_won
+        smallint opponent_sets_won
+        text notes
+        int created_by FK
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    MATCH_SETS {
+        int id PK
+        int match_id FK
+        smallint set_number
+        smallint club_points
+        smallint opponent_points
+        smallint duration_minutes
+    }
+
+    MATCH_VIDEOS {
+        int id PK
+        int match_id FK
+        int uploaded_by FK
+        varchar title
+        varchar camera_angle
+        varchar youtube_url
+        varchar youtube_video_id
+        int duration_seconds
+        timestamptz created_at
+    }
+
+    MATCH_IMPORTS {
+        int id PK
+        int match_id FK
+        int uploaded_by FK
+        varchar original_filename
+        varchar stored_path
+        varchar file_format
+        int file_size_bytes
+        varchar file_sha256
+        varchar status
+        text error_message
+        int rows_imported
+        timestamptz imported_at
+    }
+
+    PLAYER_MATCH_STATS {
+        int id PK
+        int match_id FK
+        int player_user_id FK
+        varchar player_name_snapshot
+        smallint jersey_number
+        smallint sets_played
+        smallint points_total
+        smallint serves_total
+        smallint serve_aces
+        smallint serve_errors
+        smallint receptions_total
+        smallint reception_positive
+        smallint reception_perfect
+        smallint reception_errors
+        smallint attacks_total
+        smallint attack_kills
+        smallint attack_errors
+        smallint attack_blocked
+        smallint blocks_kill
+        smallint digs
+    }
+
+    MATCH_EVENTS {
+        int id PK
+        int match_id FK
+        int match_video_id FK
+        int player_user_id FK
+        smallint set_number
+        smallint rally_number
+        varchar skill
+        varchar evaluation
+        smallint zone_from
+        smallint zone_to
+        int video_timestamp_sec
+        text description
+        int created_by FK
+        timestamptz created_at
+        varchar team_side
+        varchar action_detail
+        smallint rotation
+        varchar point_awarded_to
+    }
+
+    MATCH_ANALYSIS_SESSIONS {
+        int match_id PK,FK
+        int match_video_id FK
+        varchar starting_server
+        smallint current_set
+        smallint current_rotation
+        varchar current_server
+        jsonb lineup_json
+        varchar status
+        int updated_by FK
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    CLUB_SCHEDULE_EVENTS {
+        int id PK
+        int club_id FK
+        varchar title
+        varchar event_type
+        timestamptz starts_at
+        timestamptz ends_at
+        varchar location
+        text notes
+        int created_by FK
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    AUDIT_LOGS {
+        int id PK
+        int user_id FK
+        int club_id FK
+        varchar action
+        varchar entity_type
+        int entity_id
+        varchar ip_address
+        jsonb metadata
+        timestamptz created_at
+    }
+```
+
+**SQL Views (2):**
+- `v_club_overview` — club aggregation (user counts per role, matches, video links, last activity).
+- `v_player_season_stats` — seasonal player statistics including positive/perfect reception `%` and attack kill/net efficiency `%`.
+
+**Functions & Triggers (3):**
+- `fn_users_role_club_scope()` / `trg_users_role_club_scope` — enforces `club_id IS NULL` for `super_admin` and `club_id IS NOT NULL` for club-scoped roles.
+- `fn_match_sets_recalculate_score()` / `trg_match_sets_recalculate_score` — automatically recalculates `matches.club_sets_won` and `opponent_sets_won` when `match_sets` changes.
+- `fn_set_updated_at()` / `trg_set_updated_at` — updates `updated_at` on `clubs`, `users`, `matches`, `match_analysis_sessions`, and `club_schedule_events`.
+
+---
+
+## 6. Routing & Endpoints Table
+
+Synchronized with [`public/index.php`](./public/index.php):
+
+### Public, Authentication & i18n
+
+| Method | Path | Controller | Access / CSRF |
+|---|---|---|---|
+| `GET` | `/`, `/login` | `SecurityController::login` | Public |
+| `POST` | `/login` | `SecurityController::authenticate` | Public + CSRF |
+| `POST` | `/logout` | `SecurityController::logout` | Authenticated + CSRF |
+| `POST` | `/locale` | `LocaleController::switchLocale` | Public/Authenticated + CSRF (`pl`/`en`) |
+| `GET`/`POST` | `/forgot-password` | `SecurityController::forgotPassword` / `sendPasswordReset` | Public (+ CSRF for `POST`) |
+| `GET`/`POST` | `/reset-password` | `SecurityController::resetPassword` / `processPasswordReset` | Single-use token (+ CSRF for `POST`) |
+| `GET` | `/privacy` | `SecurityController::privacy` | Public (PL/EN) |
+| `GET` | `/api/auth/me` | `SecurityController::me` | Authenticated (`401` JSON) |
+
+### Super Admin Console (`/platform/*`, role `super_admin`)
+
+| Method | Path | Description |
+|---|---|---|
+| `GET` | `/platform` | Platform overview (`v_club_overview`, recent `audit_logs`) |
+| `GET`/`POST` | `/platform/profile`, `/platform/profile/password` | Profile and password update (`+ CSRF`) |
+| `GET`/`POST` | `/platform/clubs` | Club directory and transactional creation of club + `club_admin` (`+ CSRF`) |
+| `GET`/`POST` | `/platform/clubs/{id}` | Club details and metadata update (`{id}` = positive `int`, `+ CSRF`) |
+| `GET` | `/platform/clubs/slug/{slug:[a-z0-9-]+}` | **Regex route** — lookup club by URL slug |
+| `GET`/`POST` | `/platform/admins` | Club administrators management (`+ CSRF`) |
+| `GET` | `/platform/users` | Global users directory |
+| `GET` | `/platform/audit` | Filterable security audit log |
+| `POST` | `/api/platform/clubs/{id}/toggle` | Fetch API — activate/deactivate club (`+ CSRF`) |
+| `POST` | `/api/platform/users/{id}/toggle` | Fetch API — activate/deactivate account (`+ CSRF`) |
+
+### JSON API (Fetch API)
+
+| Method | Path | Access / CSRF |
+|---|---|---|
+| `GET` | `/api/matches` | Authenticated club user (`club_id` isolated, `?q=&season=&status=`) |
+| `GET` | `/api/analytics/{matchId}/state` | `admin`, `coach`, `analyst` (`403` for `player`) |
+| `POST` | `/api/analytics/{matchId}/setup` | `admin`, `coach`, `analyst` + `X-CSRF-Token` |
+| `POST` | `/api/analytics/{matchId}/rallies` | `admin`, `coach`, `analyst` + `X-CSRF-Token` |
+| `DELETE` | `/api/analytics/{matchId}/events/{eventId}` | `admin`, `coach`, `analyst` + `X-CSRF-Token` |
+| `POST` | `/api/analytics/{matchId}/complete` | `admin`, `coach`, `analyst` + `X-CSRF-Token` |
+| `POST` | `/api/analytics/{matchId}/discard` | `admin`, `coach`, `analyst` + `X-CSRF-Token` |
+| `GET` | `/api/analytics/{matchId}/events` | All 4 club roles (`club_id` isolated) |
+
+### Club Workspaces (`/{role}/*`: `admin`, `coach`, `analyst`, `player`)
+
+| Method | Path | Permissions |
+|---|---|---|
+| `GET` | `/{role}` | Role dashboard (`admin`, `coach`, `analyst`, `player`) |
+| `GET`/`POST` | `/{role}/profile`, `/{role}/profile/password` | Own profile, avatar, and password (`+ CSRF`) |
+| `GET` | `/admin/club`, `POST /admin/club` | `admin` only — club metadata and crest upload (`+ CSRF`) |
+| `GET`/`POST` | `/admin/accounts`, `/admin/accounts/{id}`, `/admin/accounts/{id}/toggle` | `admin` only — club account CRUD, `player_profiles`, avatars (`+ CSRF`) |
+| `GET` | `/coach/schedule`, `/analyst/schedule`, `/player/schedule` | `week`/`month` views (`POST` writes only for `coach`; `analyst`/`player` → `403`) |
+| `GET` | `/{role}/matches`, `/{role}/matches/{id}` | All 4 club roles (`POST` create/edit/delete/videos staff only; `player` → `403`) |
+| `GET` | `/{role}/analytics` | Analytics Hub (`Create Analysis` staff only) |
+| `GET` | `/{role}/analytics/{id}/studio` | `admin`, `coach`, `analyst` only (`player` → `403`) |
+| `GET` | `/{role}/analytics/{id}/report` | Staff: full match report; `player`: personal Player Card |
+| `GET` | `/{role}/analytics/{id}/report/pdf` | PDF report download (`application/pdf`, `no-store`) |
+| `GET` | `/coach/players`, `/analyst/players` | Squad directory and match history (`coach`/`analyst` only) |
+
+---
+
+## 7. Running with Docker (Quick Start)
+
+```bash
+cp .env.example .env
+docker compose up --build -d
+```
+
+Once started, services are available at:
+
+| Service | URL / Port | Purpose |
+|---|---|---|
+| **PanData Volley (Nginx + PHP 8.3)** | http://localhost:8080 | Web application (`APP_PORT`) |
+| **Mailpit (Web UI)** | http://localhost:8025 | Local SMTP email preview |
+| **pgAdmin 4** | http://localhost:5050 | Database management (`PGADMIN_PORT`) |
+| **PostgreSQL 16** | `localhost:5433` | Database (inside Docker network: `db:5432`) |
+| **CRON** | `cron` container | Daily token/log cleanup at `03:00` |
+
+### Useful Commands & Clean-Environment Verification
+
+```bash
+# Full database volume reset and clean start
+docker compose down -v
+docker compose up --build -d --wait
+
+# Container status and logs
+docker compose ps
+docker compose logs --tail=50 server php db
+
+# Refresh Composer autoloader and lint PHP
+docker compose exec -T php composer dump-autoload
+docker compose exec -T php php -l src/Config/Database.php
+```
+
+---
+
+## 8. Environment Variables (`.env.example`)
+
+| Variable | Default | Description |
+|---|---|---|
+| `APP_ENV` | `development` | Runtime mode (`development` / `production`) |
+| `APP_PORT` | `8080` | Host port for Nginx |
+| `APP_URL` | `http://localhost:8080` | Public base URL (used in email links) |
+| `DB_HOST` | `db` | PostgreSQL host (Docker Compose) |
+| `DB_PORT` | `5432` | PostgreSQL port |
+| `POSTGRES_DB` | `pandata_volley` | Database name |
+| `POSTGRES_USER` | `pandata` | PostgreSQL username |
+| `POSTGRES_PASSWORD` | `change_me` | Database password |
+| `DATABASE_URL` *(optional)* | — | Connection string `postgres://` / `postgresql://` (Render/Railway/Fly.io) |
+| `DB_SSLMODE` *(optional)* | — | Override `sslmode` (`require`, `verify-full`, etc.) |
+| `DB_AUTO_INIT` *(optional)* | `false` | `true` runs idempotent `database/init.sql` in `docker/production/entrypoint.sh` |
+| `MAIL_HOST` | `mailpit` | SMTP server host |
+| `MAIL_PORT` | `1025` | SMTP port (`587` or `2525` for TLS in production — `2525` required on Render Free) |
+| `MAIL_USERNAME` | — | SMTP username (required outside Mailpit) |
+| `MAIL_PASSWORD` | — | SMTP password |
+| `MAIL_ENCRYPTION` | — | SMTP encryption (`tls` / `ssl`) |
+| `MAIL_FROM_ADDRESS` | `no-reply@pandatavolley.com` | Sender email address |
+| `MAIL_FROM_NAME` | `"PanData Volley"` | Sender display name |
+| `CRON_AUDIT_RETENTION_DAYS` | `90` | Retention period for `audit_logs` (days) |
+| `PGADMIN_PORT` | `5050` | pgAdmin web UI port |
+| `PGADMIN_DEFAULT_EMAIL` | `admin@pandatavolley.com` | pgAdmin login email |
+| `PGADMIN_DEFAULT_PASSWORD` | `change_me` | pgAdmin password |
+
+---
+
+## 9. Database Import & Demo Accounts
+
+On a clean start, Docker automatically executes [`database/init.sql`](./database/init.sql). An idempotent re-import can be triggered safely with:
+
+```bash
+docker compose exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f /docker-entrypoint-initdb.d/01_init.sql'
+```
+
+**Password for ALL demo accounts:** `Demo1234!`
+
+| Role | Login Tile | Club | Email |
+|---|---|---|---|
+| `super_admin` | `Admin` | Global (`NULL`) | `superadmin@pandata.com` |
+| `admin` | `Admin` | Pandata Kraków (Club 1) | `admin@krakow.com` |
+| `coach` | `Coach` | Pandata Kraków (Club 1) | `coach@krakow.com` |
+| `analyst` | `Analyst` | Pandata Kraków (Club 1) | `analyst@krakow.com` |
+| `player` | `Player` | Pandata Kraków (Club 1) | `player@krakow.com` *(+ `player2`–`player7@krakow.com`)* |
+| `admin` | `Admin` | Gryf Miechów (Club 2 — IDOR) | `admin@miechow.com` |
+| `coach` | `Coach` | Gryf Miechów (Club 2 — IDOR) | `coach@miechow.com` |
+| `analyst` | `Analyst` | Gryf Miechów (Club 2 — IDOR) | `analyst@miechow.com` |
+| `player` | `Player` | Gryf Miechów (Club 2 — IDOR) | `player@miechow.com` *(+ `player2@miechow.com`)* |
+
+---
+
+## 10. Automated Tests (PHPUnit)
+
+```bash
+docker compose exec -T php vendor/bin/phpunit
+```
+
+Unit test suites in `tests/Unit/` (covering both valid and error/edge cases):
+- `AccessGuardTest`, `AuthServiceTest`, `CsrfTokenManagerTest`, `UserRoleTest`
+- `DatabaseDsnTest` (discrete params, `DATABASE_URL`, `sslmode`, validation errors)
+- `FileUploadServiceTest`, `YouTubeServiceTest`, `RallyAnalysisServiceTest`
+- `PasswordResetServiceTest`, `CronCleanupServiceTest`, `RoutingTest`, `TranslatorTest`
+
+Latest test run result:
+```text
+PHPUnit 12.5.52 (PHP 8.3.38) — OK (62 tests, 2545 assertions)
+```
+
+---
+
+## 11. WCAG 2.1 AA Accessibility & Responsiveness Report
+
+Full report available at [`docs/wcag/wcag-report.md`](./docs/wcag/wcag-report.md) (raw data: [`docs/wcag/audit-results.json`](./docs/wcag/audit-results.json)).
+
+- **Audit date:** `2027-01-01`
+- **Tools:** Google Lighthouse, `axe-core` (`wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`), multi-viewport audit (`375px`, `768px`, `1440px`), keyboard navigation checks (`Tab`, `:focus-visible`, `Escape` on modals).
+- **`axe-core` results (20 views × Light & Dark):** `78` groups / `397` instances → **`0` violations**.
+- **Responsiveness (60 view × viewport combinations):** `1` overflow (`/platform` @ `375px`: `256px`) → **`0` overflows**.
+- **Google Lighthouse Accessibility:** **`100 / 100`** on `/login`, `/platform`, `/admin/club`, `/analyst/matches/1`, `/analyst/analytics/1/report`.
+- **Key fixes:** raised Light/Dark contrast tokens (`--color-muted`, `--color-primary`, `--color-accent-text`), removed dimming `opacity` in calendar/profile views, added `minmax(0, 1fr)` in `.platform-grid-2`, added `skip-link`, global `:focus-visible`, and missing `id="main-content"` landmarks, and resolved `label-content-name-mismatch` on the language switcher and avatar button.
+
+![Lighthouse Accessibility Report](./docs/wcag/lighthouse-accessibility.png)
+
+---
+
+## 12. Security Bingo — Code Evidence
+
+| Security Requirement | Implementation & Exact Repository Location |
+|---|---|
+| **Password hashing (bcrypt)** | `password_hash(..., PASSWORD_BCRYPT)` and `password_verify()` + dummy hash against timing attacks: `src/Security/AuthService.php` (`authenticate()`), `src/Service/PasswordResetService.php`, `src/Service/AccountProfileService.php`, `src/Service/ClubManagementService.php`. |
+| **Account enumeration protection** | Uniform `401` message in `AuthService::GENERIC_AUTH_FAILURE_MESSAGE` (`src/Security/AuthService.php`) and identical `303` response on `/forgot-password` (`src/Service/PasswordResetService.php`). |
+| **SQL Injection prevention** | Prepared PDO statements only with `PDO::ATTR_EMULATE_PREPARES => false` (`src/Config/Database.php`); all repositories `src/Repository/Pdo*Repository.php` + wildcard escaping for `LIKE`/`ILIKE` with `ESCAPE '!'`. |
+| **CSRF protection** | `src/Security/CsrfTokenManager.php` (`random_bytes(32)`, `hash_equals()`, `assertValid()` returning `403`) enforced on mutating `POST`/`DELETE` routes plus `X-CSRF-Token` header for Fetch API. |
+| **XSS prevention** | Output escaping via `htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8')` across `public/views/**/*.php`; safe inline JSON encoding (`JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT`). |
+| **Secure sessions & cookies** | `src/Security/SessionManager.php` (`PANDATA_SESSID`, `use_strict_mode=1`, `use_only_cookies=1`, `HttpOnly`, `SameSite=Lax`, `session_regenerate_id(true)` on login); `remember_me` split-token (`selector:validator`, SHA-256, rotation) in `src/Security/AuthService.php`. |
+| **Cache-Control for private pages** | `SessionManager::sendNoCacheHeaders()` (`Cache-Control: no-store, no-cache, must-revalidate, max-age=0`), plus `ErrorResponder` for `401`/`403` and `PdfReportService` for PDF responses. |
+| **Server-side RBAC** | `src/Security/AccessGuard.php` (`requireAuthenticated()`, `requireRoles()`, `requireClubAccess()`) + `src/Enum/UserRole.php` enum — `player` receives `403` on `/studio`, analysis writes, schedule writes, and video mutations. |
+| **Anti-IDOR / tenant isolation** | Every club repository query scopes by `$user->clubId` from the verified DB session (never from `$_POST`/query); cross-club access between `pandata-krakow` and `gryf-miechow` returns `403`/`404`. |
+| **Safe image uploads** | `src/Service/FileUploadService.php` (`UPLOAD_ERR_OK`, `2 MB` max, extension whitelist `jpg`/`jpeg`/`png`/`webp`, real MIME check via `finfo_file()`, `getimagesize()`, random `bin2hex(random_bytes(16))` filename, relative `/uploads/...` path only in DB). |
+| **Script execution blocked in `/uploads`** | `docker/nginx/nginx.conf` and `docker/production/nginx.conf.template`: `location ~* ^/uploads/.*\.(?:php|phtml|phar)(?:$|/) { deny all; }` + `location ~ /\. { deny all; }`. |
+| **External URL validation (YouTube)** | `src/Service/YouTubeService.php` (YouTube host whitelist, regex `^[A-Za-z0-9_-]{11}$`, rejects `javascript:`/foreign hosts, embeds exclusively via `youtube-nocookie.com`). |
+| **Security headers & version hiding** | `server_tokens off`, `fastcgi_hide_header X-Powered-By`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: strict-origin-when-cross-origin` in Nginx plus `expose_php = Off` in PHP. |
+| **Strict typing & no superglobals in controllers** | `declare(strict_types=1)` across PHP files and immutable `App\Http\Request` (`src/Http/Request.php`) instead of direct `$_GET`/`$_POST`/`$_COOKIE`/`$_SERVER`. |
+| **Safe error handling & audit trail** | `src/Http/ErrorResponder.php` (logs details via `error_log()`, never leaks stack traces in HTML/JSON) and `audit_logs` (`src/Repository/PdoAuditLogRepository.php`). |
+| **Database-level constraints** | `database/init.sql`: foreign keys, `CHECK` constraints, `UNIQUE` indexes, and trigger `trg_users_role_club_scope`. |
+
+---
+
+## 13. Scheduled Tasks (CRON) & Email Delivery (PHPMailer + Mailpit)
+
+### CRON (`bin/cron-cleanup.php`)
+The `cron` container runs the schedule from [`docker/cron/crontab`](./docker/cron/crontab) daily at **`03:00`**:
+
+```cron
+0 3 * * * /usr/local/bin/php /app/bin/cron-cleanup.php >/dev/null 2>> /app/storage/logs/cron.log
+```
+
+The script idempotently removes expired/used tokens from `user_tokens` and `audit_logs` entries older than `CRON_AUDIT_RETENTION_DAYS` (default `90` days):
+
+```bash
+docker compose exec -T php php bin/cron-cleanup.php
+docker compose exec -T php php bin/cron-cleanup.php --retention-days=90
+docker compose exec -T cron crontab -l
+cat storage/logs/cron.log
+```
+
+### Email (`MailerService` + PHPMailer + Mailpit)
+- **Account invitations** created by `PlatformManagementService` and `ClubManagementService` (`/reset-password?selector=...&token=...` link).
+- **Password recovery** (`GET/POST /forgot-password`, `GET/POST /reset-password`) with single-use SHA-256 tokens and account enumeration protection.
+- Local inbox preview in **Mailpit**: **http://localhost:8025**.
+
+---
+
+## 14. Production Deployment (Criterion #36)
+
+**Live Public URL:** https://pandata-volley.onrender.com/
+
+The repository ships a single-container production setup (Nginx + PHP 8.3 FPM + `postgresql-client` + `composer install --no-dev --optimize-autoloader`):
+
+- [`docker/production/Dockerfile`](./docker/production/Dockerfile)
+- [`docker/production/nginx.conf.template`](./docker/production/nginx.conf.template) (listens on `${PORT}`, `server_tokens off`, blocks `/uploads/*.php`, security headers)
+- [`docker/production/entrypoint.sh`](./docker/production/entrypoint.sh) (configures port, `uploads`/`logs` directories, and optionally runs idempotent `database/init.sql` when `DB_AUTO_INIT=true`)
+- [`render.yaml`](./render.yaml) (**Render Free** Blueprint: Web Service + PostgreSQL 16, `MAIL_PORT=2525`)
+
+**`DATABASE_URL` support:** `src/Config/Database.php` automatically parses `DATABASE_URL` (`postgres://` / `postgresql://`) together with `sslmode` (or `DB_SSLMODE`), while staying fully compatible with local `docker-compose.yaml`.
+
+**Render Free plan notes (`plan: free`):**
+- **SMTP on port `2525`:** Render blocks outbound SMTP on ports `25`, `465`, and `587` on free Web Services, so the production Blueprint defaults to `MAIL_PORT=2525` (supported by Mailtrap SMTP with `MAIL_ENCRYPTION=tls`).
+- **Cold start:** the free Web Service spins down after 15 minutes of inactivity — the first wake-up takes ~30–60 s.
+- **Uploaded files (`/app/public/uploads`):** no persistent disk (`disk:`) is attached on the `free` plan, so newly uploaded avatars and club crests are ephemeral and cleared on container restart/redeploy.
+- **Database:** free PostgreSQL 16 instances on Render remain active for 30 days from creation.
+
+**Deploying to Render / Railway / Fly.io:**
+1. Push the `main` branch to the remote repository.
+2. On **Render**, choose *New → Blueprint* and select `render.yaml` (provisions Web Service and PostgreSQL 16 on the `free` plan).
+3. Set the `sync: false` environment variables (`APP_URL`, `MAIL_HOST`, `MAIL_USERNAME`, `MAIL_PASSWORD`).
+4. Verify `/login` (health check), demo role logins (`Demo1234!`), `/privacy`, YouTube playback, PDF export, image uploads, and email delivery.
