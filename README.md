@@ -1,7 +1,8 @@
 # PanData Volley — Platforma analizy i telemetrii siatkarskiej
 
 > Projekt semestralny z przedmiotu **WdPAI** (Wprowadzenie do Projektowania Aplikacji Internetowych).  
-> Wielodostępna (multi-tenant) aplikacja SaaS w **czystym PHP 8.3** (własna architektura MVC + kontener DI, bez frameworka PHP), **PostgreSQL 16**, **Nginx**, **Vanilla JS** oraz **CSS3**, uruchamiana w **Docker Compose**.
+> Wielodostępna (multi-tenant) aplikacja SaaS w **czystym PHP 8.3** (własna architektura MVC + kontener DI, bez frameworka PHP), **PostgreSQL 16**, **Nginx**, **Vanilla JS** oraz **CSS3**, uruchamiana w **Docker Compose**.  
+> **Live Demo (Render):** https://pandata-volley.onrender.com/
 
 ---
 
@@ -506,7 +507,7 @@ docker compose exec -T php php -l src/Config/Database.php
 | `DB_SSLMODE` *(opcjonalnie)* | — | Nadpisanie `sslmode` (`require`, `verify-full`, itp.) |
 | `DB_AUTO_INIT` *(opcjonalnie)* | `false` | `true` uruchamia idempotentny `database/init.sql` w `docker/production/entrypoint.sh` |
 | `MAIL_HOST` | `mailpit` | Host serwera SMTP |
-| `MAIL_PORT` | `1025` | Port SMTP (`587` dla TLS w produkcji) |
+| `MAIL_PORT` | `1025` | Port SMTP (`587` lub `2525` dla TLS w produkcji — `2525` wymagany na Render Free) |
 | `MAIL_USERNAME` | — | Login SMTP (wymagany poza Mailpit) |
 | `MAIL_PASSWORD` | — | Hasło SMTP |
 | `MAIL_ENCRYPTION` | — | Szyfrowanie SMTP (`tls` / `ssl`) |
@@ -557,7 +558,7 @@ Zestawy testów jednostkowych w `tests/Unit/` (przypadki poprawne oraz błędne/
 
 Wynik ostatniego uruchomienia (zaktualizowany w bramce weryfikacyjnej Stage 11):
 ```text
-PHPUnit 12.5.52 (PHP 8.3.38) — OK (61 tests, 1321 assertions)
+PHPUnit 12.5.52 (PHP 8.3.38) — OK (62 tests, 2545 assertions)
 ```
 
 ---
@@ -627,17 +628,25 @@ cat storage/logs/cron.log
 
 ## 14. Deploy produkcyjny (Criterion #36)
 
+**Live Public URL:** https://pandata-volley.onrender.com/
+
 Repozytorium zawiera gotową konfigurację jedno-kontenerowego wdrożenia (Nginx + PHP 8.3 FPM + `postgresql-client` + `composer install --no-dev --optimize-autoloader`):
 
 - [`docker/production/Dockerfile`](./docker/production/Dockerfile)
 - [`docker/production/nginx.conf.template`](./docker/production/nginx.conf.template) (nasłuchuje na `${PORT}`, `server_tokens off`, blokada `/uploads/*.php`, nagłówki bezpieczeństwa)
 - [`docker/production/entrypoint.sh`](./docker/production/entrypoint.sh) (konfiguruje port, katalogi `uploads`/`logs` oraz opcjonalnie uruchamia idempotentny `database/init.sql` gdy `DB_AUTO_INIT=true`)
-- [`render.yaml`](./render.yaml) (Blueprint dla **Render**: Web Service + PostgreSQL 16 + persistent disk `/app/public/uploads`)
+- [`render.yaml`](./render.yaml) (Blueprint dla **Render Free**: Web Service + PostgreSQL 16, `MAIL_PORT=2525`)
 
 **Obsługa `DATABASE_URL`:** `src/Config/Database.php` automatycznie rozpoznaje `DATABASE_URL` (`postgres://` / `postgresql://`) wraz z parametrem `sslmode` (lub zmienną `DB_SSLMODE`), zachowując pełną kompatybilność z lokalnym `docker-compose.yaml`.
 
+**Uwagi dotyczące darmowego planu Render (`plan: free`):**
+- **SMTP na porcie `2525`:** Render blokuje wychodzący ruch SMTP na portach `25`, `465` i `587` w darmowym planie Web Service, dlatego produkcyjny Blueprint domyślnie używa `MAIL_PORT=2525` (obsługiwanego m.in. przez Mailtrap SMTP z `MAIL_ENCRYPTION=tls`).
+- **Cold start:** darmowy Web Service usypia po 15 minutach bezczynności — pierwsze wybudzenie trwa ok. 30–60 s.
+- **Pliki przesyłane (`/app/public/uploads`):** na planie `free` brak trwałego dysku (`disk:`), więc nowo przesłane avatary i herby klubów są efemeryczne i znikają po restarcie/redeployu kontenera.
+- **Baza danych:** darmowa baza PostgreSQL 16 na Renderze jest aktywna przez 30 dni od utworzenia.
+
 **Wdrożenie na Render / Railway / Fly.io:**
 1. Wypchnij gałąź `main` do repozytorium zdalnego.
-2. Na **Render** wybierz *New → Blueprint* i wskaż plik `render.yaml` (utworzy Web Service, PostgreSQL 16 i dysk `/app/public/uploads`).
+2. Na **Render** wybierz *New → Blueprint* i wskaż plik `render.yaml` (utworzy Web Service i bazę PostgreSQL 16 na planie `free`).
 3. Uzupełnij zmienne oznaczone jako `sync: false` (`APP_URL`, `MAIL_HOST`, `MAIL_USERNAME`, `MAIL_PASSWORD`).
-4. **Live Public URL:** *_(do uzupełnienia po opublikowaniu gałęzi `main` na docelowym hostingu chmurowym — lokalny build obrazu produkcyjnego i dry run czystego środowiska Docker Compose zostały zweryfikowane)_*
+4. Zweryfikuj endpoint `/login` (health check), logowanie dla ról demo (`Demo1234!`), `/privacy`, odtwarzacz YouTube, eksport PDF, upload obrazków i wysyłkę e-maili.
